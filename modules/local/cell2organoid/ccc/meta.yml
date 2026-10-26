@@ -1,0 +1,81 @@
+name: cell2organoid_ccc
+description: Cell-cell communication scoring with ligand competition, receptor saturation, evidence weighting and a label-permutation null (cell2organoid script 00)
+keywords:
+  - cell-cell communication
+  - ligand-receptor
+  - single-cell
+tools:
+  - cell2organoid:
+      description: "Script 00_ccc_heart_3.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored unchanged"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'SjD' ]
+    - mode:
+        type: string
+        description: Abundance mode, global or within_ct
+    - h5ad:
+        type: file
+        description: AnnData with layers 'counts' and 'lognorm' and the cell-type column in obs
+        pattern: "*.h5ad"
+        ontologies:
+          - edam: http://edamontology.org/format_3590
+  - lr_db:
+      type: file
+      description: Ligand-receptor table
+      pattern: "*.csv"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
+output:
+  ccc_dir:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - ${meta.id}_CCC_no_spatial:
+          type: directory
+          description: Score tables (original scores, z-score table, permutation tables)
+          pattern: "*_CCC_no_spatial"
+          ontologies: []
+  highconf:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - ${meta.id}_CCC_no_spatial/CCI_highconf_*.csv:
+          type: file
+          description: High-confidence edge table (written only when n_perm > 0)
+          pattern: "CCI_highconf_*.csv"
+          ontologies:
+            - edam: http://edamontology.org/format_3752
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_scanpy:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - scanpy:
+          type: string
+          description: Tool name
+      - "python3 -c 'import scanpy; print(scanpy.__version__)'":
+          type: string
+          description: scanpy version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"
