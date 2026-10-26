@@ -1,0 +1,62 @@
+name: cell2organoid_tfactivity
+description: Transcription-factor activity per cell type by decoupler ULM on CollecTRI (cell2organoid script 02)
+keywords:
+  - transcription factor
+  - decoupler
+  - single-cell
+tools:
+  - cell2organoid:
+      description: "Script 02_tf_activity.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI) with a --collectri-csv flag added"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'SjD' ]
+    - h5ad:
+        type: file
+        description: AnnData with the log-normalised layer and the cell-type column in obs
+        pattern: "*.h5ad"
+        ontologies:
+          - edam: http://edamontology.org/format_3590
+  - collectri:
+      type: file
+      description: CollecTRI regulons as CSV with source, target, mor and weight columns
+      pattern: "*.csv"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
+output:
+  tf_dir:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}:
+          type: directory
+          description: TF activity by cell type and the top-20 table per cell type
+          pattern: "*"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_decoupler:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - decoupler:
+          type: string
+          description: Tool name
+      - "python3 -c 'import decoupler; print(decoupler.__version__)'":
+          type: string
+          description: decoupler version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

@@ -1,0 +1,59 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_TFACTIVITY"
+    script "../main.nf"
+    process "CELL2ORGANOID_TFACTIVITY"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/tfactivity"
+
+    config "./nextflow.config"
+
+    test("kuppe subset") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true)
+                ]
+                input[1] = file("${params.pipelines_testdata_base_path}cell2seeds/collectri_human.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.tf_dir.collect { meta, dir -> [ meta, path(dir).list().collect { f -> f.getFileName().toString() }.sort() ] }).match() }
+            )
+        }
+    }
+
+    test("kuppe subset - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true)
+                ]
+                input[1] = file("${params.pipelines_testdata_base_path}cell2seeds/collectri_human.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.tf_dir).match() }
+            )
+        }
+    }
+}
