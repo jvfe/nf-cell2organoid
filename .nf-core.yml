@@ -16,6 +16,9 @@ lint:
   nextflow_config:
     - manifest.name
     - manifest.homePage
+    # defaults under ${projectDir} resolve to an absolute path at lint time
+    - params.lr_db
+    - params.uniprot_map
   multiqc_config:
     - report_comment
   files_exist:
