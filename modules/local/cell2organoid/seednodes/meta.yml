@@ -66,10 +66,10 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - seeds:
+      - seeds/${meta.id}/${mode}:
           type: directory
           description: Seed CSV and TXT files per cell type and the background universe stats
-          pattern: "seeds"
+          pattern: "seeds/*/*"
           ontologies: []
   seeds:
     - - meta:
@@ -78,7 +78,7 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - seeds/*_seed_nodes_phuego_activity_cci__*.csv:
+      - seeds/${meta.id}/${mode}/*_seed_nodes_phuego_activity_cci__*.csv:
           type: file
           description: Seed set per cell type (the phuEGO input)
           pattern: "*_seed_nodes_phuego_activity_cci__*.csv"

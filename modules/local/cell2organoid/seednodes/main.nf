@@ -15,8 +15,8 @@ process CELL2ORGANOID_SEEDNODES {
     val  reactome_lib
 
     output:
-    tuple val(meta), val(mode), path("seeds")                                                                  , emit: seed_dir
-    tuple val(meta), val(mode), path("seeds/*_seed_nodes_phuego_activity_cci__*.csv")                          , emit: seeds
+    tuple val(meta), val(mode), path("seeds/${meta.id}/${mode}")                                               , emit: seed_dir
+    tuple val(meta), val(mode), path("seeds/${meta.id}/${mode}/*_seed_nodes_phuego_activity_cci__*.csv")       , emit: seeds
     tuple val(meta), val(mode), path("pathways/*")                                                             , emit: pathways, optional: true
     tuple val("${task.process}"), val('python'), eval("python3 --version | sed 's/Python //'")                 , topic: versions, emit: versions_python
     tuple val("${task.process}"), val('gseapy'), eval("python3 -c 'import gseapy; print(gseapy.__version__)'"), topic: versions, emit: versions_gseapy
@@ -40,7 +40,7 @@ process CELL2ORGANOID_SEEDNODES {
         --rec-dir rec \\
         --tf-dir tf \\
         --pth-dir pathways \\
-        --out-dir seeds \\
+        --out-dir seeds/${meta.id}/${mode} \\
         --uniprot-map ${uniprot_map} \\
         --lr-db ${lr_db} \\
         --prefix ${meta.id} \\
@@ -52,10 +52,10 @@ process CELL2ORGANOID_SEEDNODES {
     stub:
     def prefix = task.ext.prefix ?: "${meta.id}__${mode}"
     """
-    mkdir -p seeds pathways/${prefix}
-    touch seeds/stub_no_ST_seed_nodes_phuego_activity_cci__${prefix}.csv
-    touch seeds/stub_no_ST_seed_nodes_phuego_activity_cci__${prefix}.txt
-    touch seeds/background_universe_stats__${prefix}.csv
+    mkdir -p seeds/${meta.id}/${mode} pathways/${prefix}
+    touch seeds/${meta.id}/${mode}/stub_no_ST_seed_nodes_phuego_activity_cci__${prefix}.csv
+    touch seeds/${meta.id}/${mode}/stub_no_ST_seed_nodes_phuego_activity_cci__${prefix}.txt
+    touch seeds/${meta.id}/${mode}/background_universe_stats__${prefix}.csv
     touch pathways/${prefix}/stub.csv
     """
 }
