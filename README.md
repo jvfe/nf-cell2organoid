@@ -13,6 +13,10 @@
 
 ## Introduction
 
+<p align="center">
+  <img src="docs/images/cell2seeds_metro.svg" alt="jvfe/cell2seeds metro map" width="100%">
+</p>
+
 **jvfe/cell2seeds** is a bioinformatics pipeline that runs scripts 00 to 04 of the
 [cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI) on single-cell RNA-seq
 data split into conditions. For every condition and cell type it scores ligand-receptor
@@ -29,6 +33,12 @@ containers, parameters with the published defaults, a samplesheet, a test profil
 5. One-versus-rest markers (script 03), optionally without depth-artefact gene families (`filter_markers.py`)
 6. phuEGO seed sets per cell type: top receptors, Reactome-gated top TFs, marker fill, UniProt expansion (script 04)
 7. Software versions and the parameter summary in a MultiQC report
+
+The map above is drawn with [nf-metro](https://github.com/seqeralabs/nf-metro) from
+`docs/images/cell2seeds_metro.mmd`; its stations are mapped to the process names, so
+`nf-metro serve docs/images/cell2seeds_metro.mmd` together with `-with-weblog` shows a live run
+on it. Regenerate it with
+`nf-metro render docs/images/cell2seeds_metro.mmd -o docs/images/cell2seeds_metro.svg -o docs/images/cell2seeds_metro.png`.
 
 ### Roadmap
 
