@@ -86,8 +86,10 @@ nextflow run jvfe/cell2seeds \
 ```
 
 The defaults of every scientific parameter are the values of the published cardiac run of
-cell2organoid (`nextflow run jvfe/cell2seeds --help_full` lists them). A params file keeps a
-run reproducible:
+cell2organoid (`nextflow run jvfe/cell2seeds --help_full` lists them). Prefer a params file
+over command-line flags: it keeps a run reproducible, and since Nextflow 26.04 every
+command-line value arrives as a string (the pipeline casts them against the schema, but a
+YAML file carries real booleans and numbers):
 
 ```yaml title="params.yaml"
 input: "samplesheet.csv"
@@ -108,19 +110,29 @@ halves the work when only one abundance mode is needed, and `--n_perm` can be lo
 calibration runs, but note that with `--n_perm 0` no high-confidence table is written and
 scripts 01 and 04 cannot run.
 
+### Test data
+
+`-profile test` runs on two 400-cell subsets of the human myocardial infarction snRNA-seq atlas
+of Kuppe et al. 2022 (CELLxGENE, CC BY 4.0), shipped in `assets/test_data/` together with the
+CollecTRI and Reactome tables and the intermediate outputs the module tests use. They were cut
+with `bin/make_test_data.py`. The pipeline is a local repository for now, so the data travel
+with it; they will move to a test-datasets repository if the pipeline is published.
+
 ### Updating the pipeline
 
-```bash
-nextflow pull jvfe/cell2seeds
-```
+The pipeline is run from its local checkout (`nextflow run /path/to/cell2seeds`); update it
+with `git pull` in that folder.
 
 ### Reproducibility
 
 Pin the pipeline version with `-r` and keep the params file with the results:
 
 ```bash
-nextflow run jvfe/cell2seeds -r 1.0.0 -profile singularity -params-file params.yaml
+nextflow run /path/to/cell2seeds -r 1.0.0 -profile singularity -params-file params.yaml
 ```
+
+Nextflow 26.04 or later is required (`nf-schema` 2.8 casts the command-line strings of the
+new parser).
 
 ## Core Nextflow arguments
 

@@ -17,8 +17,10 @@ lint:
     - manifest.name
     - manifest.homePage
     # defaults under ${projectDir} resolve to an absolute path at lint time
-    - params.lr_db
-    - params.uniprot_map
+    - config_defaults:
+        - params.lr_db
+        - params.uniprot_map
+        - params.pipelines_testdata_base_path
   multiqc_config:
     - report_comment
   files_exist:

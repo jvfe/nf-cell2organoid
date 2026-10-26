@@ -44,7 +44,7 @@ workflow JVFE_CELL2SEEDS {
         params.reactome_lib,
         params.uniprot_map,
         params.abundance_modes,
-        params.filter_markers,
+        params.filter_markers.toString().toBoolean(),   // Nextflow 26 passes CLI params as strings
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
