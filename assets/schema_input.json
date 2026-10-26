@@ -2,32 +2,26 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/jvfe/cell2seeds/main/assets/schema_input.json",
     "title": "jvfe/cell2seeds pipeline - params.input schema",
-    "description": "Schema for the file provided with params.input",
+    "description": "Schema for the file provided with params.input: one row per condition (or context), each with its own h5ad",
     "type": "array",
     "items": {
         "type": "object",
         "properties": {
-            "sample": {
+            "condition": {
                 "type": "string",
-                "pattern": "^\\S+$",
-                "errorMessage": "Sample name must be provided and cannot contain spaces",
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "errorMessage": "Condition name must be provided and may only contain letters, digits, '_', '.' and '-'",
                 "meta": ["id"]
             },
-            "fastq_1": {
+            "h5ad": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
-            },
-            "fastq_2": {
-                "type": "string",
-                "format": "file-path",
-                "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^\\S+\\.h5ad$",
+                "errorMessage": "h5ad file must be provided, cannot contain spaces and must have the extension '.h5ad'"
             }
         },
-        "required": ["sample", "fastq_1"]
-    }
+        "required": ["condition", "h5ad"]
+    },
+    "uniqueEntries": ["condition"]
 }
