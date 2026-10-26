@@ -1,0 +1,64 @@
+{
+    "kuppe subset - global": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    [
+                        "CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv",
+                        "CCI_significant_no_spatial_permNorm_q_0.05.csv",
+                        "CCI_significant_no_spatial_zscore_0.5.csv",
+                        "original_scores_no_spatial.csv"
+                    ]
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    true
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:23:57.513844876",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    },
+    "kuppe subset - global - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    [
+                        "CCI_highconf_permNorm_q_0.01__rankpct_0.0.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "original_scores_no_spatial.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    "CCI_highconf_permNorm_q_0.01__rankpct_0.0.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:24:19.951161288",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    }
+}

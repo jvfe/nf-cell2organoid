@@ -1,0 +1,68 @@
+{
+    "kuppe subset - global": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    [
+                        "Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global.csv",
+                        "Endothelial_no_ST_seed_nodes_phuego_activity_cci__control__global.csv",
+                        "Fibroblast_no_ST_seed_nodes_phuego_activity_cci__control__global.csv",
+                        "Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global.csv",
+                        "Pericyte_no_ST_seed_nodes_phuego_activity_cci__control__global.csv"
+                    ]
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:27:22.543552563",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    },
+    "kuppe subset - global - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    [
+                        "background_universe_stats__control__global.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "stub_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "stub_no_ST_seed_nodes_phuego_activity_cci__control__global.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    "stub_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    [
+                        "stub.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:27:44.878431544",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    }
+}

@@ -1,0 +1,46 @@
+{
+    "kuppe subset - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    [
+                        "TF_activity_by_celltype.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "stub_TF_activity_top20.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:28:55.122559488",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    },
+    "kuppe subset": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    [
+                        "Cardiomyocyte_TF_activity_top20.csv",
+                        "Endothelial_TF_activity_top20.csv",
+                        "Fibroblast_TF_activity_top20.csv",
+                        "Myeloid_TF_activity_top20.csv",
+                        "Pericyte_TF_activity_top20.csv",
+                        "TF_activity_by_celltype.csv"
+                    ]
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:28:27.715970456",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    }
+}

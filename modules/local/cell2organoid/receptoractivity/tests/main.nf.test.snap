@@ -1,0 +1,52 @@
+{
+    "kuppe subset - global": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    [
+                        "control__Cardiomyocyte__receptor_activity_from_CCI__FULL.csv",
+                        "control__Cardiomyocyte__receptor_activity_from_CCI__TOP30.csv",
+                        "control__Endothelial__receptor_activity_from_CCI__FULL.csv",
+                        "control__Endothelial__receptor_activity_from_CCI__TOP30.csv",
+                        "control__Fibroblast__receptor_activity_from_CCI__FULL.csv",
+                        "control__Fibroblast__receptor_activity_from_CCI__TOP30.csv",
+                        "control__Myeloid__receptor_activity_from_CCI__FULL.csv",
+                        "control__Myeloid__receptor_activity_from_CCI__TOP30.csv",
+                        "control__Pericyte__receptor_activity_from_CCI__FULL.csv",
+                        "control__Pericyte__receptor_activity_from_CCI__TOP30.csv"
+                    ]
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:26:38.749693603",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    },
+    "kuppe subset - global - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    [
+                        "control__stub__receptor_activity_from_CCI__FULL.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "control__stub__receptor_activity_from_CCI__TOP30.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:26:55.626111474",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    }
+}

@@ -1,0 +1,47 @@
+{
+    "kuppe subset markers - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    [
+                        "filter_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "stub_DEGs.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "filter_summary.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:26:21.46081022",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    },
+    "kuppe subset markers": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "filter_summary.csv:md5,3e4ea92f4888f9fcdc66ec562a52752b"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:26:03.847723237",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    }
+}

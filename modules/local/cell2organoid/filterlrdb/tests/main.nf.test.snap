@@ -1,0 +1,26 @@
+{
+    "curated table - exclude RPSA": {
+        "content": [
+            [
+                "lr_db_curated.filtered.csv:md5,67f9cb43e5d646eb3682bee927571f83"
+            ]
+        ],
+        "timestamp": "2026-10-26T11:25:26.742816102",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    },
+    "curated table - exclude RPSA - stub": {
+        "content": [
+            [
+                "lr_db_curated.filtered.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+            ]
+        ],
+        "timestamp": "2026-10-26T11:25:44.215358353",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    }
+}

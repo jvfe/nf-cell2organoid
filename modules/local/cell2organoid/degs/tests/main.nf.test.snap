@@ -1,0 +1,44 @@
+{
+    "kuppe subset - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    [
+                        "stub_DEGs.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:25:09.456756977",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    },
+    "kuppe subset": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    [
+                        "Cardiomyocyte_DEGs.csv",
+                        "Endothelial_DEGs.csv",
+                        "Fibroblast_DEGs.csv",
+                        "Myeloid_DEGs.csv",
+                        "Pericyte_DEGs.csv"
+                    ]
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-26T11:24:47.492379752",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.3"
+        }
+    }
+}
