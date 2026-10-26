@@ -1,0 +1,59 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_RECEPTORACTIVITY"
+    script "../main.nf"
+    process "CELL2ORGANOID_RECEPTORACTIVITY"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/receptoractivity"
+
+    config "./nextflow.config"
+
+    test("kuppe subset - global") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    'global',
+                    file("${params.pipelines_testdata_base_path}cell2seeds/control_CCC_no_spatial/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.rec_dir.collect { meta, mode, dir -> [ meta, mode, path(dir).list().collect { f -> f.getFileName().toString() }.sort() ] }).match() }
+            )
+        }
+    }
+
+    test("kuppe subset - global - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    'global',
+                    file("${params.pipelines_testdata_base_path}cell2seeds/control_CCC_no_spatial/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.rec_dir).match() }
+            )
+        }
+    }
+}
