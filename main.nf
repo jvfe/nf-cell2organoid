@@ -37,6 +37,14 @@ workflow JVFE_CELL2SEEDS {
     //
     CELL2SEEDS (
         samplesheet,
+        params.lr_db,
+        params.excluded_receptors,
+        params.collectri,
+        params.reactome_gmt,
+        params.reactome_lib,
+        params.uniprot_map,
+        params.abundance_modes,
+        params.filter_markers,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,

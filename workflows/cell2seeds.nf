@@ -3,6 +3,10 @@
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
+include { CELL2ORGANOID_FILTERLRDB } from '../modules/local/cell2organoid/filterlrdb/main'
+include { CELL2ORGANOID_SEEDNODES  } from '../modules/local/cell2organoid/seednodes/main'
+include { CCC_RECEPTOR_ACTIVITY    } from '../subworkflows/local/ccc_receptor_activity/main'
+include { CELLTYPE_PRIORS          } from '../subworkflows/local/celltype_priors/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -18,7 +22,15 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_cell
 workflow CELL2SEEDS {
 
     take:
-    ch_samplesheet // channel: samplesheet read in from --input
+    ch_samplesheet     // channel: [ val(meta), path(h5ad) ] read in from --input
+    lr_db              // string: ligand-receptor table
+    excluded_receptors // string: optional receptor exclusion list
+    collectri          // string: CollecTRI CSV
+    reactome_gmt       // string: Reactome GMT
+    reactome_lib       // string: name of the Enrichr library the GMT holds
+    uniprot_map        // string: UniProt accession to symbol map
+    abundance_modes    // string: comma-separated abundance modes
+    filter_markers     // boolean: apply the marker blacklist
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -28,6 +40,43 @@ workflow CELL2SEEDS {
 
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
+
+    //
+    // Ligand-receptor table, optionally without the excluded receptors
+    //
+    def ch_lr_db = channel.value(file(lr_db, checkIfExists: true))
+    if (excluded_receptors) {
+        CELL2ORGANOID_FILTERLRDB(ch_lr_db, channel.value(file(excluded_receptors, checkIfExists: true)))
+        ch_lr_db = CELL2ORGANOID_FILTERLRDB.out.lr_db
+    }
+
+    //
+    // SUBWORKFLOW: communication scoring and receptor ranking, per condition and abundance mode
+    //
+    def ch_modes = channel.fromList(abundance_modes.tokenize(','))
+    CCC_RECEPTOR_ACTIVITY(ch_samplesheet, ch_modes, ch_lr_db)
+
+    //
+    // SUBWORKFLOW: TF activity and markers, per condition
+    //
+    CELLTYPE_PRIORS(ch_samplesheet, channel.value(file(collectri, checkIfExists: true)), filter_markers)
+
+    //
+    // MODULE: seed nodes, per condition and abundance mode, joining the three layers on the condition
+    //
+    def ch_seed_input = CCC_RECEPTOR_ACTIVITY.out.rec_dir
+        .combine(CELLTYPE_PRIORS.out.deg_dir, by: 0)
+        .combine(CELLTYPE_PRIORS.out.tf_dir, by: 0)
+        .combine(ch_samplesheet, by: 0)
+        .map { meta, mode, rec_dir, deg_dir, tf_dir, h5ad -> [ meta, mode, h5ad, deg_dir, rec_dir, tf_dir ] }
+
+    CELL2ORGANOID_SEEDNODES(
+        ch_seed_input,
+        ch_lr_db,
+        channel.value(file(uniprot_map, checkIfExists: true)),
+        channel.value(file(reactome_gmt, checkIfExists: true)),
+        channel.value(reactome_lib),
+    )
 
     //
     // Collate and save software versions
@@ -84,8 +133,10 @@ workflow CELL2SEEDS {
             ]
         }
     )
-    emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
-    versions       = ch_versions                 // channel: [ path(versions.yml) ]
+    emit:
+    seeds          = CELL2ORGANOID_SEEDNODES.out.seeds                                       // channel: [ val(meta), val(mode), path(csv) ]
+    multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
+    versions       = ch_versions                                                     // channel: [ path(versions.yml) ]
 }
 
 /*
