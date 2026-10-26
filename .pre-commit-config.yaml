@@ -15,7 +15,9 @@ repos:
               .*ro-crate-metadata.json$|
               modules/(?!local/).*|
               subworkflows/(?!local/).*|
-              .*\.snap$
+              .*\.snap$|
+              bin/0[0-4].*\.py$|
+              assets/(lr_db_curated\.csv|uniprot_to_gene\.tab)$
           )$
       - id: end-of-file-fixer
         exclude: |
@@ -23,7 +25,9 @@ repos:
               .*ro-crate-metadata.json$|
               modules/(?!local/).*|
               subworkflows/(?!local/).*|
-              .*\.snap$
+              .*\.snap$|
+              bin/0[0-4].*\.py$|
+              assets/(lr_db_curated\.csv|uniprot_to_gene\.tab)$
           )$
       - id: check-added-large-files
         args: [--maxkb=5000]

@@ -26,10 +26,10 @@ sicca,/data/sicca.h5ad
 SjD,/data/SjD.h5ad
 ```
 
-| Column      | Description                                                                                                                      |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Column      | Description                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `condition` | Name of the condition or context. It becomes `meta.id` and appears in output paths, so only letters, digits, `_`, `.` and `-`. |
-| `h5ad`      | Path to the AnnData file of that condition.                                                                                      |
+| `h5ad`      | Path to the AnnData file of that condition.                                                                                    |
 
 ### What the h5ad must contain
 
@@ -90,13 +90,13 @@ cell2organoid (`nextflow run jvfe/cell2seeds --help_full` lists them). A params 
 run reproducible:
 
 ```yaml title="params.yaml"
-input: 'samplesheet.csv'
-outdir: 'results'
-collectri: 'collectri_human.csv'
-reactome_gmt: 'Reactome_Pathways_2024.gmt'
+input: "samplesheet.csv"
+outdir: "results"
+collectri: "collectri_human.csv"
+reactome_gmt: "Reactome_Pathways_2024.gmt"
 pct_pos_floor: 0.05
 filter_markers: true
-excluded_receptors: 'excluded_receptors.txt'
+excluded_receptors: "excluded_receptors.txt"
 ```
 
 ```bash
