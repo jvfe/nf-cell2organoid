@@ -13,60 +13,74 @@
 
 ## Introduction
 
-**jvfe/cell2seeds** is a bioinformatics pipeline that ...
+**jvfe/cell2seeds** is a bioinformatics pipeline that runs scripts 00 to 04 of the
+[cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI) on single-cell RNA-seq
+data split into conditions. For every condition and cell type it scores ligand-receptor
+communication, ranks the receptors each cell type receives through, scores transcription-factor
+activity, finds markers, and assembles the seed sets that the phuEGO network propagation takes
+as input. The analysis scripts are the authors' own files, called unchanged from `bin/`; the
+pipeline adds the plumbing: one process per script, per-process conda environments and
+containers, parameters with the published defaults, a samplesheet, a test profile and resume.
 
-<!-- TODO nf-core:
-   Complete this sentence with a 2-3 sentence summary of what types of data the pipeline ingests, a brief overview of the
-   major pipeline sections and the types of output it produces. You're giving an overview to someone new
-   to nf-core here, in 15-20 seconds. For an example, see https://github.com/nf-core/rnaseq/blob/master/README.md#introduction
--->
+1. Optional: drop excluded receptors from the ligand-receptor table (`filter_lr_db.py`)
+2. Communication scoring with competition, receptor saturation and a permutation null (script 00), once per condition and abundance mode
+3. Receptor ranking per receiving cell type (script 01)
+4. Transcription-factor activity with decoupler and CollecTRI (script 02)
+5. One-versus-rest markers (script 03), optionally without depth-artefact gene families (`filter_markers.py`)
+6. phuEGO seed sets per cell type: top receptors, Reactome-gated top TFs, marker fill, UniProt expansion (script 04)
+7. Software versions and the parameter summary in a MultiQC report
 
-<!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
-     workflows use the "tube map" design for that. See https://nf-co.re/docs/community/brand/workflow-schematics#examples for examples.   -->
-<!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->2. Present QC for raw reads ([`MultiQC`](http://multiqc.info/))
+### Roadmap
+
+The propagation and comparison half of the method (phuEGO, script 05, and the downstream
+scripts 06 to 13 that compare networks between conditions and propose receptor-to-module
+targets) is the core of cell2organoid and will be added as further modules once the phuEGO
+support data (the Resnik similarity files) can be distributed with a test profile. Until then
+the seed files written under `seeds/` are the hand-over point to a phuEGO run.
 
 ## Usage
 
 > [!NOTE]
-> If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
+> If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/usage/installation) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/usage/introduction#how-to-run-a-pipeline) with `-profile test` before running the workflow on actual data.
 
-<!-- TODO nf-core: Describe the minimum required steps to execute the pipeline, e.g. how to prepare samplesheets.
-     Explain what rows and columns represent. For instance (please edit as appropriate):
+Prepare a samplesheet with one row per condition:
 
-First, prepare a samplesheet with your input data that looks as follows:
-
-`samplesheet.csv`:
-
-```csv
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
+```csv title="samplesheet.csv"
+condition,h5ad
+HV,/data/HV.h5ad
+SjD,/data/SjD.h5ad
 ```
 
-Each row represents a fastq file (single-end) or a pair of fastq files (paired end).
-
--->
+Each h5ad needs raw counts in `layers['counts']`, log1p(CP10k) in `layers['lognorm']`, gene
+symbols as `var_names` and the cell-type label in `obs['cell_type']` (column and layer names
+are parameters). Two reference tables are given once, so that no task touches the network:
+the CollecTRI regulons as CSV and the Reactome library as an Enrichr GMT file
+(see [docs/usage.md](docs/usage.md) for how to export them).
 
 Now, you can run the pipeline using:
-
-<!-- TODO nf-core: update the following command to include all required parameters for a minimal example -->
 
 ```bash
 nextflow run jvfe/cell2seeds \
    -profile <docker/singularity/.../institute> \
    --input samplesheet.csv \
+   --collectri collectri_human.csv \
+   --reactome_gmt Reactome_Pathways_2024.gmt \
    --outdir <OUTDIR>
 ```
 
+Every scientific parameter defaults to the value of the published cardiac run; the
+parameter groups follow the scripts (`--help_full`).
+
 > [!WARNING]
-> Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
+> Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/usage/getting_started/configuration#custom-configuration-files).
 
 ## Credits
 
-jvfe/cell2seeds was originally written by João Vitor Cavalcante.
-
-We thank the following people for their extensive assistance in the development of this pipeline:
-
-<!-- TODO nf-core: If applicable, make list of people who have also contributed -->
+jvfe/cell2seeds was written by João Vitor Cavalcante (NPAD and the Bioinformatics
+Multidisciplinary Environment, UFRN). The method and the analysis scripts are by Iguaracy
+Sousa (EMBL-EBI); see [bin/PROVENANCE.md](bin/PROVENANCE.md) for what was copied and the one
+edit made. The scripts were shared without a licence file and their redistribution terms are
+being confirmed with the author, which is why this repository is private for now.
 
 ## Contributions and Support
 

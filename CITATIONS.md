@@ -10,9 +10,33 @@
 
 ## Pipeline tools
 
+- cell2organoid (scripts 00 to 04, Iguaracy Sousa, EMBL-EBI; unpublished at the time of writing, see `bin/PROVENANCE.md`)
+
+- [Scanpy](https://pubmed.ncbi.nlm.nih.gov/29409532/)
+
+  > Wolf FA, Angerer P, Theis FJ. SCANPY: large-scale single-cell gene expression data analysis. Genome Biol. 2018 Feb 6;19(1):15. doi: 10.1186/s13059-017-1382-0. PubMed PMID: 29409532.
+
+- [decoupler](https://pubmed.ncbi.nlm.nih.gov/36699385/)
+
+  > Badia-i-Mompel P, Vélez Santiago J, Braunger J, Geiss C, Dimitrov D, Müller-Dott S, Taus P, Dugourd A, Holland CH, Ramirez Flores RO, Saez-Rodriguez J. decoupleR: ensemble of computational methods to infer biological activities from omics data. Bioinform Adv. 2022;2(1):vbac016. doi: 10.1093/bioadv/vbac016. PubMed PMID: 36699385.
+
+- [CollecTRI](https://pubmed.ncbi.nlm.nih.gov/37843125/)
+
+  > Müller-Dott S, Tsirvouli E, Vazquez M, Ramirez Flores RO, Badia-i-Mompel P, Fallegger R, Türei D, Lauber B, Dugourd A, Gabor A, Valdeolivas A, Theis F, Saez-Rodriguez J. Expanding the coverage of regulons from high-confidence prior knowledge for accurate estimation of transcription factor activities. Nucleic Acids Res. 2023;51(20):10934-10949. doi: 10.1093/nar/gkad841. PubMed PMID: 37843125.
+
+- [GSEApy](https://pubmed.ncbi.nlm.nih.gov/36426870/)
+
+  > Fang Z, Liu X, Peltz G. GSEApy: a comprehensive package for performing gene set enrichment analysis in Python. Bioinformatics. 2023;39(1):btac757. doi: 10.1093/bioinformatics/btac757. PubMed PMID: 36426870.
+
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 
-> Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016 Oct 1;32(19):3047-8. doi: 10.1093/bioinformatics/btw354. Epub 2016 Jun 16. PubMed PMID: 27312411; PubMed Central PMCID: PMC5039924.
+  > Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016 Oct 1;32(19):3047-8. doi: 10.1093/bioinformatics/btw354. Epub 2016 Jun 16. PubMed PMID: 27312411; PubMed Central PMCID: PMC5039924.
+
+## Test data
+
+- [Kuppe et al. 2022](https://pubmed.ncbi.nlm.nih.gov/35948637/)
+
+  > Kuppe C, Ramirez Flores RO, Li Z, et al. Spatial multi-omic map of human myocardial infarction. Nature. 2022;608(7924):766-777. doi: 10.1038/s41586-022-05060-x. PubMed PMID: 35948637. The test profile uses a downsampled subset of the snRNA-seq data from CELLxGENE (CC BY 4.0).
 
 ## Software packaging/containerisation tools
 
