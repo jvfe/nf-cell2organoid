@@ -1,0 +1,57 @@
+name: cell2organoid_filterlrdb
+description: Remove ligand-receptor rows whose receptor, or any subunit of a receptor complex, is in an exclusion list
+keywords:
+  - ligand-receptor
+  - cell-cell communication
+  - filter
+tools:
+  - cell2organoid:
+      description: "Script filter_lr_db.py of the cell2seeds pipeline (sjogren_downstream origin)"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+input:
+  - lr_db:
+      type: file
+      description: Ligand-receptor table with ligand and receptor columns, complexes joined by '_'
+      pattern: "*.csv"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
+  - excluded_receptors:
+      type: file
+      description: Text file with one receptor gene symbol per line
+      pattern: "*.txt"
+      ontologies: []
+output:
+  lr_db:
+    - "*.filtered.csv":
+        type: file
+        description: The table without the excluded rows
+        pattern: "*.filtered.csv"
+        ontologies:
+          - edam: http://edamontology.org/format_3752
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_pandas:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - pandas:
+          type: string
+          description: Tool name
+      - "python3 -c 'import pandas; print(pandas.__version__)'":
+          type: string
+          description: pandas version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

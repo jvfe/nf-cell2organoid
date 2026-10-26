@@ -1,0 +1,52 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_FILTERLRDB"
+    script "../main.nf"
+    process "CELL2ORGANOID_FILTERLRDB"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/filterlrdb"
+
+    test("curated table - exclude RPSA") {
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
+                input[1] = file("${params.pipelines_testdata_base_path}cell2seeds/excluded_receptors.txt", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.lr_db).match() },
+                { assert path(process.out.lr_db[0]).readLines().size() < path("${projectDir}/assets/lr_db_curated.csv").readLines().size() }
+            )
+        }
+    }
+
+    test("curated table - exclude RPSA - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
+                input[1] = file("${params.pipelines_testdata_base_path}cell2seeds/excluded_receptors.txt", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.lr_db).match() }
+            )
+        }
+    }
+}
