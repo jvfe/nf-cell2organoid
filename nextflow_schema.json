@@ -10,7 +10,10 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
+            "required": [
+                "input",
+                "outdir"
+            ],
             "properties": {
                 "input": {
                     "type": "string",
@@ -19,8 +22,8 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "description": "Path to the comma-separated samplesheet with one condition per row.",
+                    "help_text": "A comma-separated file with a header row and the columns `condition` (a name used in output paths, letters, digits, '_', '.' and '-' only) and `h5ad` (path to the AnnData file of that condition, with raw counts and a log-normalised layer and a cell-type column in obs).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "outdir": {
@@ -40,6 +43,349 @@
                     "type": "string",
                     "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
                     "fa_icon": "fas fa-file-signature"
+                }
+            }
+        },
+        "reference_tables": {
+            "title": "Reference tables",
+            "type": "object",
+            "fa_icon": "fas fa-table",
+            "description": "Ligand-receptor, transcription-factor, pathway and identifier tables. Nothing is fetched from the network at run time.",
+            "required": [
+                "collectri",
+                "reactome_gmt"
+            ],
+            "properties": {
+                "lr_db": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Ligand-receptor table (CSV with `ligand` and `receptor` columns; subunits of complexes joined by '_').",
+                    "fa_icon": "fas fa-file",
+                    "default": "${projectDir}/assets/lr_db_curated.csv",
+                    "help_text": "Defaults to the curated LIANA + CellChatDB + CellPhoneDB table of cell2organoid shipped in assets/. Read by script 00 for scoring and by script 04 to keep receptors out of the marker fill.",
+                    "pattern": "^\\S+\\.csv$"
+                },
+                "excluded_receptors": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Optional text file with one receptor gene symbol per line; ligand-receptor rows whose receptor (or any subunit) is listed are removed before scoring.",
+                    "fa_icon": "fas fa-file",
+                    "help_text": "Used for receptors that are protein-network hubs rather than signalling receptors (for example RPSA). When unset the table is used as is."
+                },
+                "collectri": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "CollecTRI regulon table as CSV with the columns `source`, `target`, `mor` and `weight`.",
+                    "fa_icon": "fas fa-file",
+                    "help_text": "Export it once with decoupler (`dc.op.collectri(organism='human')`) on a machine with network access. Script 02 reads it instead of calling OmniPath.",
+                    "pattern": "^\\S+\\.csv$"
+                },
+                "reactome_gmt": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Reactome gene-set library in Enrichr GMT format, matching `--reactome_lib`.",
+                    "fa_icon": "fas fa-file",
+                    "help_text": "Download once with `curl 'https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=Reactome_Pathways_2024'`; a URL also works because Nextflow stages it. Script 04 reads it from a task-local gseapy cache so no network is needed."
+                },
+                "reactome_lib": {
+                    "type": "string",
+                    "description": "Name of the Enrichr library that `--reactome_gmt` holds, as script 04 expects it.",
+                    "fa_icon": "fas fa-font",
+                    "default": "Reactome_Pathways_2024"
+                },
+                "uniprot_map": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Two-column tab file mapping UniProt accessions to gene symbols (no header), used by script 04 to expand seed symbols to accessions.",
+                    "fa_icon": "fas fa-file",
+                    "default": "${projectDir}/assets/uniprot_to_gene.tab"
+                }
+            }
+        },
+        "h5ad_layout": {
+            "title": "h5ad layout",
+            "type": "object",
+            "fa_icon": "fas fa-layer-group",
+            "description": "Where the scripts find cell types and expression values inside each AnnData file.",
+            "properties": {
+                "celltype_col": {
+                    "type": "string",
+                    "description": "Column of `obs` holding the cell-type label (used verbatim in output file names, so keep it path-safe).",
+                    "fa_icon": "fas fa-font",
+                    "default": "cell_type"
+                },
+                "layer": {
+                    "type": "string",
+                    "description": "Name of the log-normalised layer (log1p of counts per 10,000).",
+                    "fa_icon": "fas fa-font",
+                    "default": "lognorm"
+                },
+                "counts_layer": {
+                    "type": "string",
+                    "description": "Name of the raw-count layer.",
+                    "fa_icon": "fas fa-font",
+                    "default": "counts"
+                }
+            }
+        },
+        "communication_scoring": {
+            "title": "Communication scoring (script 00)",
+            "type": "object",
+            "fa_icon": "fas fa-exchange-alt",
+            "description": "Parameters of the cell-cell communication scoring with competition, receptor saturation and a permutation null. Defaults are the values of the published cardiac run.",
+            "properties": {
+                "abundance_modes": {
+                    "type": "string",
+                    "description": "Comma-separated abundance modes to run: `global` (expressing cells over all cells) and/or `within_ct` (expressing cells over cells of that type). Each mode gives its own set of outputs and seeds.",
+                    "fa_icon": "fas fa-font",
+                    "default": "global,within_ct",
+                    "pattern": "^(global|within_ct)(,(global|within_ct))?$"
+                },
+                "pct_pos_floor": {
+                    "type": "number",
+                    "default": 0.1,
+                    "description": "Detection floor: fraction of cells that must express a gene for it to count in a cell type.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "help_text": "The cardiac run used 0.10. Shallow datasets (low genes per cell) may need a lower floor; check the detection fractions of known ligands and receptors first."
+                },
+                "z_threshold": {
+                    "type": "number",
+                    "default": 0.5,
+                    "description": "z-score threshold for the significant-edge table.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "min_mean_expr": {
+                    "type": "number",
+                    "default": 0.05,
+                    "description": "Minimum mean expression of a gene in a cell type.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "expr_threshold": {
+                    "type": "number",
+                    "default": 0.1,
+                    "description": "Expression threshold used for the positive-cell call.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "coexpr_threshold": {
+                    "type": "number",
+                    "default": 0.1,
+                    "description": "Co-expression threshold for receptor complexes.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "pct_alpha": {
+                    "type": "number",
+                    "default": 1.0,
+                    "description": "Exponent applied to the detection fraction.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "complex_abund_rule": {
+                    "type": "string",
+                    "description": "How complex abundance is combined from its subunits.",
+                    "fa_icon": "fas fa-font",
+                    "default": "min",
+                    "enum": [
+                        "min",
+                        "strict"
+                    ]
+                },
+                "n_perm": {
+                    "type": "integer",
+                    "default": 500,
+                    "description": "Number of label permutations for the null distribution (0 skips the permutation test and the high-confidence table, so downstream steps cannot run).",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "perm_seed": {
+                    "type": "integer",
+                    "default": 0,
+                    "description": "Random seed of the permutations.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "q_threshold": {
+                    "type": "number",
+                    "default": 0.01,
+                    "description": "BH-adjusted q-value threshold for the high-confidence table.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "rank_pct_min": {
+                    "type": "number",
+                    "default": 0.0,
+                    "description": "Minimum rank percentile for the high-confidence table (0 keeps every edge passing q).",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "receptor_saturation": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Apply the receptor saturation clamp (iterative proportional fitting).",
+                    "fa_icon": "fas fa-toggle-on"
+                },
+                "receptor_cap_mult": {
+                    "type": "number",
+                    "default": 2.0,
+                    "description": "Receptor capacity multiplier for the saturation clamp.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "sat_max_iter": {
+                    "type": "integer",
+                    "default": 30,
+                    "description": "Maximum iterations of the saturation fit.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                },
+                "sat_tol": {
+                    "type": "number",
+                    "default": 1e-06,
+                    "description": "Convergence tolerance of the saturation fit.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "sat_damp": {
+                    "type": "number",
+                    "default": 0.5,
+                    "description": "Damping factor of the saturation fit.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "sat_max_row_scale": {
+                    "type": "number",
+                    "default": 50,
+                    "description": "Maximum per-row scaling in the saturation fit.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                }
+            }
+        },
+        "receptor_activity": {
+            "title": "Receptor activity (script 01)",
+            "type": "object",
+            "fa_icon": "fas fa-bullseye",
+            "description": "Receptor ranking per receiving cell type from the high-confidence communication table.",
+            "properties": {
+                "min_breadth": {
+                    "type": "integer",
+                    "default": 1,
+                    "description": "Minimum number of sending cell types for a receptor to be ranked.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0
+                },
+                "effect_quantile": {
+                    "type": "number",
+                    "default": 0.0,
+                    "description": "Quantile of the effect distribution below which edges are ignored (0 keeps all).",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "top_n_receptors_table": {
+                    "type": "integer",
+                    "default": 30,
+                    "description": "Number of receptors written to the TOP table per cell type.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                }
+            }
+        },
+        "markers": {
+            "title": "Markers (scripts 03 and 03b)",
+            "type": "object",
+            "fa_icon": "fas fa-filter",
+            "description": "One-versus-rest markers that fill the seed sets, and the optional depth-artefact blacklist.",
+            "properties": {
+                "filter_markers": {
+                    "type": "boolean",
+                    "description": "Remove ribosomal, heat-shock, tubulin, proteasome, mitochondrial and translation-factor genes from the marker tables before they fill the seed sets.",
+                    "fa_icon": "fas fa-toggle-on",
+                    "help_text": "These genes come out as markers when sequencing depth differs between cell types or cohorts and they are hubs in the protein network. The interferon-induced immunoproteasome and the ER chaperones of the unfolded-protein response are kept."
+                }
+            }
+        },
+        "seed_nodes": {
+            "title": "Seed nodes (script 04)",
+            "type": "object",
+            "fa_icon": "fas fa-seedling",
+            "description": "Assembly of the phuEGO seed sets: top receptors, top TFs gated by Reactome over-representation, markers to fill, UniProt expansion.",
+            "properties": {
+                "top_receptors": {
+                    "type": "integer",
+                    "default": 30,
+                    "description": "Receptors taken from the TOP table into the Reactome enrichment.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                },
+                "top_receptor_seeds": {
+                    "type": "integer",
+                    "default": 20,
+                    "description": "Receptors that are always seeds.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                },
+                "top_tfs": {
+                    "type": "integer",
+                    "default": 10,
+                    "description": "Transcription factors taken from the activity table.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                },
+                "top_n": {
+                    "type": "integer",
+                    "default": 300,
+                    "description": "Target size of each seed set after the marker fill.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                },
+                "alpha": {
+                    "type": "number",
+                    "default": 0.05,
+                    "description": "Adjusted p-value threshold of the Reactome enrichment.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "expr_frac_min": {
+                    "type": "number",
+                    "default": 0.05,
+                    "description": "Fraction of cells of a type in which a gene must be detected to enter the background universe.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "target_min_genes": {
+                    "type": "integer",
+                    "default": 5000,
+                    "description": "Lower bound of the background universe size.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                },
+                "target_max_genes": {
+                    "type": "integer",
+                    "default": 7000,
+                    "description": "Upper bound of the background universe size.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "minimum": 1
+                },
+                "keep_complex": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Keep receptor complexes (subunits joined by '_') as seeds after splitting them into their subunits.",
+                    "fa_icon": "fas fa-toggle-on"
                 }
             }
         },
@@ -110,7 +456,14 @@
                     "description": "Method used to save pipeline results to output directory.",
                     "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
                     "fa_icon": "fas fa-copy",
-                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "enum": [
+                        "symlink",
+                        "rellink",
+                        "link",
+                        "copy",
+                        "copyNoFollow",
+                        "move"
+                    ],
                     "hidden": true
                 },
                 "email_on_fail": {
@@ -180,7 +533,10 @@
                     "hidden": true
                 },
                 "help": {
-                    "type": ["boolean", "string"],
+                    "type": [
+                        "boolean",
+                        "string"
+                    ],
                     "description": "Display the help message."
                 },
                 "help_full": {
@@ -197,6 +553,24 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/reference_tables"
+        },
+        {
+            "$ref": "#/$defs/h5ad_layout"
+        },
+        {
+            "$ref": "#/$defs/communication_scoring"
+        },
+        {
+            "$ref": "#/$defs/receptor_activity"
+        },
+        {
+            "$ref": "#/$defs/markers"
+        },
+        {
+            "$ref": "#/$defs/seed_nodes"
         },
         {
             "$ref": "#/$defs/institutional_config_options"
