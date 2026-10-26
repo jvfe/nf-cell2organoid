@@ -1,0 +1,45 @@
+name: ccc_receptor_activity
+description: Cell-cell communication scoring (script 00) and receptor ranking (script 01) for every condition under every abundance mode
+keywords:
+  - cell-cell communication
+  - ligand-receptor
+  - receptor activity
+components:
+  - cell2organoid/ccc
+  - cell2organoid/receptoractivity
+input:
+  - ch_h5ad:
+      type: file
+      description: |
+        Channel with one AnnData per condition
+        Structure: [ val(meta), path(h5ad) ]
+  - ch_modes:
+      type: string
+      description: |
+        Channel with one abundance mode per item (global, within_ct)
+        Structure: val(mode)
+  - ch_lr_db:
+      type: file
+      description: |
+        Value channel with the ligand-receptor table
+        Structure: path(csv)
+output:
+  - ccc_dir:
+      type: directory
+      description: |
+        Score tables of script 00
+        Structure: [ val(meta), val(mode), path(dir) ]
+  - highconf:
+      type: file
+      description: |
+        High-confidence edge table of script 00
+        Structure: [ val(meta), val(mode), path(csv) ]
+  - rec_dir:
+      type: directory
+      description: |
+        FULL and TOP receptor tables of script 01
+        Structure: [ val(meta), val(mode), path(dir) ]
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

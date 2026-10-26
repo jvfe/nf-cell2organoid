@@ -1,0 +1,39 @@
+name: celltype_priors
+description: Per-condition transcription-factor activity (script 02) and one-versus-rest markers (script 03) with the optional depth-artefact blacklist (script 03b)
+keywords:
+  - transcription factor
+  - markers
+  - single-cell
+components:
+  - cell2organoid/tfactivity
+  - cell2organoid/degs
+  - cell2organoid/filtermarkers
+input:
+  - ch_h5ad:
+      type: file
+      description: |
+        Channel with one AnnData per condition
+        Structure: [ val(meta), path(h5ad) ]
+  - ch_collectri:
+      type: file
+      description: |
+        Value channel with the CollecTRI table
+        Structure: path(csv)
+  - filter_markers:
+      type: boolean
+      description: Whether to run the marker blacklist after script 03
+output:
+  - tf_dir:
+      type: directory
+      description: |
+        TF activity tables of script 02
+        Structure: [ val(meta), path(dir) ]
+  - deg_dir:
+      type: directory
+      description: |
+        Marker tables of script 03, or of script 03b when the blacklist is on
+        Structure: [ val(meta), path(dir) ]
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"
