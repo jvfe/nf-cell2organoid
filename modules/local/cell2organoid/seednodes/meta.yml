@@ -1,0 +1,122 @@
+name: cell2organoid_seednodes
+description: Assemble phuEGO seed sets per cell type from top receptors, Reactome-gated top TFs and marker fill, mapped to UniProt (cell2organoid script 04)
+keywords:
+  - phuego
+  - seeds
+  - network propagation
+tools:
+  - cell2organoid:
+      description: "Script 04_bp_seed_nodes_rc_activity_top20.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored unchanged"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'SjD' ]
+    - mode:
+        type: string
+        description: Abundance mode, global or within_ct
+    - h5ad:
+        type: file
+        description: AnnData with the log-normalised layer and the cell-type column in obs
+        pattern: "*.h5ad"
+        ontologies:
+          - edam: http://edamontology.org/format_3590
+    - deg_dir:
+        type: directory
+        description: Marker tables (script 03 or 03b)
+        pattern: "*"
+        ontologies: []
+    - rec_dir:
+        type: directory
+        description: Receptor tables of script 01 for this condition and mode
+        pattern: "*"
+        ontologies: []
+    - tf_dir:
+        type: directory
+        description: TF activity tables of script 02
+        pattern: "*"
+        ontologies: []
+  - lr_db:
+      type: file
+      description: Ligand-receptor table, used to keep receptors out of the marker fill
+      pattern: "*.csv"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
+  - uniprot_map:
+      type: file
+      description: Two-column UniProt accession to gene symbol map
+      pattern: "*.tab"
+      ontologies: []
+  - reactome_gmt:
+      type: file
+      description: Reactome library in Enrichr GMT format
+      pattern: "*.{gmt,txt}"
+      ontologies:
+        - edam: http://edamontology.org/format_2330
+  - reactome_lib:
+      type: string
+      description: Name of the Enrichr library the GMT holds
+output:
+  seed_dir:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - seeds:
+          type: directory
+          description: Seed CSV and TXT files per cell type and the background universe stats
+          pattern: "seeds"
+          ontologies: []
+  seeds:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - seeds/*_seed_nodes_phuego_activity_cci__*.csv:
+          type: file
+          description: Seed set per cell type (the phuEGO input)
+          pattern: "*_seed_nodes_phuego_activity_cci__*.csv"
+          ontologies:
+            - edam: http://edamontology.org/format_3752
+  pathways:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - pathways/*:
+          type: directory
+          description: Reactome over-representation tables per cell type
+          pattern: "pathways/*"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_gseapy:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - gseapy:
+          type: string
+          description: Tool name
+      - "python3 -c 'import gseapy; print(gseapy.__version__)'":
+          type: string
+          description: gseapy version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"
