@@ -1,0 +1,65 @@
+name: cell2organoid_filtermarkers
+description: Remove depth-artefact genes (ribosomal, heat-shock, tubulin, proteasome, mitochondrial, translation factors) from the marker tables
+keywords:
+  - markers
+  - filter
+  - single-cell
+tools:
+  - cell2organoid:
+      description: "Script filter_markers.py of the cell2seeds pipeline (sjogren_downstream origin)"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'SjD' ]
+    - deg_dir:
+        type: directory
+        description: Marker tables of script 03
+        pattern: "*"
+        ontologies: []
+output:
+  deg_dir:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}:
+          type: directory
+          description: Filtered marker tables with the same names
+          pattern: "*"
+          ontologies: []
+  summary:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}/filter_summary.csv:
+          type: file
+          description: Genes removed per cell type
+          pattern: "filter_summary.csv"
+          ontologies:
+            - edam: http://edamontology.org/format_3752
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_pandas:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - pandas:
+          type: string
+          description: Tool name
+      - "python3 -c 'import pandas; print(pandas.__version__)'":
+          type: string
+          description: pandas version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

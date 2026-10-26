@@ -1,0 +1,55 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_FILTERMARKERS"
+    script "../main.nf"
+    process "CELL2ORGANOID_FILTERMARKERS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/filtermarkers"
+
+    test("kuppe subset markers") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${params.pipelines_testdata_base_path}cell2seeds/degs/control", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.summary).match() }
+            )
+        }
+    }
+
+    test("kuppe subset markers - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${params.pipelines_testdata_base_path}cell2seeds/degs/control", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.deg_dir, process.out.summary).match() }
+            )
+        }
+    }
+}
