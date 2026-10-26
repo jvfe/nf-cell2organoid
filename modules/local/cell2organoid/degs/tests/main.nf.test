@@ -1,0 +1,57 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_DEGS"
+    script "../main.nf"
+    process "CELL2ORGANOID_DEGS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/degs"
+
+    config "./nextflow.config"
+
+    test("kuppe subset") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.deg_dir.collect { meta, dir -> [ meta, path(dir).list().collect { f -> f.getFileName().toString() }.sort() ] }).match() }
+            )
+        }
+    }
+
+    test("kuppe subset - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.deg_dir).match() }
+            )
+        }
+    }
+}

@@ -1,0 +1,56 @@
+name: cell2organoid_degs
+description: One-versus-rest Wilcoxon markers per cell type (cell2organoid script 03)
+keywords:
+  - markers
+  - differential expression
+  - single-cell
+tools:
+  - cell2organoid:
+      description: "Script 03.00_DEGs.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored unchanged"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'SjD' ]
+    - h5ad:
+        type: file
+        description: AnnData with the count and log-normalised layers and the cell-type column in obs
+        pattern: "*.h5ad"
+        ontologies:
+          - edam: http://edamontology.org/format_3590
+output:
+  deg_dir:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}:
+          type: directory
+          description: One marker table per cell type
+          pattern: "*"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_scanpy:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - scanpy:
+          type: string
+          description: Tool name
+      - "python3 -c 'import scanpy; print(scanpy.__version__)'":
+          type: string
+          description: scanpy version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"
