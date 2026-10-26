@@ -37,11 +37,9 @@ lint:
 template:
   org: jvfe
   name: cell2seeds
-  description: Ligand-receptor communication scoring, receptor and TF activity and
-    phuEGO seed sets per cell type from single-cell h5ad files (the cell2organoid
-    method, scripts 00 to 04)
-  author: "Jo\xE3o Vitor Cavalcante"
-  version: 1.0.0dev
+  description: Ligand-receptor communication scoring, receptor and TF activity and phuEGO seed sets per cell type from single-cell h5ad files (the cell2organoid method, scripts 00 to 04)
+  author: "João Vitor Cavalcante"
+  version: 1.0.0
   force: true
   outdir: cell2seeds
   skip_features:
