@@ -18,9 +18,9 @@ nextflow_process {
                 """
                 input[0] = [
                     [ id: 'control' ],
-                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true)
+                    file("${params.pipelines_testdata_base_path}kuppe_control.h5ad", checkIfExists: true)
                 ]
-                input[1] = file("${params.pipelines_testdata_base_path}cell2seeds/collectri_human.csv", checkIfExists: true)
+                input[1] = file("${params.pipelines_testdata_base_path}collectri_human.csv", checkIfExists: true)
                 """
             }
         }
@@ -42,9 +42,9 @@ nextflow_process {
                 """
                 input[0] = [
                     [ id: 'control' ],
-                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true)
+                    file("${params.pipelines_testdata_base_path}kuppe_control.h5ad", checkIfExists: true)
                 ]
-                input[1] = file("${params.pipelines_testdata_base_path}cell2seeds/collectri_human.csv", checkIfExists: true)
+                input[1] = file("${params.pipelines_testdata_base_path}collectri_human.csv", checkIfExists: true)
                 """
             }
         }

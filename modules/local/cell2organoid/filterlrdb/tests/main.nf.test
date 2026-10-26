@@ -15,7 +15,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
-                input[1] = file("${params.pipelines_testdata_base_path}cell2seeds/excluded_receptors.txt", checkIfExists: true)
+                input[1] = file("${params.pipelines_testdata_base_path}excluded_receptors.txt", checkIfExists: true)
                 """
             }
         }
@@ -37,7 +37,7 @@ nextflow_process {
             process {
                 """
                 input[0] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
-                input[1] = file("${params.pipelines_testdata_base_path}cell2seeds/excluded_receptors.txt", checkIfExists: true)
+                input[1] = file("${params.pipelines_testdata_base_path}excluded_receptors.txt", checkIfExists: true)
                 """
             }
         }

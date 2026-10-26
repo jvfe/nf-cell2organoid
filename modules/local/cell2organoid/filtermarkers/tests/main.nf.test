@@ -16,7 +16,7 @@ nextflow_process {
                 """
                 input[0] = [
                     [ id: 'control' ],
-                    file("${params.pipelines_testdata_base_path}cell2seeds/degs/control", checkIfExists: true)
+                    file("${params.pipelines_testdata_base_path}degs/control", checkIfExists: true)
                 ]
                 """
             }
@@ -39,7 +39,7 @@ nextflow_process {
                 """
                 input[0] = [
                     [ id: 'control' ],
-                    file("${params.pipelines_testdata_base_path}cell2seeds/degs/control", checkIfExists: true)
+                    file("${params.pipelines_testdata_base_path}degs/control", checkIfExists: true)
                 ]
                 """
             }

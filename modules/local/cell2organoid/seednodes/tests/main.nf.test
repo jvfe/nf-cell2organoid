@@ -19,14 +19,14 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true),
-                    file("${params.pipelines_testdata_base_path}cell2seeds/degs/control", checkIfExists: true),
-                    file("${params.pipelines_testdata_base_path}cell2seeds/receptor_activity/control/global", checkIfExists: true),
-                    file("${params.pipelines_testdata_base_path}cell2seeds/tf_activity/control", checkIfExists: true)
+                    file("${params.pipelines_testdata_base_path}kuppe_control.h5ad", checkIfExists: true),
+                    file("${params.pipelines_testdata_base_path}degs/control", checkIfExists: true),
+                    file("${params.pipelines_testdata_base_path}receptor_activity/control/global", checkIfExists: true),
+                    file("${params.pipelines_testdata_base_path}tf_activity/control", checkIfExists: true)
                 ]
                 input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
                 input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
-                input[3] = file("${params.pipelines_testdata_base_path}cell2seeds/Reactome_Pathways_2024.gmt", checkIfExists: true)
+                input[3] = file("${params.pipelines_testdata_base_path}Reactome_Pathways_2024.gmt", checkIfExists: true)
                 input[4] = 'Reactome_Pathways_2024'
                 """
             }
@@ -50,14 +50,14 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true),
-                    file("${params.pipelines_testdata_base_path}cell2seeds/degs/control", checkIfExists: true),
-                    file("${params.pipelines_testdata_base_path}cell2seeds/receptor_activity/control/global", checkIfExists: true),
-                    file("${params.pipelines_testdata_base_path}cell2seeds/tf_activity/control", checkIfExists: true)
+                    file("${params.pipelines_testdata_base_path}kuppe_control.h5ad", checkIfExists: true),
+                    file("${params.pipelines_testdata_base_path}degs/control", checkIfExists: true),
+                    file("${params.pipelines_testdata_base_path}receptor_activity/control/global", checkIfExists: true),
+                    file("${params.pipelines_testdata_base_path}tf_activity/control", checkIfExists: true)
                 ]
                 input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
                 input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
-                input[3] = file("${params.pipelines_testdata_base_path}cell2seeds/Reactome_Pathways_2024.gmt", checkIfExists: true)
+                input[3] = file("${params.pipelines_testdata_base_path}Reactome_Pathways_2024.gmt", checkIfExists: true)
                 input[4] = 'Reactome_Pathways_2024'
                 """
             }

@@ -522,8 +522,8 @@
                 "pipelines_testdata_base_path": {
                     "type": "string",
                     "fa_icon": "far fa-check-circle",
-                    "description": "Base URL or local path to location of pipeline test dataset files",
-                    "default": "https://raw.githubusercontent.com/jvfe/test-datasets/cell2seeds/",
+                    "description": "Base path of the test data (the Kuppe 2022 subsets shipped in assets/test_data/).",
+                    "default": "${projectDir}/assets/test_data/",
                     "hidden": true
                 },
                 "trace_report_suffix": {

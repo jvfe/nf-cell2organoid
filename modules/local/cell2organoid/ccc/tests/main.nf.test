@@ -19,7 +19,7 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true)
+                    file("${params.pipelines_testdata_base_path}kuppe_control.h5ad", checkIfExists: true)
                 ]
                 input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
                 """
@@ -47,7 +47,7 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${params.pipelines_testdata_base_path}cell2seeds/kuppe_control.h5ad", checkIfExists: true)
+                    file("${params.pipelines_testdata_base_path}kuppe_control.h5ad", checkIfExists: true)
                 ]
                 input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
                 """

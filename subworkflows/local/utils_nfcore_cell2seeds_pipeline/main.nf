@@ -72,7 +72,7 @@ workflow PIPELINE_INITIALISATION {
         before_text,
         after_text,
         command,
-        false
+        true  // cast CLI strings to the schema types (Nextflow 26 passes CLI params as strings)
     )
 
     //
@@ -86,9 +86,20 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
+    // h5ad paths may be absolute, URLs, or relative to the samplesheet's own folder
+    def samplesheet_dir = file(input).parent
     channel
         .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map { meta, h5ad -> [ meta, h5ad ] }
+        .map { meta, h5ad ->
+            def h5ad_path = file(h5ad)
+            if (!h5ad_path.exists() && samplesheet_dir) {
+                h5ad_path = samplesheet_dir.resolve(h5ad.toString())
+            }
+            if (!h5ad_path.exists()) {
+                error("Samplesheet entry '${meta.id}': h5ad file not found: ${h5ad}")
+            }
+            [ meta, h5ad_path ]
+        }
         .set { ch_samplesheet }
 
     emit:
