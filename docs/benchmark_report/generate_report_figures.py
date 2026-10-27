@@ -454,7 +454,136 @@ def fig5_strategy_summary_and_rwrs():
     plt.close(fig)
 
 
+def fig0_dataset_visium_slides():
+    """
+    Fig 0: Spatial tissue maps of a representative Control slide (control_P1) and
+    Ischemic Zone slide (IZ_P10) showing:
+      - Top row (A, B): Dominant cell-type classification across Visium spots
+      - Bottom row (C-F): Continuous cell2location spot proportions for key remodeling
+        lineages (Cardiomyocyte and Myeloid + Fibroblast/Cycling scar niche).
+    """
+    sp_path = os.path.join(DATA_DIR, "visium_spots_deconv.csv.gz")
+    if not os.path.exists(sp_path):
+        print("Skipping fig0_dataset_visium_slides: visium_spots_deconv.csv.gz not found")
+        return
+
+    df = pd.read_csv(sp_path)
+    ct_cols = [
+        "Cardiomyocyte",
+        "Fibroblast",
+        "Endothelial",
+        "Myeloid",
+        "Cycling_cells",
+        "Pericyte",
+        "vSMCs",
+        "Lymphoid",
+        "Neuronal",
+        "Adipocyte",
+        "Mast",
+    ]
+    ct_cols = [c for c in ct_cols if c in df.columns]
+
+    # Row-normalise to proportions per spot and assign dominant cell type
+    tot = df[ct_cols].sum(axis=1)
+    df = df[tot > 1e-6].copy()
+    for c in ct_cols:
+        df[c] = df[c] / tot[df.index]
+    df["dominant_ct"] = df[ct_cols].idxmax(axis=1)
+
+    ct_palette = {
+        "Cardiomyocyte": "#0072B2",   # Blue
+        "Fibroblast": "#E69F00",      # Orange
+        "Endothelial": "#009E73",     # Green
+        "Myeloid": "#D55E00",         # Vermilion
+        "Cycling_cells": "#CC79A7",   # Purple
+        "Pericyte": "#56B4E9",        # Sky blue
+        "vSMCs": "#F0E442",           # Yellow
+        "Lymphoid": "#332288",        # Indigo
+        "Neuronal": "#882255",        # Wine
+        "Adipocyte": "#999933",       # Olive
+        "Mast": "#7F7F7F",            # Grey
+    }
+
+    ctrl_id = "control_P1"
+    iz_id = "IZ_P10"
+    sub_ctrl = df[df["slide_id"] == ctrl_id].copy()
+    sub_iz = df[df["slide_id"] == iz_id].copy()
+
+    fig = plt.figure(figsize=(14.5, 9.0), layout="constrained")
+    sfigs = fig.subfigures(2, 1, height_ratios=[1.35, 1.0], hspace=0.05)
+
+    axes_top = sfigs[0].subplots(1, 2)
+    ax_a, ax_b = axes_top[0], axes_top[1]
+
+    for ax, sub, title in [
+        (ax_a, sub_ctrl, "A. Control Slide (control_P1, n = 4,268 spots)\nDominant Deconvolved Cell-Type Classification"),
+        (ax_b, sub_iz, "B. Ischemic Zone Slide (IZ_P10, n = 3,646 spots)\nDominant Deconvolved Cell-Type Classification"),
+    ]:
+        for ct in ct_cols:
+            pts = sub[sub["dominant_ct"] == ct]
+            if pts.empty:
+                continue
+            pct = 100.0 * len(pts) / len(sub)
+            ax.scatter(
+                pts["x"],
+                -pts["y"],
+                s=10.5,
+                c=ct_palette.get(ct, "#7F7F7F"),
+                label=f"{ct.replace('_', ' ')} ({pct:.1f}%)",
+                alpha=0.92,
+                edgecolors="none",
+            )
+        ax.set_title(title, fontsize=10.5, fontweight="bold", pad=6)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.set_facecolor("#F7F7F7")
+        ax.legend(
+            loc="center left",
+            bbox_to_anchor=(1.02, 0.5),
+            fontsize=8.5,
+            frameon=True,
+            markerscale=2.2,
+            title="Dominant Cell Type\n(% of spots)",
+            title_fontsize=8.8,
+        )
+
+    # Bottom row: Continuous cell2location proportions showing the structural remodeling
+    axes_bot = sfigs[1].subplots(1, 4)
+    panels = [
+        (axes_bot[0], sub_ctrl, "Cardiomyocyte", "C. Control (control_P1)\nCardiomyocyte Proportion", "YlGnBu"),
+        (axes_bot[1], sub_ctrl, "Myeloid", "D. Control (control_P1)\nMyeloid Macrophage Proportion", "OrRd"),
+        (axes_bot[2], sub_iz, "Cardiomyocyte", "E. Ischemia (IZ_P10)\nCardiomyocyte Proportion (Surviving Zone)", "YlGnBu"),
+        (axes_bot[3], sub_iz, "Myeloid", "F. Ischemia (IZ_P10)\nMyeloid Macrophage Proportion (Infarct Core)", "OrRd"),
+    ]
+
+    for ax, sub, col, title, cmap in panels:
+        vmax = 0.85 if col == "Cardiomyocyte" else 0.55
+        sc = ax.scatter(
+            sub["x"],
+            -sub["y"],
+            c=sub[col],
+            s=6.5,
+            cmap=cmap,
+            vmin=0.0,
+            vmax=vmax,
+            edgecolors="none",
+        )
+        ax.set_title(title, fontsize=9.2, fontweight="bold", pad=5)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.set_facecolor("#F7F7F7")
+        cb = sfigs[1].colorbar(sc, ax=ax, fraction=0.046, pad=0.03)
+        cb.ax.tick_params(labelsize=7.5)
+        cb.set_label("Spot Proportion", fontsize=8.0)
+
+    fig.savefig(os.path.join(FIG_DIR, "fig0_dataset_visium_slides.png"), dpi=300)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
+    fig0_dataset_visium_slides()
     fig1_spatial_priors()
     fig2_strategy_d_and_slides()
     fig3_ccc_edge_dynamics()
