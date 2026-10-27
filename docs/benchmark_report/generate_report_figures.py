@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Generate publication-quality figures and summary tables for the cell2seeds
-Spatial CCC Benchmark Quarto Report from the aggregated CSVs in docs/benchmark_report/data/.
+Generate publication-quality figures for the cell2seeds Spatial CCC Benchmark
+Quarto Report (focusing on the in-loop spatial competition & saturation model
+across Strategies A, B, D, and B+D) from the aggregated CSVs in docs/benchmark_report/data/.
 """
 
 from __future__ import annotations
@@ -11,7 +12,6 @@ import numpy as np
 import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-from scipy.stats import spearmanr
 
 mpl.rcParams["pdf.fonttype"] = 42
 mpl.rcParams["ps.fonttype"] = 42
@@ -20,7 +20,7 @@ mpl.rcParams["axes.edgecolor"] = "#333333"
 mpl.rcParams["axes.linewidth"] = 0.8
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "report_data") if os.path.exists(os.path.join(BASE_DIR, "report_data")) else os.path.join(BASE_DIR, "data")
+DATA_DIR = os.path.join(BASE_DIR, "data") if os.path.exists(os.path.join(BASE_DIR, "data", "ccc_summary.csv")) else os.path.join(BASE_DIR, "report_data")
 FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
@@ -37,13 +37,7 @@ OKABE_ITO = {
     "grey": "#7F7F7F",
 }
 
-RUN_ORDER = [
-    "00_no_spatial",
-    "2A_post_A",
-    "2A_post_B",
-    "2A_post_D",
-    "2A_post_D_gate50",
-    "2A_post_BD",
+SPATIAL_RUNS = [
     "2B_inloop_A",
     "2B_inloop_B",
     "2B_inloop_D",
@@ -51,16 +45,11 @@ RUN_ORDER = [
 ]
 
 RUN_SHORT = {
-    "00_no_spatial": "Baseline (None)",
-    "2A_post_A": "2A Post: A",
-    "2A_post_B": "2A Post: B",
-    "2A_post_D": "2A Post: D (soft)",
-    "2A_post_D_gate50": "2A Post: D (gate>=50%)",
-    "2A_post_BD": "2A Post: B+D",
-    "2B_inloop_A": "2B In-Loop: A",
-    "2B_inloop_B": "2B In-Loop: B",
-    "2B_inloop_D": "2B In-Loop: D (soft)",
-    "2B_inloop_BD": "2B In-Loop: B+D",
+    "00_no_spatial": "Baseline (No Spatial)",
+    "2B_inloop_A": "Strategy A\n(Contact Hop 0–1)",
+    "2B_inloop_B": "Strategy B\n(Class Decay)",
+    "2B_inloop_D": "Strategy D\n(Spot LR Co-expr)",
+    "2B_inloop_BD": "Strategy B+D\n(Combined)",
 }
 
 
@@ -120,7 +109,7 @@ def fig1_spatial_priors():
     ax_diff.set_yticks(range(n_ct))
     ax_diff.set_xticklabels(cts, rotation=45, ha="right", fontsize=8.5)
     ax_diff.set_yticklabels(cts, fontsize=8.5)
-    ax_diff.set_title("C. Remodeling: $\\Delta P_{\\mathrm{contact}}$ (Ischemia $-$ Control)", fontsize=10, fontweight="bold", pad=6)
+    ax_diff.set_title("C. Remodeling: $\\Delta P_{\\mathrm{contact}}$ (Ischemia $-$ Control)", fontsize=9.8, fontweight="bold", pad=6)
     for i in range(n_ct):
         for j in range(n_ct):
             if i == j:
@@ -128,7 +117,7 @@ def fig1_spatial_priors():
             val = diff_mat[i, j]
             if np.isfinite(val):
                 txt_color = "white" if abs(val) >= 0.24 else "#111111"
-                ax_diff.text(j, i, f"{val:+.2f}", ha="center", va="center", fontsize=6.5, color=txt_color)
+                ax_diff.text(j, i, f"{val:+.2f}", ha="center", va="center", fontsize=6.8, color=txt_color)
     cbar_d = fig.colorbar(im_d, ax=ax_diff, shrink=0.78, pad=0.03)
     cbar_d.set_label("$\\Delta P_{\\mathrm{contact}}$", fontsize=8.5)
 
@@ -165,7 +154,7 @@ def fig1_spatial_priors():
     ax_box.set_xticklabels(["Control\nContact\n(Strat A/B)", "Control\nSecreted\n(Strat B)", "Ischemia\nContact\n(Strat A/B)", "Ischemia\nSecreted\n(Strat B)"], fontsize=8.5)
     ax_box.set_ylabel("Off-Diagonal Spatial Prior ($s \\neq t$)", fontsize=9)
     ax_box.set_ylim(0.0, 1.08)
-    ax_box.set_title("F. Off-Diagonal Prior Distributions ($n=72$ pairs)", fontsize=10, fontweight="bold", pad=6)
+    ax_box.set_title("F. Off-Diagonal Prior Distributions ($n=72$ pairs)", fontsize=9.8, fontweight="bold", pad=6)
     ax_box.legend(loc="lower right", fontsize=8, frameon=True)
     ax_box.grid(axis="y", linestyle=":", alpha=0.5)
 
@@ -177,7 +166,6 @@ def fig2_strategy_d_and_slides():
     """Figure 2: Visium slide composition and Strategy D bivariate LR co-expression support."""
     df_sl = pd.read_csv(os.path.join(DATA_DIR, "spatial_per_slide_summary_all.csv"))
     df_lr = pd.read_csv(os.path.join(DATA_DIR, "spatial_support_lr_all.csv"))
-    df_cat = pd.read_csv(os.path.join(DATA_DIR, "ccc_category_shifts.csv"))
 
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.2), layout="constrained")
 
@@ -233,7 +221,6 @@ def fig2_strategy_d_and_slides():
         h = rect.get_height()
         ax1.text(rect.get_x() + rect.get_width() / 2, h + 0.8, f"{h:.1f}%", ha="center", va="bottom", fontsize=7.8, color="#111111")
 
-    ax1.axvline(1.5, color="#B22222", linestyle="--", linewidth=1.2, label="Hard Gate Threshold ($\\geq 50\\%$ slides)")
     ax1.set_xticks(xb)
     ax1.set_xticklabels(labels_b, fontsize=8.8)
     ax1.set_ylabel("Percentage of Evaluated LR Pairs (%)", fontsize=9.5)
@@ -247,21 +234,21 @@ def fig2_strategy_d_and_slides():
 
 
 def fig3_ccc_edge_dynamics():
-    """Figure 3: Impact of Strategies (A, B, D, BD) and Modes (2A vs 2B) on CCC Edge Scores and High-Confidence Retention."""
+    """Figure 3: Impact of Strategies (A, B, D, BD) on CCC Edge Scores and High-Confidence Edge Turnover."""
     df_cat = pd.read_csv(os.path.join(DATA_DIR, "ccc_category_shifts.csv"))
     df_sum = pd.read_csv(os.path.join(DATA_DIR, "ccc_summary.csv"))
 
     fig, axes = plt.subplots(1, 2, figsize=(14.0, 5.6), layout="constrained")
 
-    # Panel A: Category-specific log2 fold-change in paracrine edge scores (Strategy A vs B vs D vs BD in 2B in_loop)
+    # Panel A: Category-specific log2 fold-change in paracrine edge scores
     ax0 = axes[0]
     cats = ["cell_cell_contact", "ecm_receptor", "secreted_protein_signaling", "other_nonclassical_protein_receptor", "neurotransmitter_receptor"]
     cat_labels = ["Cell-Cell\nContact", "ECM-\nReceptor", "Secreted\nSignaling", "Other\nNon-Classical", "Long-Range\n(Hormone/Neuro)"]
     runs_plot = [
-        ("2B_inloop_A", "2B: Strategy A (Uniform Hop 0–1)", OKABE_ITO["blue"], "o"),
-        ("2B_inloop_B", "2B: Strategy B (Class Decay)", OKABE_ITO["green"], "s"),
-        ("2B_inloop_D", "2B: Strategy D (Spot LR Co-expr)", OKABE_ITO["orange"], "^"),
-        ("2B_inloop_BD", "2B: Strategy B+D (Combined)", OKABE_ITO["vermilion"], "D"),
+        ("2B_inloop_A", "Strategy A (Uniform Hop 0–1)", OKABE_ITO["blue"], "o"),
+        ("2B_inloop_B", "Strategy B (Class Decay)", OKABE_ITO["green"], "s"),
+        ("2B_inloop_D", "Strategy D (Spot LR Co-expr)", OKABE_ITO["orange"], "^"),
+        ("2B_inloop_BD", "Strategy B+D (Combined)", OKABE_ITO["vermilion"], "D"),
     ]
     x = np.arange(len(cats))
     offsets = [-0.24, -0.08, 0.08, 0.24]
@@ -290,42 +277,41 @@ def fig3_ccc_edge_dynamics():
     ax0.set_xticks(x)
     ax0.set_xticklabels(cat_labels, fontsize=8.8)
     ax0.set_ylabel("Paracrine Score Shift $\\log_2(\\mathrm{Score}_{\\mathrm{spatial}} / \\mathrm{Score}_{\\mathrm{baseline}})$\n(Median $\\pm$ IQR, Control)", fontsize=9)
-    ax0.set_title("A. Ligand-Category Specificity of Spatial Weighting (Mode 2B)", fontsize=10.5, fontweight="bold", pad=8)
+    ax0.set_title("A. Ligand-Category Specificity of Spatial Weighting", fontsize=10.5, fontweight="bold", pad=8)
     ax0.legend(loc="lower left", fontsize=8.2, frameon=True)
     ax0.grid(axis="y", linestyle=":", alpha=0.5)
 
-    # Panel B: High-confidence edges gained and lost in 2B (in_loop) vs 2A (post)
+    # Panel B: High-confidence edges gained and lost across Strategies A, B, D, BD
     ax1 = axes[1]
-    inloop_runs = ["2B_inloop_A", "2B_inloop_B", "2B_inloop_D", "2B_inloop_BD"]
-    inloop_labels = ["2B: Strat A", "2B: Strat B", "2B: Strat D", "2B: Strat B+D"]
-    xi = np.arange(len(inloop_runs))
-    w = 0.18
+    inloop_labels = ["Strategy A\n(Hop 0–1)", "Strategy B\n(Class Decay)", "Strategy D\n(Spot LR)", "Strategy B+D\n(Combined)"]
+    xi = np.arange(len(SPATIAL_RUNS))
+    w = 0.22
 
     c_sub = df_sum[df_sum["condition"] == "control"].set_index("run_id")
     i_sub = df_sum[df_sum["condition"] == "ischemia"].set_index("run_id")
 
-    c_gain = [c_sub.loc[r, "highconf_gained_vs_base"] for r in inloop_runs]
-    c_lost = [-c_sub.loc[r, "highconf_lost_vs_base"] for r in inloop_runs]
-    i_gain = [i_sub.loc[r, "highconf_gained_vs_base"] for r in inloop_runs]
-    i_lost = [-i_sub.loc[r, "highconf_lost_vs_base"] for r in inloop_runs]
+    c_gain = [c_sub.loc[r, "highconf_gained_vs_base"] for r in SPATIAL_RUNS]
+    c_lost = [-c_sub.loc[r, "highconf_lost_vs_base"] for r in SPATIAL_RUNS]
+    i_gain = [i_sub.loc[r, "highconf_gained_vs_base"] for r in SPATIAL_RUNS]
+    i_lost = [-i_sub.loc[r, "highconf_lost_vs_base"] for r in SPATIAL_RUNS]
 
     ax1.bar(xi - w / 2, c_gain, width=w, color=OKABE_ITO["blue"], label="Control: Gained High-Conf Edges", edgecolor="#222222", linewidth=0.6)
     ax1.bar(xi - w / 2, c_lost, width=w, color=OKABE_ITO["skyblue"], label="Control: Lost High-Conf Edges", edgecolor="#222222", linewidth=0.6, hatch="//")
     ax1.bar(xi + w / 2, i_gain, width=w, color=OKABE_ITO["vermilion"], label="Ischemia: Gained High-Conf Edges", edgecolor="#222222", linewidth=0.6)
     ax1.bar(xi + w / 2, i_lost, width=w, color=OKABE_ITO["orange"], label="Ischemia: Lost High-Conf Edges", edgecolor="#222222", linewidth=0.6, hatch="//")
 
-    for idx_x in range(len(inloop_runs)):
-        ax1.text(xi[idx_x] - w / 2, c_gain[idx_x] + 3, f"+{c_gain[idx_x]}", ha="center", va="bottom", fontsize=8, fontweight="bold", color=OKABE_ITO["blue"])
-        ax1.text(xi[idx_x] - w / 2, c_lost[idx_x] - 4, f"{c_lost[idx_x]}", ha="center", va="top", fontsize=8, color="#111111")
-        ax1.text(xi[idx_x] + w / 2, i_gain[idx_x] + 3, f"+{i_gain[idx_x]}", ha="center", va="bottom", fontsize=8, fontweight="bold", color=OKABE_ITO["vermilion"])
-        ax1.text(xi[idx_x] + w / 2, i_lost[idx_x] - 4, f"{i_lost[idx_x]}", ha="center", va="top", fontsize=8, color="#111111")
+    for idx_x in range(len(SPATIAL_RUNS)):
+        ax1.text(xi[idx_x] - w / 2, c_gain[idx_x] + 3, f"+{c_gain[idx_x]}", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=OKABE_ITO["blue"])
+        ax1.text(xi[idx_x] - w / 2, c_lost[idx_x] - 4, f"{c_lost[idx_x]}", ha="center", va="top", fontsize=8.2, color="#111111")
+        ax1.text(xi[idx_x] + w / 2, i_gain[idx_x] + 3, f"+{i_gain[idx_x]}", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=OKABE_ITO["vermilion"])
+        ax1.text(xi[idx_x] + w / 2, i_lost[idx_x] - 4, f"{i_lost[idx_x]}", ha="center", va="top", fontsize=8.2, color="#111111")
 
     ax1.axhline(0, color="#111111", linewidth=1.0)
     ax1.set_xticks(xi)
-    ax1.set_xticklabels(inloop_labels, fontsize=9.2)
+    ax1.set_xticklabels(inloop_labels, fontsize=9.0)
     ax1.set_ylabel("High-Confidence Edges Gained (+) or Lost ($-$)\nRelative to Non-Spatial Baseline ($q_{\\mathrm{perm}} \\leq 0.01$)", fontsize=9)
     ax1.set_ylim(-185, 175)
-    ax1.set_title("B. Mode 2B (In-Loop) Competition & Saturation Edge Turnover\n(Note: Mode 2A soft weighting has 0 turnover on $q_{\\mathrm{perm}}$)", fontsize=10.0, fontweight="bold", pad=8)
+    ax1.set_title("B. Spatial Competition & IPF Saturation Edge Turnover", fontsize=10.5, fontweight="bold", pad=8)
     ax1.legend(loc="lower left", fontsize=8, ncol=2, frameon=True)
     ax1.grid(axis="y", linestyle=":", alpha=0.5)
 
@@ -334,23 +320,22 @@ def fig3_ccc_edge_dynamics():
 
 
 def fig4_receptor_and_seed_jaccard():
-    """Figure 4: Impact on Top-20 Receptor Rankings (Script 01) and 40-Seed Receptor+TF Core (Script 04)."""
+    """Figure 4: Impact of Strategies A, B, D, BD on Top-20 Receptor Rankings (Script 01) and 40-Seed Core (Script 04)."""
     df_rec = pd.read_csv(os.path.join(DATA_DIR, "receptor_rank_comparison.csv"))
     df_seed = pd.read_csv(os.path.join(DATA_DIR, "seed_comparison_summary.csv"))
 
     cts = sorted(df_rec["cell_type"].unique())
-    spatial_runs = [r for r in RUN_ORDER if r != "00_no_spatial"]
-    run_lbls = [RUN_SHORT[r] for r in spatial_runs]
+    run_lbls = [RUN_SHORT[r] for r in SPATIAL_RUNS]
 
-    fig, axes = plt.subplots(2, 2, figsize=(14.5, 9.5), layout="constrained")
+    fig, axes = plt.subplots(2, 2, figsize=(13.2, 9.2), layout="constrained")
     cmap = mpl.colormaps["viridis"]
-    norm = mpl.colors.Normalize(vmin=0.45, vmax=1.0)
+    norm = mpl.colors.Normalize(vmin=0.55, vmax=1.0)
 
     panels = [
-        (axes[0, 0], df_rec, "control", "top20_jaccard_vs_base", "A. Control — Top-20 Receptor Jaccard vs Baseline (Script 01)"),
-        (axes[0, 1], df_rec, "ischemia", "top20_jaccard_vs_base", "B. Ischemia — Top-20 Receptor Jaccard vs Baseline (Script 01)"),
-        (axes[1, 0], df_seed, "control", "seed_jaccard_vs_base", "C. Control — Receptor+TF Seed Jaccard vs Baseline (Script 04)"),
-        (axes[1, 1], df_seed, "ischemia", "seed_jaccard_vs_base", "D. Ischemia — Receptor+TF Seed Jaccard vs Baseline (Script 04)"),
+        (axes[0, 0], df_rec, "control", "top20_jaccard_vs_base", "A. Control — Top-20 Receptor Jaccard vs. Baseline (Script 01)"),
+        (axes[0, 1], df_rec, "ischemia", "top20_jaccard_vs_base", "B. Ischemia — Top-20 Receptor Jaccard vs. Baseline (Script 01)"),
+        (axes[1, 0], df_seed, "control", "seed_jaccard_vs_base", "C. Control — Receptor+TF Seed Jaccard vs. Baseline (Script 04)"),
+        (axes[1, 1], df_seed, "ischemia", "seed_jaccard_vs_base", "D. Ischemia — Receptor+TF Seed Jaccard vs. Baseline (Script 04)"),
     ]
 
     im_last = None
@@ -358,22 +343,21 @@ def fig4_receptor_and_seed_jaccard():
         piv = (
             df_src[df_src["condition"] == cond]
             .pivot(index="cell_type", columns="run_id", values=col)
-            .reindex(index=cts, columns=spatial_runs)
+            .reindex(index=cts, columns=SPATIAL_RUNS)
         )
         mat = piv.to_numpy(dtype=float)
         im_last = ax.imshow(mat, cmap=cmap, norm=norm, aspect="auto")
-        ax.set_xticks(range(len(spatial_runs)))
+        ax.set_xticks(range(len(SPATIAL_RUNS)))
         ax.set_yticks(range(len(cts)))
-        ax.set_xticklabels(run_lbls, rotation=35, ha="right", fontsize=8.5)
-        ax.set_yticklabels(cts, fontsize=8.8)
+        ax.set_xticklabels(run_lbls, fontsize=8.8)
+        ax.set_yticklabels(cts, fontsize=9.0)
         ax.set_title(title, fontsize=10, fontweight="bold", pad=6)
-        ax.axvline(4.5, color="white", linestyle="--", linewidth=1.5)
         for i in range(len(cts)):
-            for j in range(len(spatial_runs)):
+            for j in range(len(SPATIAL_RUNS)):
                 val = mat[i, j]
                 if np.isfinite(val):
-                    tc = "#111111" if val >= 0.76 else "white"
-                    ax.text(j, i, f"{val:.2f}", ha="center", va="center", fontsize=7.5, color=tc, fontweight="bold" if val < 0.80 else "normal")
+                    tc = "#111111" if val >= 0.78 else "white"
+                    ax.text(j, i, f"{val:.2f}", ha="center", va="center", fontsize=8.5, color=tc, fontweight="bold" if val < 0.80 else "normal")
 
     cbar = fig.colorbar(im_last, ax=axes.ravel().tolist(), shrink=0.6, pad=0.02)
     cbar.set_label("Jaccard Similarity Index Relative to Non-Spatial Baseline", fontsize=9.5)
@@ -382,98 +366,71 @@ def fig4_receptor_and_seed_jaccard():
     plt.close(fig)
 
 
-def compute_2a_vs_2b_and_fig5():
-    """Compute direct 2A vs 2B comparisons and plot Figure 5 (2A vs 2B divergence and top receptor RWRS shifts)."""
+def fig5_strategy_summary_and_rwrs():
+    """Figure 5: Strategy-level receptor rank correlation & seed turnover summary (Panel A) and Top RWRS shifts (Panel B)."""
+    df_rec = pd.read_csv(os.path.join(DATA_DIR, "receptor_rank_comparison.csv"))
+    df_seed = pd.read_csv(os.path.join(DATA_DIR, "seed_comparison_summary.csv"))
     df_comb = pd.read_csv(os.path.join(DATA_DIR, "combined_seed_inputs_all.csv"))
-    df_phuego = pd.read_csv(os.path.join(DATA_DIR, "seed_nodes_all.csv"))
-    df_rec = pd.read_csv(os.path.join(DATA_DIR, "receptor_rankings_all.csv"))
 
-    # 1. Direct 2A vs 2B comparison table across Strategies A, B, D, BD
-    comp_2a_2b = []
-    for strat in ["A", "B", "D", "BD"]:
-        r_2a = f"2A_post_{strat}"
-        r_2b = f"2B_inloop_{strat}"
-        for cond in ["control", "ischemia"]:
-            for ct in sorted(df_comb["cell_type"].unique()):
-                # Top-20 receptors
-                rec_a = df_rec[(df_rec["run_id"] == r_2a) & (df_rec["condition"] == cond) & (df_rec["cell_type_file"] == ct)]
-                rec_b = df_rec[(df_rec["run_id"] == r_2b) & (df_rec["condition"] == cond) & (df_rec["cell_type_file"] == ct)]
-                sc_col = "receptor_score" if "receptor_score" in df_rec.columns else "rank_score"
-                t20_a = set(rec_a.sort_values(sc_col, ascending=False)["receptor"].head(20))
-                t20_b = set(rec_b.sort_values(sc_col, ascending=False)["receptor"].head(20))
-                jacc_t20 = len(t20_a & t20_b) / max(len(t20_a | t20_b), 1)
-
-                # Combined 40-seed input
-                c_a = df_comb[(df_comb["run_id"] == r_2a) & (df_comb["condition"] == cond) & (df_comb["cell_type"] == ct)]
-                c_b = df_comb[(df_comb["run_id"] == r_2b) & (df_comb["condition"] == cond) & (df_comb["cell_type"] == ct)]
-                s40_a = set(c_a["SYMBOL"].astype(str))
-                s40_b = set(c_b["SYMBOL"].astype(str))
-                jacc_s40 = len(s40_a & s40_b) / max(len(s40_a | s40_b), 1)
-                diff_2b_only = sorted(s40_b - s40_a)
-                diff_2a_only = sorted(s40_a - s40_b)
-
-                # Full phuEGO seed symbols (unique gene symbols)
-                p_a = df_phuego[(df_phuego["run_id"] == r_2a) & (df_phuego["condition"] == cond) & (df_phuego["cell_type"] == ct)]
-                p_b = df_phuego[(df_phuego["run_id"] == r_2b) & (df_phuego["condition"] == cond) & (df_phuego["cell_type"] == ct)]
-                sym_a = set(p_a["SYMBOL"].astype(str))
-                sym_b = set(p_b["SYMBOL"].astype(str))
-                jacc_phuego = len(sym_a & sym_b) / max(len(sym_a | sym_b), 1)
-
-                # Pathway DEG layer specifically
-                pdeg_a = set(p_a[p_a["seed_source"] == "pathway_deg"]["SYMBOL"].astype(str))
-                pdeg_b = set(p_b[p_b["seed_source"] == "pathway_deg"]["SYMBOL"].astype(str))
-                jacc_pdeg = len(pdeg_a & pdeg_b) / max(len(pdeg_a | pdeg_b), 1) if (pdeg_a or pdeg_b) else 1.0
-
-                comp_2a_2b.append({
-                    "strategy": strat,
-                    "condition": cond,
-                    "cell_type": ct,
-                    "top20_rec_jaccard_2A_vs_2B": jacc_t20,
-                    "seed40_jaccard_2A_vs_2B": jacc_s40,
-                    "pathway_deg_jaccard_2A_vs_2B": jacc_pdeg,
-                    "phuego_all_jaccard_2A_vs_2B": jacc_phuego,
-                    "promoted_in_2B_over_2A": ";".join(diff_2b_only),
-                    "promoted_in_2A_over_2B": ";".join(diff_2a_only),
-                })
-
-    df_2a2b = pd.DataFrame(comp_2a_2b)
-    df_2a2b.to_csv(os.path.join(DATA_DIR, "direct_2A_vs_2B_comparison.csv"), index=False)
-
-    # 2. Compute RWRS weight shifts between 00_no_spatial and 2B_inloop_BD
     base_c = df_comb[df_comb["run_id"] == "00_no_spatial"][["condition", "cell_type", "SYMBOL", "RWRS"]].rename(columns={"RWRS": "RWRS_base"})
     sp_c = df_comb[df_comb["run_id"] == "2B_inloop_BD"][["condition", "cell_type", "SYMBOL", "RWRS"]].rename(columns={"RWRS": "RWRS_2B_BD"})
     m_rwrs = pd.merge(base_c, sp_c, on=["condition", "cell_type", "SYMBOL"], how="outer").fillna(0.0)
     m_rwrs["delta_RWRS"] = m_rwrs["RWRS_2B_BD"] - m_rwrs["RWRS_base"]
     m_rwrs.to_csv(os.path.join(DATA_DIR, "seed_rwrs_shifts_2B_BD_vs_base.csv"), index=False)
 
-    # Figure 5: Panel A = 2A vs 2B divergence by cell type & strategy; Panel B = Top RWRS receptor shifts in Ischemia & Control
     fig, axes = plt.subplots(1, 2, figsize=(14.2, 5.8), layout="constrained")
 
-    # Panel A: Number of cell types (out of 9) where 2B (in_loop) selects different Top-20 receptors or different 40-seed cores than 2A (post), plus mean discordant receptors
+    # Panel A: Mean +/- SD of Top-20 Receptor Replacement Rate (1 - Jaccard) across the 9 cardiac cell types per Strategy
     ax0 = axes[0]
-    cts_order = sorted(df_2a2b["cell_type"].unique())
-    piv_2a2b_ctrl = df_2a2b[(df_2a2b["condition"] == "control") & (df_2a2b["strategy"] == "BD")].set_index("cell_type").reindex(cts_order)
-    piv_2a2b_isch = df_2a2b[(df_2a2b["condition"] == "ischemia") & (df_2a2b["strategy"] == "BD")].set_index("cell_type").reindex(cts_order)
+    strat_labels = ["Strategy A\n(Hop 0–1)", "Strategy B\n(Class Decay)", "Strategy D\n(Spot LR)", "Strategy B+D\n(Combined)"]
+    x = np.arange(len(SPATIAL_RUNS))
+    w = 0.34
 
-    y_pos = np.arange(len(cts_order))
-    h = 0.35
-    ax0.barh(y_pos - h / 2, (1.0 - piv_2a2b_ctrl["top20_rec_jaccard_2A_vs_2B"]) * 100.0, height=h, color=OKABE_ITO["blue"], label="Control: Top-20 Receptor Divergence (2A vs 2B, Strat B+D)", edgecolor="#222222", linewidth=0.6)
-    ax0.barh(y_pos + h / 2, (1.0 - piv_2a2b_isch["top20_rec_jaccard_2A_vs_2B"]) * 100.0, height=h, color=OKABE_ITO["vermilion"], label="Ischemia: Top-20 Receptor Divergence (2A vs 2B, Strat B+D)", edgecolor="#222222", linewidth=0.6, hatch="//")
+    sub_rec = df_rec[df_rec["run_id"].isin(SPATIAL_RUNS)].copy()
+    sub_rec["turnover_pct"] = (1.0 - sub_rec["top20_jaccard_vs_base"]) * 100.0
 
-    ax0.set_yticks(y_pos)
-    ax0.set_yticklabels(cts_order, fontsize=9)
-    ax0.set_xlabel("Top-20 Receptor Set Divergence $1 - J(\\mathrm{2A}, \\mathrm{2B})$ (%)", fontsize=9.5)
-    ax0.set_xlim(0, 32)
-    ax0.set_title("A. Direct Divergence Between Entry Points 2A (Post) and 2B (In-Loop)\nUnder Combined Strategy B+D", fontsize=10, fontweight="bold", pad=8)
-    ax0.legend(loc="lower right", fontsize=8.2, frameon=True)
-    ax0.grid(axis="x", linestyle=":", alpha=0.5)
+    c_means = [sub_rec[(sub_rec["run_id"] == r) & (sub_rec["condition"] == "control")]["turnover_pct"].mean() for r in SPATIAL_RUNS]
+    i_means = [sub_rec[(sub_rec["run_id"] == r) & (sub_rec["condition"] == "ischemia")]["turnover_pct"].mean() for r in SPATIAL_RUNS]
 
-    # Panel B: Largest receptor RWRS seed weight shifts in 2B_inloop_BD vs Baseline (Ischemia & Control key cardiac lineages)
+    ax0.bar(x - w / 2, c_means, width=w, color=OKABE_ITO["blue"], alpha=0.8, label="Control (Mean across 9 cell types)", edgecolor="#222222", linewidth=0.6)
+    ax0.bar(x + w / 2, i_means, width=w, color=OKABE_ITO["vermilion"], alpha=0.8, label="Ischemia (Mean across 9 cell types)", edgecolor="#222222", linewidth=0.6, hatch="//")
+
+    rng = np.random.default_rng(123)
+    for idx_r, r in enumerate(SPATIAL_RUNS):
+        vals_c = sub_rec[(sub_rec["run_id"] == r) & (sub_rec["condition"] == "control")]["turnover_pct"].values
+        vals_i = sub_rec[(sub_rec["run_id"] == r) & (sub_rec["condition"] == "ischemia")]["turnover_pct"].values
+        ax0.scatter(
+            np.full_like(vals_c, x[idx_r] - w / 2) + rng.uniform(-0.08, 0.08, size=len(vals_c)),
+            vals_c,
+            color="#111111",
+            facecolor="white",
+            s=26,
+            linewidth=1.0,
+            zorder=4,
+        )
+        ax0.scatter(
+            np.full_like(vals_i, x[idx_r] + w / 2) + rng.uniform(-0.08, 0.08, size=len(vals_i)),
+            vals_i,
+            color="#111111",
+            facecolor=OKABE_ITO["yellow"],
+            s=26,
+            linewidth=1.0,
+            zorder=4,
+        )
+
+    ax0.set_xticks(x)
+    ax0.set_xticklabels(strat_labels, fontsize=9.0)
+    ax0.set_ylabel("Top-20 Receptor Set Turnover $1 - J(\\mathrm{Spatial}, \\mathrm{Baseline})$ (%)", fontsize=9.5)
+    ax0.set_ylim(0, 46)
+    ax0.set_title("A. Top-20 Receptor Set Remodeling Across Spatial Strategies\n(Bars: Mean across 9 Cell Types; Points: Individual Cell Types)", fontsize=10, fontweight="bold", pad=8)
+    ax0.legend(loc="upper left", fontsize=8.5, frameon=True)
+    ax0.grid(axis="y", linestyle=":", alpha=0.5)
+
+    # Panel B: Largest receptor RWRS seed weight shifts in 2B_inloop_BD vs Baseline
     ax1 = axes[1]
     focus_cts = ["Cardiomyocyte", "Fibroblast", "Endothelial", "Myeloid", "Pericyte", "vSMCs"]
     sub_rw = m_rwrs[m_rwrs["cell_type"].isin(focus_cts)].copy()
     sub_rw["abs_delta"] = sub_rw["delta_RWRS"].abs()
-    # Exclude TFs that have unchanged RWRS (only receptors change RWRS)
     sub_rw = sub_rw[sub_rw["abs_delta"] > 0.02].sort_values("delta_RWRS")
 
     top_lost = sub_rw.head(9)
@@ -488,9 +445,9 @@ def compute_2a_vs_2b_and_fig5():
     ax1.axvline(0.0, color="#111111", linewidth=1.0)
     ax1.set_yticks(yr)
     ax1.set_yticklabels(labels_rw, fontsize=8.2)
-    ax1.set_xlabel("Seed Weight Shift $\\Delta \\mathrm{RWRS} = \\mathrm{RWRS}_{\\mathrm{2B\\_BD}} - \\mathrm{RWRS}_{\\mathrm{baseline}}$", fontsize=9.5)
+    ax1.set_xlabel("Seed Weight Shift $\\Delta \\mathrm{RWRS} = \\mathrm{RWRS}_{\\mathrm{Strategy\\ B+D}} - \\mathrm{RWRS}_{\\mathrm{baseline}}$", fontsize=9.5)
     ax1.set_xlim(-0.85, 0.85)
-    ax1.set_title("B. Top Receptor Seed Weight Shifts ($\\Delta \\mathrm{RWRS}$)\nPromoted (+) vs Demoted ($-$) by Spatial Model 2B (Strategy B+D)", fontsize=10, fontweight="bold", pad=8)
+    ax1.set_title("B. Top Receptor Seed Weight Shifts ($\\Delta \\mathrm{RWRS}$)\nPromoted (+) vs. Demoted ($-$) by Strategy B+D", fontsize=10, fontweight="bold", pad=8)
     ax1.grid(axis="x", linestyle=":", alpha=0.5)
 
     fig.savefig(os.path.join(FIG_DIR, "fig5_seed_selection_and_weights.png"), dpi=300)
@@ -502,5 +459,5 @@ if __name__ == "__main__":
     fig2_strategy_d_and_slides()
     fig3_ccc_edge_dynamics()
     fig4_receptor_and_seed_jaccard()
-    compute_2a_vs_2b_and_fig5()
+    fig5_strategy_summary_and_rwrs()
     print("All figures generated in", FIG_DIR)
