@@ -23,7 +23,7 @@ process CELL2ORGANOID_SPATIALPRIOR {
 
     script:
     def args = task.ext.args ?: ''
-    def slides_str = slide_ids instanceof List ? slide_ids.join(' ') : slide_ids.toString()
+    def slides_str = [slide_ids].flatten().join(' ')
     """
     export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONHASHSEED=0
 

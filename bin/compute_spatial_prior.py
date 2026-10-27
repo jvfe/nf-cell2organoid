@@ -320,7 +320,7 @@ def extract_visium_lognorm(adata: ad.AnnData) -> tuple[sparse.csr_matrix, dict[s
     if "feature_name" in var_df.columns:
         symbols = var_df["feature_name"].astype(str).str.strip().values
     else:
-        symbols = np.asarray(var_df.index.astype(str)).str.strip() if hasattr(var_df.index, "str") else np.array([str(x).strip() for x in var_df.index])
+        symbols = np.array([str(x).strip() for x in var_df.index], dtype=object)
 
     sym_to_idx: dict[str, int] = {}
     for idx, s in enumerate(symbols):

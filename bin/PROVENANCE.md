@@ -15,7 +15,7 @@ edit is visible.
 | `check_lognorm.py` | this pipeline | preflight that the h5ad has the cell-type column and a log-scaled layer (formerly a heredoc in the SLURM driver) | |
 | `filter_lr_db.py` | this pipeline (sjogren_downstream `scripts/cell2organoid/`) | removes ligand-receptor rows whose receptor, or any `_`-joined subunit, is in an exclusion list | |
 | `filter_markers.py` | this pipeline (sjogren_downstream `scripts/cell2organoid/`) | removes depth-artefact genes (ribosomal, heat-shock, tubulin, proteasome, mitochondrial, translation factors) from the script 03 marker tables | |
-| `compute_spatial_prior.py` | this pipeline | computes per-condition cell-type co-localisation priors (Strategy A), ligand-class distance decay priors (Strategy B), and spot-level LR co-expression permutation support (Strategy D) from Visium `.h5ad` slides | `b9536deb6e3dd06873bc05eb49c576a6` |
+| `compute_spatial_prior.py` | this pipeline | computes per-condition cell-type co-localisation priors (Strategy A), ligand-class distance decay priors (Strategy B), and spot-level LR co-expression permutation support (Strategy D) from Visium `.h5ad` slides | `d00712818539fa83a7353f68c361ecde` |
 | `apply_spatial_ccc.py` | this pipeline | applies spatial priors and/or Strategy D support post-hoc to script 00 CCC tables (Design Choice 2A) | `340dfa6c7c935065b8a46d8542576f20` |
 
 The two tables in `assets/` come from the same source: `lr_db_curated.csv` is
