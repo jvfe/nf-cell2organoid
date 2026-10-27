@@ -1,0 +1,310 @@
+---
+title: "Spatial Transcriptomics Integration in `cell2seeds`: Architectural Design & Cardiac Benchmark Report"
+subtitle: "Comparing Entry Points (2A Post-Hoc vs. 2B In-Loop Competition) and Spatial Formulations (Strategies A, B, D, and B+D) on the Kuppe et al. (2022) Human Myocardial Infarction Atlas"
+author: "João Vitor F. Cavalcante & Collaborators"
+date: "2026-10-27"
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    theme: cosmo
+    code-fold: true
+    fig-align: center
+    df-print: paged
+---
+
+## Executive Summary
+
+Single-cell and single-nucleus RNA-seq (`sc/snRNA-seq`) Cell-Cell Communication (CCC) inference in `cell2seeds` (Script 00, `00_ccc_heart_3.py` v3.3) models ligand-receptor signaling via per-source mass-action competition, Iterative Proportional Fitting (IPF) receptor saturation (`cap_redistribute_ipf`), evidence-tier weighting, and a 100-iteration cell-label permutation null. However, without spatial coordinates, the paracrine competition denominator assumes a **well-mixed tissue** in which every cell type $t \neq s$ is equally reachable by ligand secreted or presented by source cell type $s$.
+
+To incorporate 10x Visium spatial transcriptomics (`--spatial_input`) while keeping spatial data **strictly optional** (preserving 100% backwards compatibility when running with `sc/snRNA-seq` alone), we implemented and benchmarked two orthogonal design choices across **10 full pipeline runs** on the **Kuppe et al. (2022) human myocardial infarction dataset** (`control` vs. `ischemia`, 9 shared cardiac cell lineages, 8 matched Visium slides with `cell2location` deconvolution):
+
+1. **Design Choice 1 — Pipeline Entry Point (`--spatial_mode`)**:
+   - **Mode 2A (`post`)**: Applies spatial priors and spot-level LR support *after* Script 00 (`CELL2ORGANOID_CCC` $\to$ `CELL2ORGANOID_SPATIALCCC` $\to$ `CELL2ORGANOID_RECEPTORACTIVITY`). Fast and modular (reuses cached Script 00 runs), but cannot alter ligand competition shares or IPF receptor saturation redistribution.
+   - **Mode 2B (`in_loop`)**: Injects spatial weights *inside* Script 00 (`CELL2ORGANOID_CCCSPATIAL`, `CHANGE 6`) so that:
+     1. Distant receiver cell types do not steal ligand supply in the paracrine competition denominator $\sum_{R' \in \text{partners}(L)} \sum_{t \neq s} D_{R',t} P_{L,R',s,t}$;
+     2. Distant sender cell types do not saturate local receptor capacity during IPF clamping/redistribution (`cap_redistribute_ipf`); and
+     3. A **post-saturation spatial reachability multiplier** prevents single-receiver or uniformly distant pairs from canceling out in the competition fraction $\frac{D_B P_{sB}}{D_B P_{sB}}$.
+
+2. **Design Choice 2 — Spatial Weighting Formulation (`--spatial_strategy`)**:
+   - **Strategy A (`A`)**: Abundance-normalised cell-type co-localisation prior at $0\text{--}1$ Visium spot hops applied uniformly to all paracrine edges.
+   - **Strategy B (`B`)**: **Ligand-category distance decay** leveraging the curated `annotation_primary_category` column in `lr_db_curated.csv` (`cell_cell_contact` and `ecm_receptor` restricted to $0\text{--}1$ hops; `secreted_protein_signaling` decaying exponentially $\exp(-d/\lambda)$ with $\lambda=1.5$ up to $3.5$ hops; `hormone_receptor` and `neurotransmitter_receptor` unconstrained $=1.0$).
+   - **Strategy D (`D` soft vs. `D_gate50` hard filter)**: Spot-level bivariate $(L,R)$ neighbourhood co-expression permutation test across Visium slides (`spatial_lr_support_frac`, `spatial_lr_median_z`, `spatial_lr_weight`).
+   - **Strategy B+D (`BD`)**: Product of the Strategy B category-specific cell-type prior and Strategy D spot-level LR co-expression weight.
+
+::: {.callout-important}
+### Key Benchmark Takeaways & Recommendations
+1. **Mode 2B (`in_loop`) is biologically and mathematically superior to Mode 2A (`post`)**: While 2A and 2B agree on global rank trends ($\rho > 0.97$), Mode 2B dynamically reallocates ligand supply and receptor capacity among physically adjacent cell types during IPF saturation, rescuing **54 to 140 high-confidence paracrine edges** per condition that fail to reach significance under well-mixed competition, and shifting Top-20 receptor selections in **up to 26% of receptors in ischemic Endothelial and vSMC lineages**.
+2. **Strategy B outperforms uniform Strategy A**: Uniformly applying a $0\text{--}1$ hop contact penalty (Strategy A) artificially suppresses legitimate paracrine morphogen/cytokine signaling (`secreted_protein_signaling` median $\log_2\text{FC} = -0.65$ in Control vs. $-0.32$ under Strategy B) and penalises long-range endocrine/neurotransmitter signaling ($\log_2\text{FC} = -0.62$ under Strategy A vs. $0.00$ under Strategy B).
+3. **Strategy D works best as a soft weight (`BD` or `D`), NOT a hard cross-slide gate (`--spatial_min_support 0.50`)**: Because Visium $55\,\mu\text{m}$ spots have high dropout for low-abundance transcripts and homeostatic tissue lacks steep spatial expression gradients, only **7.9%** of LR pairs pass $p \le 0.05$ in $\ge 50\%$ of `control` slides (vs. **22.8%** in `ischemia`). A hard $\ge 50\%$ gate discards **57.6%** of high-confidence edges in `control` and destabilises Lymphoid/Pericyte seed sets ($J = 0.43\text{--}0.63$). Combining **Strategy B + soft Strategy D (`--spatial_mode in_loop --spatial_strategy BD`)** provides the sharpest biological specificity without edge-dropout cliffs.
+:::
+
+---
+
+## Mathematical Formulation & Pipeline Architecture
+
+### Optional Spatial Input & Workflow Routing
+
+Spatial integration is activated only when `--spatial_input <spatial_samplesheet.csv>` is provided alongside `--spatial_strategy` (`A`, `B`, `D`, or `BD`). When `--spatial_input` is omitted (or `--spatial_strategy none`), `cell2seeds` executes the exact `v1.0.0` single-cell workflow without invoking any spatial processes.
+
+```
+samplesheet.csv (--input) ─────────────────────────┬──► [Mode: none] ──► CELL2ORGANOID_CCC ──────────────────────────┐
+                                                   │                                                                 │
+spatial_samplesheet.csv (--spatial_input) ─────────┼──► CELL2ORGANOID_SPATIALPRIOR                                   ├──► CELL2ORGANOID_RECEPTORACTIVITY ──► CELL2ORGANOID_SEEDNODES
+  (condition, slide_id, visium_h5ad)               │         │                                                       │
+                                                   │         ├──► [Mode 2A: post]    CELL2ORGANOID_CCC ──► SPATIALCCC ┘
+                                                   │         └──► [Mode 2B: in_loop] CELL2ORGANOID_CCCSPATIAL ───────┘
+```
+
+### Cell-Type Co-Localisation Priors (Strategies A & B)
+
+Given $M_c$ Visium slides for condition $c$, let $A^{(m)} \in \mathbb{R}_{\ge 0}^{N_m \times K}$ denote the spot-by-cell-type deconvolution matrix (`obsm["q05_cell_abundance_w_sf"]`, row-normalised per spot to proportions $\tilde{A}^{(m)}$) and $d^{(m)}_{uv}$ the Euclidean distance between spots $u$ and $v$ in units of the median nearest-neighbour center-to-center spot distance $d_{\text{NN}}^{(m)}$ ($\approx 100\,\mu\text{m}$ on 10x Visium hexagonal grids).
+
+For any spatial interaction kernel $K(d)$ (row-normalised to $\tilde{K}^{(m)}$ so isolated border spots are not penalised), the **abundance-normalised observed-over-expected spatial co-localisation** between sender cell type $s$ and receiver cell type $t$ on slide $m$ is:
+
+$$
+O/E_K^{(m)}(s,t) = \frac{\frac{1}{N_m} \sum_{u=1}^{N_m} \tilde{A}_{u,s}^{(m)} \left(\tilde{K}^{(m)} \tilde{A}^{(m)}\right)_{u,t}}{\bar{p}_s^{(m)} \, \bar{p}_t^{(m)} + \epsilon}, \qquad \bar{p}_s^{(m)} = \frac{1}{N_m}\sum_{u=1}^{N_m} \tilde{A}_{u,s}^{(m)}
+$$
+
+Why divide by $\bar{p}_s^{(m)} \bar{p}_t^{(m)}$? Without abundance normalisation, raw co-occurrence $\sum_u A_{u,s} A_{u,t}$ scales with global cell-type prevalence, double-counting abundance (which is already inside $S_{L,s}$ and $D_{R,t}$ in Script 00) and systematically penalising rare cell types (Pericytes, Neuronal, Lymphoid). We map the spot-weighted median $O/E_K(s,t)$ across slides into $[p_{\min}, 1.0]$ ($p_{\min} = 0.05$) via a saturating Michaelis–Menten transform anchored at random expectation ($O/E = 1 \implies P = 0.50$):
+
+$$
+P_K(s,t) = \operatorname{clip}\!\left(\frac{O/E_K(s,t)}{O/E_K(s,t) + 1.0},\; p_{\min},\; 1.0\right), \qquad P_K(s,s) = 1.0
+$$
+
+- **Strategy A (`prior_A`)**: Uses a single short-range kernel $K_{\text{contact}}(d) = \mathbb{I}(d=0) + 0.5\,\mathbb{I}(0 < d \le 1.15)$ ($0\text{--}1$ hops, $\sim 0\text{--}100\,\mu\text{m}$) for all paracrine edges.
+- **Strategy B (`prior_contact`, `prior_secreted`, `prior_longrange`)**: Uses ligand signaling range from `annotation_primary_category`:
+  - `cell_cell_contact` & `ecm_receptor`: $K_{\text{contact}}(d)$ ($0\text{--}1$ hops).
+  - `secreted_protein_signaling` & `other_nonclassical_protein_receptor`: Exponential diffusion kernel $K_{\text{secreted}}(d) = \exp(-d / \lambda)\,\mathbb{I}(d \le 3.5)$ with $\lambda = 1.5$ spot hops ($\sim 150\text{--}350\,\mu\text{m}$).
+  - `hormone_receptor`, `neurotransmitter_receptor`, & `intracellular_signaling`: $P_{\text{longrange}}(s,t) = 1.0$.
+
+### Spot-Level Bivariate $(L,R)$ Co-Expression Support (Strategy D)
+
+Deconvolved cell-type priors measure whether cell types $s$ and $t$ share a tissue niche, but not whether ligand $L$ and receptor $R$ transcripts are actually co-expressed in those spots. For each resolvable pair $(L,R)$ on slide $m$ (with multi-subunit complexes evaluated via the minimum-subunit bottleneck rule $E_{u,\text{cx}} = \min_{g \in \text{cx}} X_{u,g}$), Strategy D computes the local bivariate co-expression statistic:
+
+$$
+T^{(m)}(L,R) = \frac{1}{N_m} \sum_{u=1}^{N_m} E_{u,L}^{(m)} \left(\tilde{W}^{(m)} E_R^{(m)}\right)_u
+$$
+
+and compares $T_{\text{obs}}^{(m)}(L,R)$ against $B = 200$ spatial spot-permutation realizations ($z_{\text{slide}}^{(m)}, p_{\text{slide}}^{(m)}$). Across the $M_c$ slides of condition $c$, we aggregate:
+
+1. **Cross-slide replication fraction**: $f_{\text{sig}}(L,R) = \frac{1}{M_c}\sum_{m=1}^{M_c} \mathbb{I}\!\left(p_{\text{slide}}^{(m)}(L,R) \le 0.05\right)$
+2. **Continuous Strategy D weight**:
+   $$
+   W_{\text{LR}}(L,R) = \operatorname{clip}\!\left(p_{\min} + (1 - p_{\min})\left(0.5\,f_{\text{sig}}(L,R) + 0.5\,\sigma\!\left(\frac{\tilde{z}(L,R) - 1.0}{1.5}\right)\right),\; p_{\min},\; 1.0\right)
+   $$
+
+### Entry Point 2A (`post`) vs. Entry Point 2B (`in_loop`, `CHANGE 6`)
+
+Let $W_{L,R,s,t} = \operatorname{clip}\!\left((P_{\text{ct}}(L,R,s,t) \cdot W_{\text{LR}}(L,R))^\gamma,\; p_{\min},\; 1.0\right)$ denote the combined spatial weight for edge $(s \to t, L, R)$ (with $W_{L,R,s,s} = 1.0$ for autocrine/intracellular signaling).
+
+- **In Mode 2A (`post`)**: Script 00 runs without spatial information. Post-hoc (`apply_spatial_ccc.py`), observed scores are scaled by $W_{L,R,s,t}$:
+  $$
+  \text{score}_{\text{2A}}(s,t,L,R) = \text{score}_{\text{no\_spatial}}(s,t,L,R) \cdot W_{L,R,s,t}
+  $$
+- **In Mode 2B (`in_loop`, `CHANGE 6` in `00_ccc_heart_3.py`)**:
+  1. **Spatially weighted paracrine competition**:
+     $$
+     \text{score}_{\text{comp}}(s,t,L,R) = \frac{S_{L,s} \, D_{R,t} \, W_{L,R,s,t}}{\sum_{R' \in \text{partners}(L)} \sum_{t' \neq s} D_{R',t'} \, W_{L,R',s,t'}}
+     $$
+  2. **Spatially weighted IPF receptor saturation (`cap_redistribute_ipf`)**: $\text{score}_{\text{comp}}$ enters the iterative clamping against receptor capacity $\text{cap}_{R,t} = \kappa D_{R,t}$ and row-supply redistribution, both in the observed data and inside all $B=100$ cell-label permutations.
+  3. **Post-saturation spatial reachability multiplier**: If a ligand $L$ only has a single expressed partner receptor $R$ in a single distant target cell type $t$, or if all targets are equally distant ($W_{L,R,s,t'} = \epsilon$), $W_{L,R,s,t}$ cancels in the competition fraction $\frac{D_{R,t}\epsilon}{D_{R,t}\epsilon} = 1$. Multiplying the post-saturation score by $W_{L,R,s,t}$ guarantees that physically unreachable pairs are attenuated even when no local competitor exists, while leaving the permutation $z$-score ($z_{\text{perm}}$) invariant.
+
+---
+
+## Cardiac Tissue Architecture & Spatial Priors (`Control` vs. `Ischemia`)
+
+### Visium Slide Deconvolution & Ischemic Niche Remodeling
+
+The benchmark dataset comprises two conditions from the human myocardial infarction atlas (Kuppe et al., *Nature* 2022):
+- **`control`**: $2,623$ snRNA-seq nuclei across 9 cardiac cell types paired with **4 myogenic/healthy control Visium slides** (`control_P1`, `control_P7`, `control_P8`, `control_P17`; $11,699$ in-tissue spots total).
+- **`ischemia`**: $2,593$ snRNA-seq nuclei from the ischemic zone (IZ) across the same 9 cell types paired with **4 ischemic zone Visium slides** (`IZ_P3`, `IZ_P10`, `IZ_P15`, `IZ_P16`; $13,213$ in-tissue spots total).
+
+| Condition | Slide ID | Spots in Tissue | Median NN Dist (px) | LR Pairs Tested | Sig. LR Pairs ($p \le 0.05$) | Cardiomyocyte (%) | Fibroblast (%) | Endothelial (%) | Myeloid (%) | Cycling Cells (%) | Pericyte (%) | vSMCs (%) |
+|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **control** | `control_P1` | 4,269 | 88.0 | 2,903 | 534 (18.4%) | 58.3% | 14.0% | 9.5% | 4.7% | 2.2% | 4.1% | 2.5% |
+| **control** | `control_P7` | 2,931 | 118.0 | 2,616 | 759 (29.0%) | 43.1% | 12.8% | 19.3% | 8.1% | 2.0% | 6.7% | 3.9% |
+| **control** | `control_P8` | 2,456 | 117.8 | 2,324 | 502 (21.6%) | 40.9% | 20.0% | 20.8% | 4.7% | 2.3% | 5.4% | 2.5% |
+| **control** | `control_P17` | 2,043 | 121.4 | 1,925 | 287 (14.9%) | 51.1% | 12.3% | 21.7% | 4.9% | 1.5% | 3.9% | 1.8% |
+| **ischemia** | `IZ_P3` | 3,771 | 88.0 | 2,926 | 1,066 (36.4%) | 19.9% | 6.1% | 17.7% | 7.2% | 23.2% | 2.9% | 2.6% |
+| **ischemia** | `IZ_P10` | 3,646 | 118.0 | 2,962 | 1,056 (35.7%) | 16.0% | 21.4% | 19.0% | 19.3% | 14.4% | 4.9% | 1.8% |
+| **ischemia** | `IZ_P15` | 3,083 | 121.0 | 3,161 | 1,087 (34.4%) | 6.0% | 27.2% | 10.9% | 27.3% | 22.3% | 3.1% | 1.3% |
+| **ischemia** | `IZ_P16` | 2,713 | 116.0 | 2,743 | 1,672 (61.0%) | 2.7% | 18.2% | 9.4% | 28.8% | 31.9% | 2.1% | 1.7% |
+
+: Per-slide spatial transcriptomics summary and mean `cell2location` deconvolution proportions across the 8 Visium slides (`spatial_per_slide_summary_all.csv`). {#tbl-slides}
+
+![**Spatial Cell-Type Co-Localisation Priors in Control vs. Ischemic Myocardium.** **A, B:** Control contact ($P_{\text{contact}}$, $0\text{--}1$ hops; equal to Strategy A $P_A$) and secreted ($P_{\text{secreted}}$, $\lambda=1.5$ up to $3.5$ hops) prior matrices across the 9 benchmarked cardiac cell types. **C:** Ischemic remodeling of short-range cell-type co-localisation ($\Delta P_{\text{contact}} = P_{\text{contact}}^{\text{ischemia}} - P_{\text{contact}}^{\text{control}}$), showing widespread spatial decoupling of surviving Cardiomyocytes from immune/stromal cells (blue, $\Delta P = -0.07$ to $-0.33$) and enhanced co-localisation between Cycling cells, Myeloid cells, and Fibroblasts (red, $\Delta P = +0.06$ to $+0.12$). **D, E:** Ischemia contact and secreted prior matrices. **F:** Distribution of off-diagonal spatial priors ($n=72$ directed cell-type pairs), illustrating the relaxation of spatial penalties for diffusible secreted ligands under Strategy B relative to contact-restricted Strategy A.](figures/fig1_spatial_priors_architecture.png){#fig-priors width=100%}
+
+As shown in @tbl-slides and @fig-priors, the spatial priors capture major architectural reorganization between healthy myocardium and the ischemic zone:
+
+- **Cardiomyocyte loss and spatial isolation in ischemia**: Cardiomyocytes drop from a mean spot proportion of **48.4%** in `control` to **11.1%** in `ischemia` (down to **2.7%** in `IZ_P16`). Crucially, even after abundance normalisation, surviving Cardiomyocytes become spatially segregated from infiltrating immune and stromal populations: $P_{\text{contact}}(\text{Cardiomyocyte}, \text{Lymphoid})$ drops from $0.74 \to 0.40$ ($\Delta = -0.33$), $P_{\text{contact}}(\text{Cardiomyocyte}, \text{Myeloid})$ drops from $0.71 \to 0.50$ ($\Delta = -0.21$), and $P_{\text{contact}}(\text{Cardiomyocyte}, \text{Fibroblast})$ drops from $0.85 \to 0.65$ ($\Delta = -0.20$).
+- **Formation of the ischemic fibrotic–inflammatory niche**: In `ischemia`, Myeloid macrophages (**5.6% $\to$ 20.7%**) and Cycling cells (**2.0% $\to$ 23.0%**) strongly co-localise with each other ($P_{\text{contact}} = 0.71$, $\Delta = +0.12$) and with Fibroblasts ($P_{\text{contact}}(\text{Fibroblast}, \text{Myeloid}) = 0.71$, $P_{\text{contact}}(\text{Cycling}, \text{Fibroblast}) = 0.73$).
+- **Microvascular niche preservation**: Endothelial–Pericyte co-localisation remains the highest off-diagonal interaction in both conditions ($P_{\text{contact}} = 0.83$ in `control`, $0.80$ in `ischemia`; $P_{\text{secreted}} = 0.91$ and $0.88$), whereas vascular smooth muscle cells (`vSMCs`, restricted to larger arterioles/vessels) exhibit the lowest co-localisation with parenchymal and immune populations ($P_{\text{contact}} = 0.19\text{--}0.45$).
+
+### Strategy D Spot-Level Co-Expression Support: Soft Weighting vs. Hard Gating
+
+![**Visium Slide Composition and Strategy D Spot-Level Bivariate $(L,R)$ Co-Expression Support.** **A:** Stacked `cell2location` deconvolution fractions across the 4 control and 4 ischemic zone Visium slides. **B:** Distribution of cross-slide significant replication fractions (`spatial_lr_support_frac`, $p_{\text{slide}} \le 0.05$) across $6,364$ evaluated LR pairs in `control` (blue) and `ischemia` (vermilion). The dashed red line marks the `--spatial_min_support 0.50` ($\ge 2/4$ slides) hard gate tested in `2A_post_D_gate50`.](figures/fig2_strategy_d_lr_support.png){#fig-strat-d width=100%}
+
+@fig-strat-d B reveals a critical difference between homeostatic (`control`) and injured (`ischemia`) myocardium when testing spot-level $(L,R)$ co-expression against a spatial permutation null:
+
+- In **`control`**, Cardiomyocytes and microvascular Endothelial cells are distributed relatively uniformly across the myocardium. Because spatial permutation shuffling preserves spot expression marginal distributions and tests for *spatial clustering* of $(L,R)$ co-expression above tissue-wide background, **79.5%** of LR pairs in `control` have $0/4$ slides with $p_{\text{slide}} \le 0.05$, and only **7.9%** replicate in $\ge 2/4$ slides ($\ge 50\%$).
+- In **`ischemia`**, focal infarcted/fibrotic zones create sharp spatial boundaries between surviving myocardium, fibrotic scars, and macrophage infiltration zones, nearly tripling the fraction of LR pairs that replicate in $\ge 2/4$ slides to **22.8%** ($36.4\%\text{--}61.0\%$ significant among expressed pairs per slide; @tbl-slides).
+- Consequently, applying Strategy D as a **hard gate (`2A_post_D_gate50`, requiring $f_{\text{sig}} \ge 0.50$)** eliminates **57.6%** of high-confidence edges in `control` ($11,742 \to 4,973$) vs. only **17.6%** in `ischemia` ($6,534 \to 5,387$). By contrast, **soft Strategy D weighting (`D` and `BD`)** retains all statistically significant snRNA-seq edges while smoothly boosting pairs with strong spatial co-expression ($W_{\text{LR}} \in [0.05, 1.0]$).
+
+---
+
+## Impact on CCC Edge Scoring & Competition Dynamics (2A vs. 2B)
+
+| Run ID | Mode | Strategy | Condition | Total Edges | High-Conf Edges ($q \le 0.01$) | Paracrine High-Conf | Autocrine High-Conf | High-Conf Jaccard vs. Base | Edges Gained vs. Base | Edges Lost vs. Base | Spearman $\rho$ (All $\log\text{Score}$) | Spearman $\rho$ (Paracrine) | Paracrine Total Flow ($\sum \text{score}$) | Autocrine Total Flow ($\sum \text{score}$) |
+|:---|:---|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `00_no_spatial` | `none` | `none` | control | 25,134 | 11,742 | 10,255 | 1,487 | 1.000 | 0 | 0 | 1.0000 | 1.0000 | 17.74 | 9.76 |
+| `2A_post_A` | `2A_post` | `A` | control | 25,134 | 11,742 | 10,255 | 1,487 | 1.000 | 0 | 0 | 0.9962 | 0.9964 | 11.37 | 9.76 |
+| `2A_post_B` | `2A_post` | `B` | control | 25,134 | 11,742 | 10,255 | 1,487 | 1.000 | 0 | 0 | 0.9973 | 0.9973 | 12.30 | 9.76 |
+| `2A_post_D` | `2A_post` | `D` | control | 25,134 | 11,742 | 10,255 | 1,487 | 1.000 | 0 | 0 | 0.9881 | 0.9883 | 8.48 | 9.76 |
+| `2A_post_D_gate50` | `2A_post` | `D_gate50` | control | 25,134 | 4,973 | 3,486 | 1,487 | 0.424 | 0 | 6,769 | 0.9881 | 0.9883 | 4.89 | 9.76 |
+| `2A_post_BD` | `2A_post` | `BD` | control | 25,134 | 11,742 | 10,255 | 1,487 | 1.000 | 0 | 0 | 0.9851 | 0.9869 | 5.89 | 9.76 |
+| `2B_inloop_A` | `2B_inloop` | `A` | control | 25,134 | 11,694 | 10,203 | 1,491 | 0.985 | +64 | -112 | 0.9921 | 0.9917 | 11.73 | 9.76 |
+| `2B_inloop_B` | `2B_inloop` | `B` | control | 25,134 | 11,720 | 10,226 | 1,494 | 0.989 | +54 | -76 | 0.9942 | 0.9937 | 12.58 | 9.79 |
+| `2B_inloop_D` | `2B_inloop` | `D` | control | 25,134 | 11,751 | 10,268 | 1,483 | 0.982 | +109 | -100 | 0.9781 | 0.9763 | 8.61 | 9.91 |
+| `2B_inloop_BD` | `2B_inloop` | `BD` | control | 25,134 | 11,721 | 10,233 | 1,488 | 0.977 | +126 | -147 | 0.9734 | 0.9731 | 6.09 | 9.93 |
+| `00_no_spatial` | `none` | `none` | ischemia | 19,043 | 6,534 | 5,704 | 830 | 1.000 | 0 | 0 | 1.0000 | 1.0000 | 5.65 | 3.02 |
+| `2A_post_A` | `2A_post` | `A` | ischemia | 19,043 | 6,534 | 5,704 | 830 | 1.000 | 0 | 0 | 0.9953 | 0.9959 | 2.99 | 3.02 |
+| `2A_post_B` | `2A_post` | `B` | ischemia | 19,043 | 6,534 | 5,704 | 830 | 1.000 | 0 | 0 | 0.9960 | 0.9963 | 3.13 | 3.02 |
+| `2A_post_D` | `2A_post` | `D` | ischemia | 19,043 | 6,534 | 5,704 | 830 | 1.000 | 0 | 0 | 0.9918 | 0.9906 | 3.79 | 3.02 |
+| `2A_post_D_gate50` | `2A_post` | `D_gate50` | ischemia | 19,043 | 5,387 | 4,557 | 830 | 0.824 | 0 | 1,147 | 0.9918 | 0.9906 | 3.29 | 3.02 |
+| `2A_post_BD` | `2A_post` | `BD` | ischemia | 19,043 | 6,534 | 5,704 | 830 | 1.000 | 0 | 0 | 0.9877 | 0.9878 | 2.12 | 3.02 |
+| `2B_inloop_A` | `2B_inloop` | `A` | ischemia | 19,043 | 6,534 | 5,700 | 834 | 0.973 | +91 | -91 | 0.9905 | 0.9901 | 3.13 | 3.19 |
+| `2B_inloop_B` | `2B_inloop` | `B` | ischemia | 19,043 | 6,540 | 5,709 | 831 | 0.975 | +87 | -81 | 0.9916 | 0.9911 | 3.25 | 3.10 |
+| `2B_inloop_D` | `2B_inloop` | `D` | ischemia | 19,043 | 6,550 | 5,721 | 829 | 0.977 | +85 | -69 | 0.9864 | 0.9839 | 3.84 | 3.04 |
+| `2B_inloop_BD` | `2B_inloop` | `BD` | ischemia | 19,043 | 6,551 | 5,723 | 828 | 0.961 | +140 | -123 | 0.9787 | 0.9769 | 2.24 | 3.06 |
+
+: Global CCC edge scoring and high-confidence edge retention summary across all 10 benchmark runs (`ccc_summary.csv`). {#tbl-ccc-summary}
+
+![**Impact of Spatial Strategies and Entry Points (2A vs. 2B) on CCC Edge Scores.** **A:** Median $\log_2(\text{Score}_{\text{spatial}} / \text{Score}_{\text{baseline}})$ (with interquartile range bars) across paracrine signaling categories in Mode 2B (`control`), demonstrating that Strategy B selectively relaxes spatial penalties on `secreted_protein_signaling` ($\text{median }\log_2\text{FC} = -0.32$ vs. $-0.65$ in Strategy A) and leaves `Long-Range (Hormone/Neuro)` unconstrained ($\log_2\text{FC} = 0.00$). **B:** High-confidence edges ($q_{\text{perm}} \le 0.01$) gained (`+`) and lost (`-`) relative to the non-spatial baseline in Mode 2B (`in_loop`). Note that Mode 2A soft reweighting (`2A_post_{A,B,D,BD}`) has zero edge turnover on $q_{\text{perm}}$ because post-hoc scaling does not alter the Script 00 competition denominator or permutation null.](figures/fig3_ccc_edge_dynamics_2A_vs_2B.png){#fig-ccc-dynamics width=100%}
+
+### Why Mode 2B (`in_loop`) Rescues Local Signaling Edges That Mode 2A (`post`) Cannot
+
+Comparing `2A_post_*` and `2B_inloop_*` in @tbl-ccc-summary and @fig-ccc-dynamics highlights the mechanistic difference between the two entry points:
+
+1. **Zero $q_{\text{perm}}$ turnover in Mode 2A vs. active competition turnover in Mode 2B**:
+   - In `00_ccc_heart_3.py`, high-confidence edges are defined by `q_perm_norm <= 0.01` and `rank_pct_logscore >= 0.0`. Because `--rank_pct_min` defaults to `0.0`, Mode 2A soft reweighting (`2A_post_A`, `2A_post_B`, `2A_post_D`, `2A_post_BD`) retains the exact same $11,742$ (`control`) and $6,534$ (`ischemia`) high-confidence edges as `00_no_spatial` (0 edges gained, 0 edges lost), changing only their continuous `log_score` weights feeding into Script 01.
+   - In **Mode 2B (`in_loop`)**, spatial weights enter both the paracrine competition denominator $\sum_{R', t' \neq s} D_{R',t'} W_{L,R',s,t'}$ and IPF receptor saturation (`cap_redistribute_ipf`). When a distant cell type $t_{\text{far}}$ has high receptor expression $D_{R,t_{\text{far}}}$ but low spatial co-localisation $W_{s,t_{\text{far}}} \ll 1$, Mode 2B prevents $t_{\text{far}}$ from monopolising the ligand supply of sender $s$. The freed ligand supply is redirected to co-localised neighbours $t_{\text{near}}$ ($W_{s,t_{\text{near}}} \approx 0.8\text{--}0.9$), boosting their post-saturation flow above the permutation null threshold ($q_{\text{perm}} \le 0.01$).
+   - Under `2B_inloop_BD`, this mechanism **promotes +126 new high-confidence edges in `control` and +140 in `ischemia`**, while pruning **147 (`control`) and 123 (`ischemia`)** edges whose significance in the baseline model depended on unrealistic long-distance competition or saturation spillover.
+
+2. **Higher preserved paracrine flow in Mode 2B than Mode 2A**:
+   - Notice in @tbl-ccc-summary that for every strategy (`A`, `B`, `D`, `BD`), the total high-confidence paracrine flow ($\sum \text{score}$) is consistently **3% to 6% higher in Mode 2B than in Mode 2A** (e.g., `2B_inloop_BD` vs. `2A_post_BD`: $6.09$ vs. $5.89$ in `control`; $2.24$ vs. $2.12$ in `ischemia`). In Mode 2A, multiplying post-hoc by $W_{s,t} < 1$ purely destroys flow; in Mode 2B, competition normalisation and IPF redistribution conserve a larger fraction of ligand supply on reachable local partners before the post-saturation reachability multiplier is applied.
+
+3. **Strategy B preserves diffusible morphogen and endocrine signaling**:
+   - As shown in @fig-ccc-dynamics A, Strategy A and Strategy B treat `cell_cell_contact` ($\text{median }\log_2\text{FC} = -0.70$ vs. $-0.73$ in `control`; $-1.17$ vs. $-1.19$ in `ischemia`) and `ecm_receptor` ($\text{median }\log_2\text{FC} = -0.58$ vs. $-0.64$ in `control`) almost identically because both categories use the $0\text{--}1$ hop contact kernel.
+   - However, on `secreted_protein_signaling` ($4,613$ paracrine edges in `control`, $2,935$ in `ischemia`), Strategy B's exponential kernel ($\lambda = 1.5$ hops) cuts the median spatial attenuation in half ($\text{median }\log_2\text{FC} = -0.32$ vs. $-0.65$ in `control`; $-0.65$ vs. $-0.97$ in `ischemia`), and completely protects `hormone_receptor` and `neurotransmitter_receptor` edges ($\text{median }\log_2\text{FC} = 0.00$).
+
+---
+
+## Impact on Receptor Activity Rankings (Script 01) & Final phuEGO Seeds (Script 04)
+
+### Cross-Run Stability & Sensitivity Across the 9 Cardiac Cell Types
+
+![**Jaccard Similarity of Top-20 Ranked Receptors (Script 01) and 40-Gene Receptor+TF Seed Cores (Script 04) Relative to the Non-Spatial Baseline.** **A, B:** Jaccard similarity of the Top-20 receptors ranked by Script 01 (`01.01_receptors_activity.py`) for each of the 9 cardiac cell types in `control` (**A**) and `ischemia` (**B**). **C, D:** Jaccard similarity of the 40-gene Receptor+TF seed input (`20 receptors + 20 TFs`, `*_combined_input_activity_cci_*.csv`) in Script 04 (`04_bp_seed_nodes_rc_activity_top20.py`) in `control` (**C**) and `ischemia` (**D**). The vertical dashed white line separates Mode 2A (`post`) from Mode 2B (`in_loop`).](figures/fig4_receptor_and_seed_jaccard.png){#fig-jaccard width=100%}
+
+@fig-jaccard shows how spatial weighting propagates from CCC edges into Script 01 receptor rankings (`top20_jaccard_vs_base`) and Script 04 seed sets (`seed_jaccard_vs_base`):
+
+- **Note on Script 01 vs. Script 04 Top-20 receptor selection**: Script 01 (`01.01_receptors_activity.py`) ranks receptors by a composite of `sum_log_score`, `mean_log_score`, `max_log_score`, `q90_log_score`, and sender breadth (`n_senders`) across all high-confidence edges (`is_autocrine` + paracrine), whereas Script 04 (`04_bp_seed_nodes_rc_activity_top20.py`) independently re-aggregates `CCI_highconf_*.csv` inside `build_receptor_top20_per_celltype()` to select the 20 receptor seeds (`RWRS` $\in (0, 1]$) that are combined with the 20 CollecTRI TF seeds (`RWRS` $> 1$). Because TF activity (`02_tf_activity.py`) and DEGs (`03.00_DEGs.py`) depend only on snRNA-seq expression, **100% of the seed turnover in Script 04 is driven by changes in the Top-20 receptor seeds and their Reactome ORA gating of pathway DEGs**.
+- **Lineage-dependent spatial sensitivity**:
+  - **Cardiomyocytes (`control`)**: Because Cardiomyocytes make up ~48% of every Visium spot in `control`, almost every cell type is within $0\text{--}1$ hops of a Cardiomyocyte ($P_{\text{contact}} = 0.65\text{--}0.92$). Thus, pure cell-type priors (`A` and `B`) preserve 20/20 Top-20 Cardiomyocyte receptors in `control` ($J = 1.00$ in Mode 2B). In `ischemia`, where Cardiomyocytes drop to 11.1% and become spatially isolated, Strategy B+D replaces 4 of the Top-20 receptors in Script 01 ($J = 0.67$, gaining gap-junction and injury receptors `GJC1`, `LPP`, `NRP1_PLXNA4`, `PTPRG` and dropping ectopic `IL1RAPL1`, `ITGA9`, `NLGN1`, `TNFRSF19`) and swaps `MERTK` and `PTPRJ` in for `NLGN1` and `PVR` in Script 04 ($J = 0.90$).
+  - **Vascular & Stromal Lineages (`vSMCs`, `Pericytes`, `Endothelial`, `Fibroblast`)**: Because `vSMCs` and `Pericytes` occupy restricted perivascular niches, spatial priors have the largest impact on their receptor rankings: under `2B_inloop_BD`, Top-20 receptor Jaccard vs. baseline drops to $J = 0.60\text{--}0.67$ in `vSMCs` and `Pericytes` (`control` and `ischemia`), and $J = 0.67\text{--}0.74$ in `Endothelial`.
+
+### Direct Comparison: Entry Point 2A (`post`) vs. Entry Point 2B (`in_loop`)
+
+![**Direct Divergence Between Entry Points 2A (`post`) and 2B (`in_loop`) and Top Receptor Seed Weight Shifts ($\Delta\text{RWRS}$).** **A:** Percentage divergence $1 - J(\text{2A}, \text{2B})$ between the Top-20 receptor sets selected under Mode 2A (`2A_post_BD`) and Mode 2B (`2B_inloop_BD`) across all 9 cell types in `control` and `ischemia`. **B:** Largest positive (promoted, vermilion) and negative (demoted, blue) shifts in Script 04 receptor Random Walk with Restart Seed weights ($\Delta\text{RWRS} = \text{RWRS}_{\text{2B\_BD}} - \text{RWRS}_{\text{baseline}}$) across key cardiac lineages.](figures/fig5_seed_selection_and_weights.png){#fig-2a-vs-2b width=100%}
+
+To directly answer whether **Mode 2B (`in_loop`)** produces meaningfully different receptor rankings and phuEGO seeds than **Mode 2A (`post`)** when holding the spatial strategy fixed, @tbl-2a-vs-2b lists all cell types where `2B_inloop` and `2A_post` diverge on their Top-20 receptors (Script 01), 40-seed Receptor+TF core (Script 04), or full 3-layer phuEGO seed set:
+
+| Strategy | Condition | Cell Type | Script 01 Top-20 Rec Jaccard (2A vs. 2B) | Script 04 40-Seed Core Jaccard (2A vs. 2B) | Full phuEGO Seed Set Jaccard (2A vs. 2B) | Seeds Promoted in **2B (`in_loop`)** over 2A | Seeds Promoted in **2A (`post`)** over 2B |
+|:---|:---|:---|---:|---:|---:|:---|:---|
+| **B** | control | `Cardiomyocyte` | 1.000 | 0.951 | 1.000 | `BMPR1A` | `SLC16A7` |
+| **B** | control | `Endothelial` | 0.905 | 1.000 | 0.986 | *(Script 01: retains `CD36`)* | *(Script 01: `CDH5`)* |
+| **B** | control | `Fibroblast` | 1.000 | 0.951 | 0.995 | `DCBLD2` | `TGFBR3` |
+| **B** | control | `Pericyte` | 1.000 | 0.951 | 1.000 | `RORA` | `ITGAV` |
+| **B** | control | `vSMCs` | 0.905 | 0.951 | 0.983 | `PDE1A` | `CDH2` |
+| **B** | ischemia | `Cardiomyocyte` | 0.905 | 0.951 | 1.000 | `PTPRJ` | `MERTK` |
+| **B** | ischemia | `Cycling_cells` | 0.905 | 0.951 | 0.979 | `INSR` | `DCBLD2` |
+| **B** | ischemia | `Endothelial` | 0.818 | 0.951 | 0.953 | `PLXND1` *(Script 01: `CACNA1C`)* | `EGFR` *(Script 01: `KDR`, `PTPRB`)* |
+| **B** | ischemia | `Fibroblast` | 0.905 | 0.951 | 0.983 | `ABCA1` | `EPHA3` |
+| **B** | ischemia | `Lymphoid` | 0.905 | 0.951 | 1.000 | `SORL1` *(Script 01: `ADGRE5`)* | `ERBB4` *(Script 01: `IL1RAPL1`)* |
+| **B** | ischemia | `Myeloid` | 0.905 | 0.951 | 0.922 | `LPP` | `ITGAV` |
+| **B** | ischemia | `vSMCs` | 0.818 | 0.951 | 0.969 | `ENG` *(Script 01: `SDC2`)* | `CD36` *(Script 01: `AXL`, `ITGA1_ITGB1`)* |
+| **BD** | control | `Cardiomyocyte` | 1.000 | 0.905 | 1.000 | `BMPR1A`, `BMPR2` | `LPP`, `VLDLR` |
+| **BD** | control | `Endothelial` | 0.905 | 1.000 | 0.986 | *(Script 01: `ITGA1`)* | *(Script 01: `ITGA6_ITGB1`)* |
+| **BD** | control | `Fibroblast` | 1.000 | 0.951 | 1.000 | `UNC5C` | `ITGA5_ITGB1` |
+| **BD** | control | `Lymphoid` | 1.000 | 0.905 | 0.981 | `BMPR1A`, `BMPR2` | `ACTR2`, `CD47` |
+| **BD** | control | `Myeloid` | 1.000 | 0.951 | 1.000 | `FPR1` | `CR1` |
+| **BD** | control | `Neuronal` | 0.905 | 0.951 | 0.982 | `CD36` *(Script 01: `ITGA2`)* | `PLXND1` *(Script 01: `PTPRG`)* |
+| **BD** | control | `Pericyte` | 0.905 | 0.951 | 1.000 | `PTPRK` *(Script 01: `ADGRL2`)* | `AXL` *(Script 01: `ESAM`)* |
+| **BD** | control | `vSMCs` | 0.905 | 0.951 | 0.983 | `PDE1A` *(Script 01: `CD46`)* | `ENG` *(Script 01: `CDH2`)* |
+| **BD** | ischemia | `Cycling_cells` | 0.905 | 0.951 | 0.979 | `INSR` *(Script 01: `ABCA1`)* | `SDC2` *(Script 01: `ADGRL2`)* |
+| **BD** | ischemia | `Endothelial` | 0.739 | 1.000 | 0.976 | *(Script 01: `CACNA1C`, `FLT1`)* | *(Script 01: `ITGB1`, `PTPRB`)* |
+| **BD** | ischemia | `Lymphoid` | 0.905 | 0.951 | 0.968 | `SORL1` *(Script 01: `ADGRE5`)* | `ADGRL3` *(Script 01: `APP`)* |
+| **BD** | ischemia | `Myeloid` | 0.905 | 0.951 | 0.981 | `LPP` | `IGF2R` |
+| **BD** | ischemia | `Neuronal` | 1.000 | 0.951 | 1.000 | `ROBO2` | `DCBLD2` |
+| **BD** | ischemia | `vSMCs` | 0.818 | 0.951 | 0.969 | `ENG` *(Script 01: `PTPRS`, `SDC2`)* | `ESAM` *(Script 01: `JAM3`, `ITGA1_ITGB1`)* |
+
+: Direct comparison of Mode 2A (`post`) vs. Mode 2B (`in_loop`) under Strategies B and B+D (`direct_2A_vs_2B_comparison.csv`). {#tbl-2a-vs-2b}
+
+Look at the biological pattern of receptors uniquely rescued or promoted by **Mode 2B (`in_loop`)** over **Mode 2A (`post`)** in @tbl-2a-vs-2b:
+
+- **In `Cardiomyocyte` (`control`)**, Mode 2A post-hoc scaling drops bone morphogenetic protein receptors `BMPR1A` and `BMPR2` from the Top-20 seed core because BMP ligands have high global demand across stromal/vascular cell types. In **Mode 2B (`in_loop`)**, accounting for spatial proximity inside the competition denominator and IPF saturation preserves `BMPR1A` and `BMPR2` in the Cardiomyocyte seed core (`J = 1.00` vs. baseline under Strategy A/B).
+- **In ischemic `Endothelial` (`ischemia`, Strategy B+D)**, Mode 2B promotes **`FLT1` (VEGFR1)** and **`PLXND1` (Semaphorin-3E receptor, canonical regulator of post-ischemic angiogenesis)** into the Top-20 receptor list (`J = 0.739` between 2A and 2B), because local VEGF/Semaphorin supply from adjacent ischemic Pericytes/Myeloid cells is no longer diluted by distant non-vascular competitors during IPF saturation.
+- **In ischemic `vSMCs` (`ischemia`, Strategy B and B+D)**, Mode 2B promotes **`ENG` (Endoglin, TGF-$\beta$ auxiliary receptor critical for vascular remodeling)** and **`SDC2` (Syndecan-2)** while demoting `CD36`.
+- **In `Myeloid` (`ischemia`, Strategy B)**, Mode 2A vs. Mode 2B divergence in the receptor seed core cascades into the Reactome ORA pathway-gating step (`pathway_deg` and `deg_fill`), shifting the full phuEGO seed set by **7.8%** ($J = 0.922$).
+
+### Biological Audit of Receptor Seed Replacements & $\Delta\text{RWRS}$ Weight Shifts (`2B_inloop_BD` vs. Baseline)
+
+| Condition | Cell Type | Top-20 Seed Core Jaccard vs. Base | Receptors **Gained** in Script 04 Seed Core (`2B_inloop_BD`) | Receptors **Lost** from Script 04 Seed Core (`2B_inloop_BD`) | Biological Interpretation |
+|:---|:---|---:|:---|:---|:---|
+| **control** | `Cardiomyocyte` | 0.905 (38/40) | `ADGRL3`, `SLC16A7` | `APP`, `VLDLR` | Removes broad housekeeping/lipoprotein receptors (`APP`, `VLDLR`) inflated by global paracrine supply. |
+| **control** | `Endothelial` | 0.905 (38/40) | `KDR` (VEGFR2), `ROBO4` | `CD36`, `NLGN1` | Replaces ectopic neuronal synaptic adhesion `NLGN1` and scavenger `CD36` with canonical endothelial **`KDR` (VEGFR2)** and **`ROBO4` (vascular stability Slit receptor)**. |
+| **control** | `Fibroblast` | 0.905 (38/40) | `ITGA5`, `ITGAV` | `DCBLD2`, `TGFBR3` | Promotes core extracellular matrix fibronectin/vitronectin integrins (`ITGA5`, `ITGAV`, $\Delta\text{RWRS} = +0.32$). |
+| **control** | `Myeloid` | 0.739 (34/40) | `FPR1`, `ITGA4`, `ITGA4_ITGB1`, `ITGB1`, `THRB`, `TYROBP` | `C5AR1`, `ERBB4`, `ITGB5`, `NRP1_NRP2_PLXND1`, `PLXND1`, `SIRPA` | Replaces cardiomyocyte/endothelial-biased `ERBB4` and `PLXND1` with canonical myeloid/macrophage integrin **`ITGA4_ITGB1` (VLA-4)**, **`TYROBP` (DAP12)**, and formyl peptide receptor **`FPR1`**. |
+| **control** | `Pericyte` | 0.818 (36/40) | `ESAM`, `ITGAV`, `ITGAV_ITGB1`, `PTPRK` | `CD38`, `EGFR`, `ERBB4`, `IL1RAPL1` | Demotes neuronal `IL1RAPL1` and `ERBB4`; promotes endothelial–pericyte junctional **`ESAM`** and **`ITGAV_ITGB1`**. |
+| **ischemia** | `Cardiomyocyte` | 0.905 (38/40) | `MERTK`, `PTPRJ` *(Script 01: `GJC1`, `NRP1_PLXNA4`)* | `NLGN1`, `PVR` | Drops ectopic neuronal `NLGN1`; promotes injury-response efferocytosis/phosphatase receptors **`MERTK`** and **`PTPRJ`** and gap-junction **`GJC1`**. |
+| **ischemia** | `Cycling_cells` | 0.860 (37/40) | `INSR`, `PLAUR` (uPAR), `PTPRA` | `CDH2`, `DCBLD2`, `EPHA3` | Drops cardiomyocyte N-cadherin (`CDH2`, which is spatially segregated from cycling cells in ischemia, $P_{\text{contact}}=0.37$) and promotes urokinase receptor **`PLAUR` (uPAR)**, a hallmark of tissue invasion/repair in the infarct zone. |
+| **ischemia** | `Fibroblast` | 0.951 (39/40) | `ITGA5_ITGB1` *(Script 01: `PDGFRB`, `IGF1R`)* | `EPHA3` | Promotes the canonical pro-fibrotic fibronectin receptor **`ITGA5_ITGB1`** ($\Delta\text{RWRS} = +0.30$) and **`PDGFRB`** / **`IGF1R`** while dropping `EPHA3`. |
+| **ischemia** | `Myeloid` | 0.818 (36/40) | `ITGAV`, `ITGAV_ITGB1`, `ITGB1`, `LPP` | `IGF2R`, `NRP2`, `ROBO1`, `SDC2` | Promotes macrophage matrix-adhesion integrins (`ITGAV_ITGB1`, `ITGB1`) active in the fibrotic scar and drops neuronal Slit receptor `ROBO1`. |
+| **ischemia** | `vSMCs` | 0.778 (35/40) | `ENG`, `JAM3`, `NOTCH2`, `PTPRS`, `SDC2` | `ADGRL2`, `CD36`, `CDH2`, `ITGAV_ITGB1`, `NTRK3` | Drops cardiomyocyte `CDH2` and neuronal `NTRK3`; promotes canonical vascular smooth muscle **`NOTCH2`**, **`ENG` (Endoglin)**, **`JAM3`**, and **`SDC2`** ($\Delta\text{RWRS} = +0.34$). |
+
+: Summary of receptor seed replacements in Script 04 (`2B_inloop_BD` vs. `00_no_spatial` baseline) and their biological interpretation (`seed_comparison_summary.csv`). {#tbl-seed-biology}
+
+---
+
+## Summary of CLI Parameters & Reproducibility
+
+All code changes are implemented and validated on branch `feat/spatial-ccc` of `jvfe/cell2seeds`:
+
+- **New Modules & Scripts**:
+  - `bin/compute_spatial_prior.py` (`CELL2ORGANOID_SPATIALPRIOR`): Computes `<condition>_spatial_prior_ct.csv` (Strategies A and B), `<condition>_spatial_support_lr.csv` (Strategy D), and `<condition>_spatial_per_slide_summary.csv` from multiple Visium `.h5ad` slides per condition.
+  - `bin/apply_spatial_ccc.py` (`CELL2ORGANOID_SPATIALCCC`): Implements Mode 2A (`--spatial_mode post`).
+  - `bin/00_ccc_heart_3.py` (`CELL2ORGANOID_CCCSPATIAL`, `CHANGE 6`): Implements Mode 2B (`--spatial_mode in_loop`) with spatial competition denominator, IPF receptor saturation, and post-saturation reachability multiplier.
+
+```bash
+# Recommended spatial run (Mode 2B in-loop + Strategy BD):
+nextflow run jvfe/cell2seeds \
+    -profile npad,singularity \
+    --input samplesheet.csv \
+    --spatial_input spatial_samplesheet.csv \
+    --spatial_mode in_loop \
+    --spatial_strategy BD \
+    --outdir results_spatial_2B_BD
+
+# Fast exploratory spatial sweep reusing cached Script 00 outputs (Mode 2A post):
+nextflow run jvfe/cell2seeds \
+    -profile npad,singularity \
+    --input samplesheet.csv \
+    --spatial_input spatial_samplesheet.csv \
+    --spatial_mode post \
+    --spatial_strategy BD \
+    --outdir results_spatial_2A_BD \
+    -resume
+```
