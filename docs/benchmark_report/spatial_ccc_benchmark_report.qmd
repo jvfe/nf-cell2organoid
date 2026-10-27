@@ -18,24 +18,24 @@ format:
 
 ## Executive Summary
 
-Single-cell and single-nucleus RNA-seq (`sc/snRNA-seq`) Cell-Cell Communication (CCC) inference in `cell2seeds` (Script 00, `00_ccc_heart_3.py` v3.3) models ligand-receptor signaling via per-source mass-action competition, Iterative Proportional Fitting (IPF) receptor saturation (`cap_redistribute_ipf`), evidence-tier weighting, and a 100-iteration cell-label permutation null. Without spatial coordinates, however, the paracrine competition denominator assumes a **well-mixed tissue** in which every receiver cell type $t \neq s$ is equally reachable by ligand secreted or presented by sender cell type $s$.
+Single-cell and single-nucleus RNA-seq (`sc/snRNA-seq`) Cell-Cell Communication (CCC) inference in `cell2seeds` (Script 00, `00_ccc_heart_3.py` v3.3) models ligand-receptor signaling through ligand competition across target cells, Iterative Proportional Fitting (IPF) receptor saturation (`cap_redistribute_ipf`), curation evidence-tier weighting, and a 100-iteration cell-label permutation test. Without spatial coordinates, however, the baseline model assumes a **well-mixed tissue** where every receiver cell type is equally reachable by ligands produced by any sender cell type.
 
-To incorporate 10x Visium spatial transcriptomics (`--spatial_input`) while keeping spatial data **strictly optional** (preserving 100% backwards compatibility when running with `sc/snRNA-seq` alone), we implemented **in-loop spatial competition and saturation weighting (`CHANGE 6`)** inside Script 00 and benchmarked four spatial formulations against the non-spatial baseline on the **Kuppe et al. (2022) human myocardial infarction dataset** (`control` vs. `ischemia`, 9 cardiac cell lineages, 8 matched Visium slides):
+To incorporate 10x Visium spatial transcriptomics (`--spatial_input`) while keeping spatial data **strictly optional** (preserving 100% backwards compatibility when running with `sc/snRNA-seq` alone), we implemented **in-loop spatial competition and saturation weighting** inside Script 00 and benchmarked four spatial strategies against the non-spatial baseline on the **Kuppe et al. (2022) human myocardial infarction dataset** (`control` vs. `ischemia`, 9 cardiac cell lineages, 8 matched Visium slides):
 
-- **Baseline (`none`)**: Standard non-spatial `cell2seeds` model (`--spatial_strategy none`).
-- **Strategy A (`A`)**: Abundance-normalised cell-type co-localisation prior at $0\text{--}1$ Visium spot hops ($\sim 0\text{--}100\,\mu\text{m}$) applied uniformly to all paracrine edges.
-- **Strategy B (`B`)**: **Ligand-category distance decay** leveraging the curated `annotation_primary_category` column in `lr_db_curated.csv`:
-  - `cell_cell_contact` and `ecm_receptor`: restricted to $0\text{--}1$ spot hops;
-  - `secreted_protein_signaling` and `other_nonclassical_protein_receptor`: exponential diffusion decay $\exp(-d/\lambda)$ with $\lambda=1.5$ up to $3.5$ spot hops ($\sim 150\text{--}350\,\mu\text{m}$);
-  - `hormone_receptor` and `neurotransmitter_receptor`: unconstrained long-range signaling ($=1.0$).
-- **Strategy D (`D`)**: Spot-level bivariate $(L,R)$ neighbourhood co-expression permutation test across Visium slides (`spatial_lr_support_frac`, `spatial_lr_median_z`, `spatial_lr_weight`).
-- **Strategy B+D (`BD`)**: Combined product of the Strategy B category-specific cell-type co-localisation prior and the Strategy D spot-level $(L,R)$ co-expression weight.
+- **Baseline (`none`)**: Standard non-spatial `cell2seeds` model (`--spatial_strategy none`), where all cell types compete for ligands purely based on single-cell expression levels.
+- **Strategy A (`A`) — Uniform Short-Range Cell-Type Proximity**: Measures how frequently two cell types occupy the same or immediately adjacent Visium spots ($0\text{--}1$ spot hops, $\sim 0\text{--}100\,\mu\text{m}$) and applies that short-range proximity weight uniformly to all paracrine interactions between them.
+- **Strategy B (`B`) — Ligand-Category Distance Decay**: Uses the curated signaling category (`annotation_primary_category` in `lr_db_curated.csv`) to match the spatial neighborhood range to the physical biology of the ligand:
+  - `cell_cell_contact` and `ecm_receptor`: restricted to immediate neighbors ($0\text{--}1$ spot hops, $\sim 0\text{--}100\,\mu\text{m}$);
+  - `secreted_protein_signaling` and `other_nonclassical_protein_receptor`: allowed to diffuse across broader neighborhoods (smooth distance decay up to $3.5$ spot hops, $\sim 150\text{--}350\,\mu\text{m}$);
+  - `hormone_receptor` and `neurotransmitter_receptor`: unconstrained long-range signaling (weight $= 1.0$, no spatial penalty).
+- **Strategy D (`D`) — Spot-Level Ligand–Receptor Co-Expression**: Directly tests on the Visium slides whether the specific ligand and receptor genes are co-expressed in the same or neighboring spots more often than expected by chance.
+- **Strategy B+D (`BD`) — Combined Niche Proximity & Molecule Co-Expression**: Combines Strategy B and Strategy D so that an interaction receives a high spatial weight only when **both** the two cell types sit within the appropriate distance for that ligand category **and** the specific ligand and receptor mRNAs co-localize on the Visium slides.
 
 ::: {.callout-important}
 ### Key Benchmark Takeaways
-1. **In-loop spatial competition & IPF saturation dynamically rescues local signaling edges**: Injecting spatial weights directly into the paracrine competition denominator $\sum_{R', t' \neq s} D_{R',t'} W_{L,R',s,t'}$ and IPF receptor saturation (`cap_redistribute_ipf`) prevents physically distant cell types from monopolising ligand supply or saturating local receptors. Under Strategy B+D, this **promotes +126 (`control`) and +140 (`ischemia`) newly significant local paracrine edges** ($q_{\text{perm}} \le 0.01$) while pruning **147 (`control`) and 123 (`ischemia`)** long-distance false-positive edges.
-2. **Strategy B outperforms uniform Strategy A**: Applying a uniform $0\text{--}1$ hop contact penalty (Strategy A) artificially suppresses legitimate paracrine cytokine and morphogen signaling (`secreted_protein_signaling` median $\log_2\text{FC} = -0.65$ in `control` vs. $-0.32$ under Strategy B) and penalises endocrine/neurotransmitter signaling ($\log_2\text{FC} = -0.66$ under Strategy A vs. $0.00$ under Strategy B).
-3. **Strategy B+D sharpens downstream receptor rankings (Script 01) and phuEGO seed selection (Script 04)**: Combining Strategy B's category-aware niche prior with Strategy D's spot-level $(L,R)$ co-expression weight demotes ectopic neuronal/synaptic receptors (`NLGN1`, `IL1RAPL1`, `ROBO1`, `EPHA3`) on non-neuronal cells while promoting canonical vascular, fibrotic, and immune niche receptors (`KDR`, `ROBO4`, `FLT1`, `ITGA5_ITGB1`, `PDGFRB`, `ITGA4_ITGB1`, `TYROBP`, `PLAUR`, `GJC1`, `MERTK`, `ENG`, and `NOTCH2`).
+1. **In-loop spatial competition & saturation rescues local signaling edges**: Incorporating spatial weights directly inside the ligand competition and receptor saturation steps prevents physically distant cell types with high receptor expression from monopolising a sender's ligand supply. Under Strategy B+D, freeing up this supply **rescues +126 (`control`) and +140 (`ischemia`) local paracrine edges** ($q_{\text{perm}} \le 0.01$) while pruning **147 (`control`) and 123 (`ischemia`)** long-distance false-positive edges.
+2. **Strategy B outperforms one-size-fits-all Strategy A**: Applying a strict $0\text{--}1$ hop contact penalty to all ligands (Strategy A) overly penalizes diffusible cytokines and growth factors (`secreted_protein_signaling` median $\log_2\text{FC} = -0.65$ in `control` vs. $-0.32$ under Strategy B) as well as endocrine/neurotransmitter signals ($\log_2\text{FC} = -0.66$ under Strategy A vs. $0.00$ under Strategy B).
+3. **Strategy B+D sharpens downstream receptor rankings (Script 01) and phuEGO seed selection (Script 04)**: Combining Strategy B's category-aware cell-type proximity with Strategy D's spot-level gene co-expression demotes ectopic neuronal/synaptic receptors (`NLGN1`, `IL1RAPL1`, `ROBO1`, `EPHA3`) on non-neuronal cells while promoting canonical vascular, fibrotic, and immune niche receptors (`KDR`, `ROBO4`, `FLT1`, `ITGA5_ITGB1`, `PDGFRB`, `ITGA4_ITGB1`, `TYROBP`, `PLAUR`, `GJC1`, `MERTK`, `ENG`, and `NOTCH2`).
 :::
 
 ---
@@ -79,7 +79,7 @@ We paired condition-matched single-nucleus RNA-seq (`snRNA-seq`) profiles with 8
 
 ---
 
-## Mathematical Formulation & Pipeline Architecture
+## How Spatial Information Is Incorporated Into the CCC Score
 
 ### Optional Spatial Input & Workflow Routing
 
@@ -92,66 +92,57 @@ spatial_samplesheet.csv (--spatial_input) ─────────┼──�
   (condition, slide_id, visium_h5ad)               │    (Strategies A, B, D priors)    (In-loop competition & IPF)  │
 ```
 
-### Cell-Type Co-Localisation Priors (Strategies A & B)
+### How the Four Spatial Strategies Work
 
-Given $M_c$ Visium slides for condition $c$, let $A^{(m)} \in \mathbb{R}_{\ge 0}^{N_m \times K}$ denote the spot-by-cell-type deconvolution matrix (`obsm["q05_cell_abundance_w_sf"]`, row-normalised per spot to proportions $\tilde{A}^{(m)}$) and $d^{(m)}_{uv}$ the Euclidean distance between spots $u$ and $v$ in units of the median nearest-neighbour center-to-center spot distance $d_{\text{NN}}^{(m)}$.
+In the non-spatial baseline, `cell2seeds` treats the tissue as a well-mixed suspension: if sender cell type $s$ expresses a ligand and receiver cell type $t$ expresses a matching receptor in the single-nucleus data, they are assumed to have full physical access to each other. Our spatial module (`compute_spatial_prior.py`) uses the condition-matched Visium slides to assign a continuous **spatial weight between `0.05` and `1.0`** to every candidate interaction (autocrine interactions within the same cell type always receive `1.0`):
 
-For any spatial interaction kernel $K(d)$ (row-normalised to $\tilde{K}^{(m)}$ so isolated tissue-border spots are not penalised), the **abundance-normalised observed-over-expected spatial co-localisation** between sender cell type $s$ and receiver cell type $t$ on slide $m$ is:
+1. **Strategy A (`A`) — One-Size-Fits-All Short-Range Proximity**:
+   - **What it measures**: Using the `cell2location` cell-type proportions on each Visium slide, Strategy A checks how often two cell types sit in the **same spot or immediately adjacent spots** ($0\text{--}1$ spot hops, roughly $0\text{--}100\,\mu\text{m}$), compared to what would be expected by chance given their overall abundance on the slide.
+   - **Why abundance normalization matters**: Dividing by each cell type's slide-wide abundance ensures we measure *true spatial co-localization* rather than simply rewarding abundant cell types (like Cardiomyocytes) or penalizing rare ones (like Pericytes or Neuronal cells). A score of `0.50` means two cell types co-occur at random expectation; values above `0.50` indicate spatial enrichment in the same neighborhood, and values below `0.50` indicate spatial segregation.
+   - **How it is applied**: That single short-range proximity score is applied uniformly to **all** paracrine interactions between those two cell types, regardless of the type of ligand.
 
-$$
-O/E_K^{(m)}(s,t) = \frac{\frac{1}{N_m} \sum_{u=1}^{N_m} \tilde{A}_{u,s}^{(m)} \left(\tilde{K}^{(m)} \tilde{A}^{(m)}\right)_{u,t}}{\bar{p}_s^{(m)} \, \bar{p}_t^{(m)} + \epsilon}, \qquad \bar{p}_s^{(m)} = \frac{1}{N_m}\sum_{u=1}^{N_m} \tilde{A}_{u,s}^{(m)}
-$$
+2. **Strategy B (`B`) — Distance Matched to the Ligand Category**:
+   - **What it measures**: Different signaling molecules travel different physical distances in tissue. Strategy B uses the curated ligand category (`annotation_primary_category` in `lr_db_curated.csv`) to choose the appropriate spatial range on the Visium slide:
+     - **Direct contact & extracellular matrix (`cell_cell_contact`, `ecm_receptor`)**: Restricted to the same or immediately adjacent spots ($0\text{--}1$ hops, $\sim 0\text{--}100\,\mu\text{m}$), identical to Strategy A, because cells must physically touch or share the local matrix.
+     - **Secreted proteins (`secreted_protein_signaling`, `other_nonclassical_protein_receptor`)**: Allowed to diffuse across a wider neighborhood with smooth distance decay up to $3.5$ spot hops ($\sim 150\text{--}350\,\mu\text{m}$), reflecting paracrine cytokine and growth-factor diffusion.
+     - **Long-range signals (`hormone_receptor`, `neurotransmitter_receptor`)**: Assigned a weight of `1.0` (no spatial penalty), so endocrine and long-range signals are not artificially penalized when sender and receiver cells sit in different zones.
 
-Dividing by $\bar{p}_s^{(m)} \bar{p}_t^{(m)}$ prevents double-counting global cell-type prevalence (which is already modeled inside $S_{L,s}$ and $D_{R,t}$ in Script 00) and avoids penalising rare lineages (`Pericyte`, `Neuronal`, `Lymphoid`). We map the spot-weighted median $O/E_K(s,t)$ across slides into $[p_{\min}, 1.0]$ ($p_{\min} = 0.05$) via a saturating Michaelis–Menten transform anchored at random expectation ($O/E = 1 \implies P = 0.50$):
+3. **Strategy D (`D`) — Spot-Level Ligand–Receptor Gene Co-Expression**:
+   - **What it measures**: Strategies A and B ask whether two *cell types* share a neighborhood, but not whether the specific *ligand and receptor genes* are actually transcribed there. Strategy D looks directly at the Visium spot gene expression matrix: for every ligand–receptor pair (accounting for multi-subunit complexes by requiring all subunits to be present), it tests whether spots expressing the ligand are surrounded by spots expressing the receptor more often than in 200 random spot shuffles.
+   - **How it is applied**: Ligand–receptor pairs that show statistically significant spatial co-expression ($p \le 0.05$) consistently across multiple slides of the same condition receive a high weight (near `1.0`), whereas pairs whose transcripts rarely meet on the slide are down-weighted.
 
-$$
-P_K(s,t) = \operatorname{clip}\!\left(\frac{O/E_K(s,t)}{O/E_K(s,t) + 1.0},\; p_{\min},\; 1.0\right), \qquad P_K(s,s) = 1.0
-$$
+4. **Strategy B+D (`BD`) — Combined Niche Proximity & Molecule Co-Expression**:
+   - **What it measures**: Multiplies the **Strategy B** category-aware cell-type proximity weight by the **Strategy D** spot-level ligand–receptor co-expression weight.
+   - **How it is applied**: An interaction between sender $s$ and receiver $t$ via ligand $L$ and receptor $R$ receives a high spatial weight only if **both** conditions hold: (1) cell types $s$ and $t$ sit within the appropriate physical range for ligand $L$'s category, **and** (2) transcripts for $L$ and $R$ are actually co-expressed in the same neighborhoods on the Visium slides.
 
-- **Strategy A (`prior_A`)**: Applies the short-range kernel $K_{\text{contact}}(d) = \mathbb{I}(d=0) + 0.5\,\mathbb{I}(0 < d \le 1.15)$ ($0\text{--}1$ hops, $\sim 0\text{--}100\,\mu\text{m}$) uniformly to all paracrine edges.
-- **Strategy B (`prior_contact`, `prior_secreted`, `prior_longrange`)**: Selects the spatial kernel according to ligand signaling range (`annotation_primary_category`):
-  - `cell_cell_contact` & `ecm_receptor`: $K_{\text{contact}}(d)$ ($0\text{--}1$ hops).
-  - `secreted_protein_signaling` & `other_nonclassical_protein_receptor`: Exponential diffusion kernel $K_{\text{secreted}}(d) = \exp(-d / \lambda)\,\mathbb{I}(d \le 3.5)$ with $\lambda = 1.5$ spot hops ($\sim 150\text{--}350\,\mu\text{m}$).
-  - `hormone_receptor`, `neurotransmitter_receptor`, & `intracellular_signaling`: $P_{\text{longrange}}(s,t) = 1.0$.
+### How Spatial Weights Modify the CCC Score in Script 00
 
-### Spot-Level Bivariate $(L,R)$ Co-Expression Support (Strategy D)
+In standard `cell2seeds` (`00_ccc_heart_3.py`), a sender cell type produces a finite supply of a ligand, and all receiver cell types that express compatible receptors compete for a share of that ligand supply. Simply multiplying the final output table by a spatial weight after the fact (`post-hoc`) cannot undo a false competition outcome where a distant cell type "stole" ligand supply away from a true local neighbor.
 
-Deconvolved cell-type priors measure whether cell types $s$ and $t$ share a tissue niche, but not whether ligand $L$ and receptor $R$ transcripts are actually co-expressed in those spots. For each resolvable pair $(L,R)$ on slide $m$ (with multi-subunit complexes evaluated via the minimum-subunit bottleneck rule $E_{u,\text{cx}} = \min_{g \in \text{cx}} X_{u,g}$), Strategy D computes the local bivariate co-expression statistic:
+Instead, our **in-loop integration (`--spatial_mode in_loop`)** builds the spatial weight directly into the three core steps of the Script 00 calculation:
 
-$$
-T^{(m)}(L,R) = \frac{1}{N_m} \sum_{u=1}^{N_m} E_{u,L}^{(m)} \left(\tilde{W}^{(m)} E_R^{(m)}\right)_u
-$$
-
-and compares $T_{\text{obs}}^{(m)}(L,R)$ against $B = 200$ spatial spot-permutation realizations ($z_{\text{slide}}^{(m)}, p_{\text{slide}}^{(m)}$). Across the $M_c$ slides of condition $c$, we aggregate the cross-slide replication fraction $f_{\text{sig}}(L,R) = \frac{1}{M_c}\sum_{m=1}^{M_c} \mathbb{I}(p_{\text{slide}}^{(m)}(L,R) \le 0.05)$ and median $z$-score $\tilde{z}(L,R)$ into a continuous weight:
-
-$$
-W_{\text{LR}}(L,R) = \operatorname{clip}\!\left(p_{\min} + (1 - p_{\min})\left(0.5\,f_{\text{sig}}(L,R) + 0.5\,\sigma\!\left(\frac{\tilde{z}(L,R) - 1.0}{1.5}\right)\right),\; p_{\min},\; 1.0\right)
-$$
-
-### In-Loop Spatial Competition, IPF Saturation & Reachability (`CHANGE 6`)
-
-Let $W_{L,R,s,t} = \operatorname{clip}\!\left((P_{\text{ct}}(L,R,s,t) \cdot W_{\text{LR}}(L,R))^\gamma,\; p_{\min},\; 1.0\right)$ denote the combined spatial weight for edge $(s \to t, L, R)$ (with $W_{L,R,s,s} = 1.0$ for autocrine/intracellular signaling). Inside `00_ccc_heart_3.py` (`CHANGE 6`), $W_{L,R,s,t}$ acts at three stages:
-
-1. **Spatially weighted paracrine competition**:
-   $$
-   \text{score}_{\text{comp}}(s,t,L,R) = \frac{S_{L,s} \, D_{R,t} \, W_{L,R,s,t}}{\sum_{R' \in \text{partners}(L)} \sum_{t' \neq s} D_{R',t'} \, W_{L,R',s,t'}}
-   $$
-2. **Spatially weighted IPF receptor saturation (`cap_redistribute_ipf`)**: $\text{score}_{\text{comp}}$ enters the iterative clamping against receptor capacity $\text{cap}_{R,t} = \kappa D_{R,t}$ and row-supply redistribution, both in the observed data and inside all $B=100$ cell-label permutations.
-3. **Post-saturation spatial reachability multiplier**: If a ligand $L$ only has a single expressed partner receptor $R$ in a single distant target cell type $t$, or if all targets are equally distant ($W_{L,R,s,t'} = \epsilon$), $W_{L,R,s,t}$ cancels in the competition fraction $\frac{D_{R,t}\epsilon}{D_{R,t}\epsilon} = 1$. Multiplying the post-saturation score by $W_{L,R,s,t}$ guarantees that physically unreachable pairs are attenuated even when no local competitor exists, while leaving the permutation $z$-score ($z_{\text{perm}}$) invariant.
+1. **Step 1 — Spatially Weighted Competition for Ligand Supply**:
+   - When sender cell type $s$ releases a ligand, each potential receiver cell type $t$ competes for that ligand in proportion to **both** its receptor expression and its spatial proximity weight to sender $s$.
+   - As a result, a cell type that is physically far away on the Visium slide has its "pull" on the ligand muffled, preventing it from hoarding ligand supply that should go to nearby neighbors.
+2. **Step 2 — Receptor Saturation & Supply Redistribution (IPF)**:
+   - Each receiver cell type has a finite receptor capacity (it cannot absorb more ligand than its receptors can bind). In Script 00, Iterative Proportional Fitting (`cap_redistribute_ipf`) caps any oversaturated receptors and redistributes the leftover ligand supply to other eligible receivers.
+   - Because spatial weights are active inside this loop (and inside all 100 cell-label permutations used to compute $p$-values), ligand supply that is blocked from reaching distant cell types is automatically **redirected to co-localized neighboring cell types**, boosting true local interactions above the statistical significance threshold ($q_{\text{perm}} \le 0.01$).
+3. **Step 3 — Final Reachability Scaling When No Local Competitor Exists**:
+   - What if a ligand is only recognized by a single distant cell type (so there is no nearby competitor to take the ligand instead)? In pure relative competition, having 100% of a tiny reachability still equals 100% of the share. To handle this case, the post-saturation score is also multiplied by the spatial weight, ensuring that physically unreachable interactions are always toned down even when they face no local competition.
 
 ---
 
 ## Spatial Priors & Microenvironment Remodeling in `Control` vs. `Ischemia`
 
-![**Spatial Cell-Type Co-Localisation Priors in Control vs. Ischemic Myocardium.** **A, B:** Control contact ($P_{\text{contact}}$, $0\text{--}1$ hops; equal to Strategy A $P_A$) and secreted ($P_{\text{secreted}}$, $\lambda=1.5$ up to $3.5$ hops) prior matrices across the 9 benchmarked cardiac cell types. **C:** Ischemic remodeling of short-range cell-type co-localisation ($\Delta P_{\text{contact}} = P_{\text{contact}}^{\text{ischemia}} - P_{\text{contact}}^{\text{control}}$), showing widespread spatial decoupling of surviving Cardiomyocytes from immune/stromal cells (blue, $\Delta P = -0.07$ to $-0.33$) and enhanced co-localisation between Cycling cells, Myeloid cells, and Fibroblasts (red, $\Delta P = +0.06$ to $+0.12$). **D, E:** Ischemia contact and secreted prior matrices. **F:** Distribution of off-diagonal spatial priors ($n=72$ directed cell-type pairs), illustrating the relaxation of spatial penalties for diffusible secreted ligands under Strategy B relative to contact-restricted Strategy A.](figures/fig1_spatial_priors_architecture.png){#fig-priors width=100%}
+![**Spatial Cell-Type Co-Localisation Priors in Control vs. Ischemic Myocardium.** **A, B:** Control short-range contact (`0–1` hops; equal to Strategy A) and medium-range secreted (up to `3.5` hops) prior matrices across the 9 benchmarked cardiac cell types. **C:** Ischemic remodeling of short-range cell-type co-localisation (`Ischemia minus Control`), showing widespread spatial decoupling of surviving Cardiomyocytes from immune/stromal cells (blue, `-0.07` to `-0.33`) and enhanced co-localisation between Cycling cells, Myeloid cells, and Fibroblasts (red, `+0.06` to `+0.12`). **D, E:** Ischemia contact and secreted prior matrices. **F:** Distribution of off-diagonal spatial priors ($n=72$ directed cell-type pairs), illustrating the relaxation of spatial penalties for diffusible secreted ligands under Strategy B relative to contact-restricted Strategy A.](figures/fig1_spatial_priors_architecture.png){#fig-priors width=100%}
 
 As shown in @fig-priors and @fig-strat-d, the Visium priors capture profound structural remodeling between healthy myocardium and the ischemic zone:
 
-- **Cardiomyocyte depletion and spatial isolation in ischemia**: Cardiomyocytes drop from a mean spot proportion of **48.4%** in `control` to **11.1%** in `ischemia` (down to **2.7%** in `IZ_P16`). Even after abundance normalisation, surviving Cardiomyocytes become spatially segregated from infiltrating immune and stromal populations: $P_{\text{contact}}(\text{Cardiomyocyte}, \text{Lymphoid})$ drops from $0.74 \to 0.40$ ($\Delta = -0.33$), $P_{\text{contact}}(\text{Cardiomyocyte}, \text{Myeloid})$ drops from $0.71 \to 0.50$ ($\Delta = -0.21$), and $P_{\text{contact}}(\text{Cardiomyocyte}, \text{Fibroblast})$ drops from $0.85 \to 0.65$ ($\Delta = -0.20$).
-- **Assembly of the ischemic fibrotic–inflammatory niche**: In `ischemia`, Myeloid macrophages (**5.6% $\to$ 20.7%**) and Cycling cells (**2.0% $\to$ 23.0%**) strongly co-localise with each other ($P_{\text{contact}} = 0.71$, $\Delta = +0.12$) and with Fibroblasts ($P_{\text{contact}}(\text{Fibroblast}, \text{Myeloid}) = 0.71$, $P_{\text{contact}}(\text{Cycling}, \text{Fibroblast}) = 0.73$).
-- **Microvascular niche vs. macrovascular `vSMCs`**: Endothelial–Pericyte co-localisation is the highest off-diagonal interaction in both conditions ($P_{\text{contact}} = 0.83$ in `control`, $0.80$ in `ischemia`; $P_{\text{secreted}} = 0.91$ and $0.88$), whereas vascular smooth muscle cells (`vSMCs`, confined to larger vessels) exhibit the lowest co-localisation with parenchymal and immune cells ($P_{\text{contact}} = 0.19\text{--}0.45$).
+- **Cardiomyocyte depletion and spatial isolation in ischemia**: Cardiomyocytes drop from a mean spot proportion of **48.4%** in `control` to **11.1%** in `ischemia` (down to **2.7%** in `IZ_P16`). Even after accounting for their lower abundance, surviving Cardiomyocytes become physically segregated from infiltrating immune and stromal populations: their short-range contact weight with Lymphoid cells drops from `0.74` to `0.40` (`-0.33`), with Myeloid cells from `0.71` to `0.50` (`-0.21`), and with Fibroblasts from `0.85` to `0.65` (`-0.20`).
+- **Assembly of the ischemic fibrotic–inflammatory niche**: In `ischemia`, Myeloid macrophages (**5.6% $\to$ 20.7%**) and Cycling cells (**2.0% $\to$ 23.0%**) strongly co-localise with each other (contact prior `0.71`, `+0.12` over control) and with Fibroblasts (Fibroblast–Myeloid `0.71`, Cycling–Fibroblast `0.73`).
+- **Microvascular niche vs. macrovascular `vSMCs`**: Endothelial–Pericyte co-localisation is the strongest off-diagonal pairing in both conditions (contact prior `0.83` in `control`, `0.80` in `ischemia`; secreted prior `0.91` and `0.88`), whereas vascular smooth muscle cells (`vSMCs`, confined to larger vessels) show the lowest proximity to parenchymal and immune cells (`0.19–0.45`).
 
-![**Visium Slide Composition and Strategy D Spot-Level Bivariate $(L,R)$ Co-Expression Support.** **A:** Stacked `cell2location` deconvolution fractions across the 4 control and 4 ischemic zone Visium slides. **B:** Distribution of cross-slide significant replication fractions (`spatial_lr_support_frac`, $p_{\text{slide}} \le 0.05$) across $6,364$ evaluated LR pairs in `control` (blue) and `ischemia` (vermilion).](figures/fig2_strategy_d_lr_support.png){#fig-strat-d width=100%}
+![**Visium Slide Composition and Strategy D Spot-Level Ligand–Receptor Co-Expression Support.** **A:** Stacked `cell2location` deconvolution fractions across the 4 control and 4 ischemic zone Visium slides. **B:** Distribution of cross-slide significant replication fractions (`spatial_lr_support_frac`, $p_{\text{slide}} \le 0.05$) across $6,364$ evaluated LR pairs in `control` (blue) and `ischemia` (vermilion).](figures/fig2_strategy_d_lr_support.png){#fig-strat-d width=100%}
 
 @fig-strat-d B also shows why Strategy D is much more informative in spatially heterogeneous lesions (`ischemia`) than in homogeneous tissue (`control`): in `control`, where Cardiomyocytes and microvascular Endothelial cells are distributed throughout almost every spot, only **7.9%** of LR pairs show significant spatial clustering ($p_{\text{slide}} \le 0.05$) in $\ge 2/4$ slides, whereas in `ischemia`—where sharp spatial boundaries separate the surviving myocardium from fibrotic/inflammatory zones—**22.8%** of LR pairs replicate across $\ge 2/4$ slides ($34.4\%\text{--}61.0\%$ of expressed LR pairs per slide; @tbl-slides).
 
@@ -181,12 +172,12 @@ As shown in @fig-priors and @fig-strat-d, the Visium priors capture profound str
 Comparing the four spatial strategies in @tbl-ccc-summary and @fig-ccc-dynamics highlights two key properties:
 
 1. **Strategy B preserves diffusible cytokine/morphogen and endocrine signaling**:
-   - On `cell_cell_contact` ($1,952$ paracrine edges in `control`, $1,293$ in `ischemia`) and `ecm_receptor` ($3,635$ and $3,915$ edges), Strategy A and Strategy B produce nearly identical shifts ($\text{median }\log_2\text{FC} = -0.70$ vs. $-0.73$ in `control`; $-1.17$ vs. $-1.19$ in `ischemia`) because both enforce the $0\text{--}1$ hop contact kernel.
-   - On `secreted_protein_signaling` ($4,613$ paracrine edges in `control`, $2,935$ in `ischemia`), Strategy B's exponential diffusion kernel ($\lambda = 1.5$ hops) reduces the median spatial penalty by half ($\text{median }\log_2\text{FC} = -0.32$ vs. $-0.65$ in `control`; $-0.65$ vs. $-0.97$ in `ischemia`), preserving total high-confidence paracrine flow ($12.58$ vs. $11.73$ in `control`; $3.25$ vs. $3.13$ in `ischemia`).
+   - On `cell_cell_contact` ($1,952$ paracrine edges in `control`, $1,293$ in `ischemia`) and `ecm_receptor` ($3,635$ and $3,915$ edges), Strategy A and Strategy B produce nearly identical shifts ($\text{median }\log_2\text{FC} = -0.70$ vs. $-0.73$ in `control`; $-1.17$ vs. $-1.19$ in `ischemia`) because both enforce the $0\text{--}1$ hop contact range.
+   - On `secreted_protein_signaling` ($4,613$ paracrine edges in `control`, $2,935$ in `ischemia`), Strategy B's broader diffusion range (up to $3.5$ hops) cuts the median spatial penalty in half ($\text{median }\log_2\text{FC} = -0.32$ vs. $-0.65$ in `control`; $-0.65$ vs. $-0.97$ in `ischemia`), preserving more high-confidence paracrine flow ($12.58$ vs. $11.73$ in `control`; $3.25$ vs. $3.13$ in `ischemia`).
    - On `hormone_receptor` and `neurotransmitter_receptor` edges, Strategy B leaves scores untouched ($\text{median }\log_2\text{FC} = 0.00$), whereas Strategy A penalises them by $\text{median }\log_2\text{FC} = -0.62$ to $-1.25$.
 
-2. **Spatial competition & IPF saturation rescue locally co-localised edges**:
-   - When a distant cell type $t_{\text{far}}$ has high receptor expression $D_{R,t_{\text{far}}}$ but low spatial co-localisation $W_{s,t_{\text{far}}} \ll 1$, the in-loop spatial competition denominator prevents $t_{\text{far}}$ from monopolising the ligand supply of sender $s$. During IPF saturation (`cap_redistribute_ipf`), the freed ligand supply is redirected to co-localised neighbours $t_{\text{near}}$, lifting their post-saturation flow above the permutation significance threshold ($q_{\text{perm}} \le 0.01$).
+2. **Spatial competition & saturation rescue locally co-localised edges**:
+   - When a physically distant cell type has high receptor expression but low spatial co-localisation with the sender, the in-loop spatial competition step prevents that distant cell type from monopolising the sender's ligand supply. During IPF receptor saturation (`cap_redistribute_ipf`), the freed ligand supply is redirected to co-localised neighboring cell types, lifting their interaction scores above the permutation significance threshold ($q_{\text{perm}} \le 0.01$).
    - Across strategies, this mechanism rescues **+54 (`Strategy B`) to +126 (`Strategy B+D`) high-confidence edges in `control`** and **+85 (`Strategy D`) to +140 (`Strategy B+D`) high-confidence edges in `ischemia`**, while pruning **69 to 147 edges** between spatially segregated cell types.
 
 ---
