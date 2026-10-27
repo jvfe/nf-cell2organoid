@@ -108,7 +108,7 @@ workflow PIPELINE_INITIALISATION {
     def ch_spatial_samplesheet = channel.empty()
     if (params.spatial_input) {
         def spatial_dir = file(params.spatial_input).parent
-        channel
+        ch_spatial_samplesheet = channel
             .fromList(samplesheetToList(params.spatial_input, "${projectDir}/assets/schema_spatial_input.json"))
             .map { meta, visium_h5ad ->
                 def vis_path = file(visium_h5ad)
@@ -121,7 +121,6 @@ workflow PIPELINE_INITIALISATION {
                 [ [ id: meta.id ], meta.slide_id, vis_path ]
             }
             .groupTuple(by: 0)
-            .set { ch_spatial_samplesheet }
     }
 
     emit:
