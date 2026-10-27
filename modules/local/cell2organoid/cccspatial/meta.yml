@@ -1,0 +1,57 @@
+name: cell2organoid_cccspatial
+description: In-loop spatially weighted cell-cell communication scoring with local ligand competition, receptor saturation, and permutation null (2B)
+keywords:
+  - cell-cell communication
+  - spatial transcriptomics
+  - ligand-receptor
+tools:
+  - cell2organoid:
+      description: "Script 00_ccc_heart_3.py of the cell2organoid pipeline with CHANGE 6 in-loop spatial competition & reachability weighting"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy map with the condition
+    - mode:
+        type: string
+        description: Abundance mode, global or within_ct
+    - h5ad:
+        type: file
+        description: AnnData with layers 'counts' and 'lognorm' and the cell-type column in obs
+    - prior_ct:
+        type: file
+        description: Aggregated cell-type pair spatial priors
+    - support_lr:
+        type: file
+        description: Aggregated spot-level ligand-receptor spatial support
+  - lr_db:
+      type: file
+      description: Ligand-receptor table
+output:
+  ccc_dir:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - ${meta.id}_CCC_no_spatial:
+          type: directory
+          description: Spatially weighted CCC score tables
+  highconf:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - ${meta.id}_CCC_no_spatial/CCI_highconf_*.csv:
+          type: file
+          description: Spatially weighted high-confidence edge table
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

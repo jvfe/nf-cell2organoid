@@ -4,10 +4,13 @@
 %%metro legend: bl
 %%metro line_order: definition
 %%metro line: ccc | Communication scoring (scripts 00, 01) | #2db572
+%%metro line: spatial | Spatial communication priors (optional) | #e6550d | dashed
 %%metro line: priors | Cell-type priors (scripts 02, 03, 03b) | #0570b0
 %%metro line: phuego | Propagation and comparison (scripts 05 to 13, planned) | #9e9e9e | dashed | inactive
 %%metro file: samplesheet | CSV | samplesheet
 %%metro files: h5ad | h5ad | one per condition
+%%metro file: spatial_sheet | CSV | spatial_input
+%%metro files: visium_h5ad | h5ad | Visium slides
 %%metro file: lrdb | LR | ligand-receptor table
 %%metro file: collectri | TF | CollecTRI regulons
 %%metro file: reactome | GMT | Reactome library
@@ -15,10 +18,14 @@
 %%metro file: report | HTML | MultiQC report
 %%metro marker: filterlrdb | circle, open
 %%metro marker: filtermarkers | circle, open
+%%metro marker: spatialprior | circle, open
+%%metro marker: spatialccc | circle, open
 %%metro marker_legend: circle, open | optional step
-%%metro group: once per condition x abundance mode | ccc, receptoractivity, seednodes | below
+%%metro group: once per condition x abundance mode | ccc, spatialccc, receptoractivity, seednodes | below
 %%metro process: filterlrdb | CELL2ORGANOID_FILTERLRDB
 %%metro process: ccc | CELL2ORGANOID_CCC
+%%metro process: spatialprior | CELL2ORGANOID_SPATIALPRIOR
+%%metro process: spatialccc | CELL2ORGANOID_SPATIALCCC
 %%metro process: receptoractivity | CELL2ORGANOID_RECEPTORACTIVITY
 %%metro process: tfactivity | CELL2ORGANOID_TFACTIVITY
 %%metro process: degs | CELL2ORGANOID_DEGS
@@ -29,17 +36,25 @@ graph LR
     subgraph inputs [Inputs]
         samplesheet[ ]
         h5ad[ ]
+        spatial_sheet[ ]
+        visium_h5ad[ ]
         lrdb[ ]
         collectri[ ]
         reactome[ ]
         samplesheet -->|ccc,priors| h5ad
+        spatial_sheet -->|spatial| visium_h5ad
     end
     subgraph scoring [Communication scoring]
         filterlrdb[Exclude receptors]
+        spatialprior[Spatial priors A/B/D]
         ccc[CCC scoring 00]
+        spatialccc[Spatial weighting 2A/2B]
         receptoractivity[Receptor ranking 01]
-        filterlrdb -->|ccc| ccc
-        ccc -->|ccc| receptoractivity
+        filterlrdb -->|ccc,spatial| ccc
+        filterlrdb -->|spatial| spatialprior
+        ccc -->|ccc| spatialccc
+        spatialprior -->|spatial| spatialccc
+        spatialccc -->|ccc,spatial| receptoractivity
     end
     subgraph priors_section [Cell-type priors]
         tfactivity[TF activity 02]
@@ -62,12 +77,14 @@ graph LR
         report[ ]
         multiqc -->|ccc,priors| report
     end
-    lrdb -->|ccc| filterlrdb
+    lrdb -->|ccc,spatial| filterlrdb
+    visium_h5ad -->|spatial| spatialprior
+    h5ad -->|spatial| spatialprior
     h5ad -->|ccc| ccc
     h5ad -->|priors| tfactivity
     h5ad -->|priors| degs
     collectri -->|priors| tfactivity
-    receptoractivity -->|ccc| seednodes
+    receptoractivity -->|ccc,spatial| seednodes
     tfactivity -->|priors| seednodes
     filtermarkers -->|priors| seednodes
     reactome -->|ccc| seednodes

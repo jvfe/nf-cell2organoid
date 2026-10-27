@@ -75,6 +75,7 @@ OUTPUTS in <out_dir>/<stem>_CCC_no_spatial/ (same as v3.2):
 """
 
 import os
+import re
 import time
 import warnings
 import argparse
@@ -97,6 +98,15 @@ LR_META_COLS = [
     "partial_support_detail",
 ]
 INTRACELLULAR_LABEL = "intracellular_signaling"
+CONTACT_LABELS = {
+    "cell_cell_contact",
+    "ecm_receptor",
+    "other_nonclassical_protein_receptor",
+}
+LONGRANGE_LABELS = {
+    "hormone_receptor",
+    "neurotransmitter_receptor",
+}
 
 # CHANGE 5: default tier weights. Override via --evidence-weights.
 DEFAULT_EVIDENCE_WEIGHTS = {
@@ -177,6 +187,21 @@ def parse_args():
                     help="Set all per-edge evidence weights to 1.0 (no penalty). "
                          "The output schema is unchanged so downstream code does "
                          "not need to branch.")
+
+    # CHANGE 6 — optional in-loop spatial competition & reachability weighting (2B)
+    ap.add_argument("--spatial-strategy", choices=["none", "A", "B", "D", "BD"], default="none",
+                    help="Optional spatial weighting strategy applied inside competition, "
+                         "receptor saturation, and post-saturation reachability (2B).")
+    ap.add_argument("--spatial-prior-ct", default=None,
+                    help="Path to <cond>_spatial_prior_ct.csv from compute_spatial_prior.py.")
+    ap.add_argument("--spatial-support-lr", default=None,
+                    help="Path to <cond>_spatial_support_lr.csv from compute_spatial_prior.py.")
+    ap.add_argument("--spatial-prior-power", type=float, default=1.0,
+                    help="Exponent applied to the combined spatial weight. Default 1.0.")
+    ap.add_argument("--spatial-prior-floor", type=float, default=0.05,
+                    help="Minimum spatial weight in (0, 1]. Default 0.05.")
+    ap.add_argument("--spatial-min-support", type=float, default=0.0,
+                    help="Optional minimum fraction of slides supporting an LR pair (Strategy D/BD).")
     return ap.parse_args()
 
 
@@ -426,6 +451,97 @@ def compute_evidence_weights_vec(es_series, psd_series, weights, partial_bonus):
                        np.minimum(1.0, out + bonus),
                        out)
     return out
+
+
+# ---------------------------
+# CHANGE 6 helpers — in-loop spatial competition & reachability weighting (2B)
+# ---------------------------
+def _canon_ct(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]+", "_", str(name).strip()).strip("_").lower()
+
+
+def build_spatial_lookup(cts, lr_pairs, strategy, prior_ct_path, support_lr_path, prior_power, prior_floor):
+    """Build per-(L, R) spatial weight matrices of shape (n_ct, n_ct) for 2B in-loop scoring."""
+    n_ct = len(cts)
+    ct_canon = [_canon_ct(c) for c in cts]
+    floor = float(prior_floor)
+    power = float(prior_power)
+
+    mat_A = np.ones((n_ct, n_ct), dtype=np.float64)
+    mat_contact = np.ones((n_ct, n_ct), dtype=np.float64)
+    mat_secreted = np.ones((n_ct, n_ct), dtype=np.float64)
+    mat_long = np.ones((n_ct, n_ct), dtype=np.float64)
+
+    if prior_ct_path and os.path.exists(prior_ct_path):
+        p_df = pd.read_csv(prior_ct_path)
+        if not p_df.empty:
+            p_df["_sk"] = p_df["source"].astype(str).map(_canon_ct)
+            p_df["_tk"] = p_df["target"].astype(str).map(_canon_ct)
+            p_df = p_df.drop_duplicates(subset=["_sk", "_tk"]).set_index(["_sk", "_tk"])
+            for i, sk in enumerate(ct_canon):
+                for j, tk in enumerate(ct_canon):
+                    if i == j:
+                        continue
+                    if (sk, tk) in p_df.index:
+                        row = p_df.loc[(sk, tk)]
+                        mat_A[i, j] = float(row.get("prior_A", floor))
+                        mat_contact[i, j] = float(row.get("prior_contact", floor))
+                        mat_secreted[i, j] = float(row.get("prior_secreted", floor))
+                        mat_long[i, j] = float(row.get("prior_longrange", 1.0))
+                    else:
+                        mat_A[i, j] = floor
+                        mat_contact[i, j] = floor
+                        mat_secreted[i, j] = floor
+                        mat_long[i, j] = 1.0
+
+    lr_lookup = {}
+    if support_lr_path and os.path.exists(support_lr_path):
+        s_df = pd.read_csv(support_lr_path)
+        if not s_df.empty:
+            for r in s_df.drop_duplicates(subset=["ligand", "receptor"]).itertuples(index=False):
+                lr_lookup[(str(r.ligand), str(r.receptor))] = (
+                    float(getattr(r, "spatial_lr_support_frac", 0.0)),
+                    float(getattr(r, "spatial_lr_median_z", 0.0)),
+                    float(getattr(r, "spatial_lr_weight", floor)),
+                )
+
+    pair_spatial_mat = {}
+    pair_ct_mat = {}
+    pair_lr_meta = {}
+
+    for L, R, prim in lr_pairs[["ligand", "receptor", "annotation_primary_category"]].drop_duplicates(subset=["ligand", "receptor"]).itertuples(index=False):
+        cat = str(prim).strip()
+        is_intra = (cat == INTRACELLULAR_LABEL)
+        is_contact = (cat in CONTACT_LABELS)
+        is_long = (cat in LONGRANGE_LABELS)
+
+        if strategy == "A":
+            ct_m = mat_A.copy()
+        elif strategy in {"B", "BD"}:
+            ct_m = mat_long.copy() if is_long else (mat_contact.copy() if is_contact else mat_secreted.copy())
+        else:
+            ct_m = np.ones((n_ct, n_ct), dtype=np.float64)
+
+        if is_intra:
+            ct_m[:, :] = 1.0
+        np.fill_diagonal(ct_m, 1.0)
+
+        frac, z_med, w_lr = lr_lookup.get((str(L), str(R)), (0.0, 0.0, floor))
+        if strategy in {"D", "BD"}:
+            eff_w_lr = 1.0 if (is_intra or is_long) else w_lr
+        else:
+            eff_w_lr = 1.0
+
+        comb = np.clip(np.power(np.clip(ct_m * eff_w_lr, 1e-12, 1.0), power), floor, 1.0)
+        if is_intra:
+            comb[:, :] = 1.0
+        np.fill_diagonal(comb, 1.0)
+
+        pair_spatial_mat[(str(L), str(R))] = comb
+        pair_ct_mat[(str(L), str(R))] = ct_m
+        pair_lr_meta[(str(L), str(R))] = (frac, z_med, eff_w_lr)
+
+    return pair_spatial_mat, pair_ct_mat, pair_lr_meta
 
 
 # ---------------------------
@@ -699,8 +815,35 @@ def main():
 
     denom_obs_vec_intra = auto_denom_obs_vec
 
+    use_spatial = (args.spatial_strategy != "none")
+    pair_spatial_mat = {}
+    pair_ct_mat = {}
+    pair_lr_meta = {}
+    para_denom_spatial_obs = {}
+    if use_spatial:
+        print(f"▶ Spatial in-loop weighting (CHANGE 6, 2B): strategy={args.spatial_strategy} "
+              f"power={args.spatial_prior_power:.2f} floor={args.spatial_prior_floor:.3f}")
+        pair_spatial_mat, pair_ct_mat, pair_lr_meta = build_spatial_lookup(
+            cts=cts,
+            lr_pairs=lr_pairs,
+            strategy=args.spatial_strategy,
+            prior_ct_path=args.spatial_prior_ct,
+            support_lr_path=args.spatial_support_lr,
+            prior_power=args.spatial_prior_power,
+            prior_floor=args.spatial_prior_floor,
+        )
+        for L in ligands_used:
+            p_vec = np.zeros(n_ct, dtype=np.float64)
+            for R_p in partners.get(L, []):
+                if R_p not in demand_obs:
+                    continue
+                P_mat_p = pair_spatial_mat.get((L, R_p), np.ones((n_ct, n_ct), dtype=np.float64)).copy()
+                np.fill_diagonal(P_mat_p, 0.0)
+                p_vec += P_mat_p @ demand_obs[R_p].astype(np.float64)
+            para_denom_spatial_obs[L] = p_vec
+
     # ------------------------------------------------------------------
-    # Observed scoring (unchanged from v3.2)
+    # Observed scoring (unchanged from v3.2 unless use_spatial is enabled)
     # ------------------------------------------------------------------
     print("▶ Scoring observed CCC (per-source competition, v3.1 rules)…")
     t0 = time.time()
@@ -740,7 +883,13 @@ def main():
             if denom_total <= 0:
                 continue
             auto_vec = auto_denom_obs_vec.get(L, np.zeros(n_ct, dtype=np.float32)).astype(np.float64)
-            para_vec = float(denom_total) - auto_vec
+            if use_spatial:
+                P_mat = pair_spatial_mat.get((L, R), np.ones((n_ct, n_ct), dtype=np.float64))
+                pot_mat_eff = pot_mat.astype(np.float64) * P_mat
+                para_vec = para_denom_spatial_obs.get(L, np.zeros(n_ct, dtype=np.float64))
+            else:
+                pot_mat_eff = pot_mat.astype(np.float64)
+                para_vec = float(denom_total) - auto_vec
 
             comp_mat = np.zeros_like(pot_mat, dtype=np.float64)
             denom_mat = np.zeros_like(pot_mat, dtype=np.float64)
@@ -748,18 +897,18 @@ def main():
                 a = auto_vec[s]
                 p = para_vec[s]
                 if a > 0:
-                    comp_mat[s, s] = float(pot_mat[s, s]) / a
+                    comp_mat[s, s] = float(pot_mat_eff[s, s]) / a
                     denom_mat[s, s] = a
                 if p > 0:
                     off = np.arange(n_ct) != s
-                    comp_mat[s, off] = pot_mat[s, off].astype(np.float64) / p
+                    comp_mat[s, off] = pot_mat_eff[s, off] / p
                     denom_mat[s, off] = p
 
             src_idx, trg_idx = np.where(comp_mat > 0)
             if src_idx.size == 0:
                 continue
             comp_scores = comp_mat[src_idx, trg_idx]
-            pot_scores = pot_mat[src_idx, trg_idx].astype(np.float64)
+            pot_scores = pot_mat_eff[src_idx, trg_idx].astype(np.float64) if use_spatial else pot_mat[src_idx, trg_idx].astype(np.float64)
             denom_values = denom_mat[src_idx, trg_idx]
             is_auto_edge = (src_idx == trg_idx)
             scope_arr = np.where(is_auto_edge, "per_source_autocrine", "per_source_paracrine").astype(object)
@@ -962,6 +1111,47 @@ def main():
     original["evidence_weight"] = ev_weight
     original["score_unweighted"] = original["score"].astype(np.float64).to_numpy()
     weighted_score = original["score_unweighted"].to_numpy(dtype=np.float64) * ev_weight
+
+    # CHANGE 6 (2B): post-saturation spatial reachability multiplier
+    # Ensures single-receiver or all-distant pairs do not cancel out in the competition share
+    pass_support_mask = np.ones(len(original), dtype=bool)
+    if use_spatial:
+        s_arr = original["src_idx"].to_numpy(dtype=np.int32)
+        t_arr = original["trg_idx"].to_numpy(dtype=np.int32)
+        l_arr = original["ligand"].astype(str).to_numpy()
+        r_arr = original["receptor"].astype(str).to_numpy()
+        sp_w = np.ones(len(original), dtype=np.float64)
+        sp_ct = np.ones(len(original), dtype=np.float64)
+        sp_lr_frac = np.zeros(len(original), dtype=np.float64)
+        sp_lr_z = np.zeros(len(original), dtype=np.float64)
+        sp_lr_w = np.ones(len(original), dtype=np.float64)
+        for idx_e in range(len(original)):
+            key_lr = (l_arr[idx_e], r_arr[idx_e])
+            s_i = s_arr[idx_e]
+            t_i = t_arr[idx_e]
+            if key_lr in pair_spatial_mat:
+                sp_w[idx_e] = pair_spatial_mat[key_lr][s_i, t_i]
+                sp_ct[idx_e] = pair_ct_mat[key_lr][s_i, t_i]
+                frac_e, z_e, w_lr_e = pair_lr_meta[key_lr]
+                sp_lr_frac[idx_e] = frac_e
+                sp_lr_z[idx_e] = z_e
+                sp_lr_w[idx_e] = 1.0 if (s_i == t_i) else w_lr_e
+        original["spatial_strategy"] = args.spatial_strategy
+        original["spatial_ct_prior"] = sp_ct
+        original["spatial_lr_support_frac"] = sp_lr_frac
+        original["spatial_lr_median_z"] = sp_lr_z
+        original["spatial_lr_weight"] = sp_lr_w
+        original["spatial_weight"] = sp_w
+        weighted_score = weighted_score * sp_w
+        if float(args.spatial_min_support) > 0 and args.spatial_strategy in {"D", "BD"}:
+            cats_arr = original["annotation_primary_category"].fillna("").astype(str).to_numpy()
+            exempt = (
+                original["is_autocrine"].to_numpy(dtype=bool)
+                | original["is_intracellular"].to_numpy(dtype=bool)
+                | np.isin(cats_arr, list(LONGRANGE_LABELS))
+            )
+            pass_support_mask = exempt | (sp_lr_frac >= float(args.spatial_min_support))
+
     original["score"] = weighted_score
     original["log_score"] = np.log1p(weighted_score)
 
@@ -988,7 +1178,7 @@ def main():
     original["robust_z_logscore"] = robust_z(original["log_score"].to_numpy(dtype=float))
     original["rank_pct_logscore"] = original["log_score"].rank(pct=True, ascending=True).astype(float)
 
-    sig_z = original.loc[original["z_score"] >= float(args.z_threshold)].copy()
+    sig_z = original.loc[(original["z_score"] >= float(args.z_threshold)) & pass_support_mask].copy()
     sig_path = os.path.join(out_dir, f"CCI_significant_no_spatial_zscore_{args.z_threshold}.csv")
     sig_z.drop(columns=["src_idx", "trg_idx"], errors="ignore").to_csv(sig_path, index=False)
     print(f"  Saved: {sig_path}  (rows={len(sig_z):,})")
@@ -1015,6 +1205,23 @@ def main():
         is_intra_edge = original["is_intracellular"].to_numpy(dtype=bool)
         is_auto_edge = original["is_autocrine"].to_numpy(dtype=bool)
         n_edges = len(original)
+
+        # Precompute spatial competition arrays for permutation loop if use_spatial is True
+        if use_spatial:
+            P_comp_edge = np.where(is_intra_edge | is_auto_edge, 1.0, original["spatial_weight"].to_numpy(dtype=np.float64))
+            W_para_by_lig = []
+            for iL, L_name in enumerate(ligands_used):
+                pcs = lig_partner_codes[iL]
+                if pcs.size == 0:
+                    W_para_by_lig.append(np.zeros((0, n_ct, n_ct), dtype=np.float64))
+                else:
+                    mats = []
+                    for r_code in pcs:
+                        R_name = receptors_used[int(r_code)]
+                        m_lr = pair_spatial_mat.get((L_name, R_name), np.ones((n_ct, n_ct), dtype=np.float64)).copy()
+                        np.fill_diagonal(m_lr, 0.0)
+                        mats.append(m_lr)
+                    W_para_by_lig.append(np.stack(mats, axis=0))
 
         row_key = sidx.astype(np.int64) * np.int64(n_lig) + lig_code_edge.astype(np.int64)
         col_key = tidx.astype(np.int64) * np.int64(n_rec) + rec_code_edge.astype(np.int64)
@@ -1070,19 +1277,25 @@ def main():
 
             denom_vec = np.zeros(n_lig, dtype=np.float64)
             denom_mat_LT = np.zeros((n_lig, n_ct), dtype=np.float64)
+            para_denom_mat_LT = np.zeros((n_lig, n_ct), dtype=np.float64) if use_spatial else None
             for iL in range(n_lig):
                 pcs = lig_partner_codes[iL]
                 if pcs.size == 0:
                     continue
                 denom_vec[iL] = float(demand_sum[pcs].sum())
                 denom_mat_LT[iL, :] = demand_mat[pcs, :].sum(axis=0)
+                if use_spatial:
+                    para_denom_mat_LT[iL, :] = np.einsum("pst,pt->s", W_para_by_lig[iL], demand_mat[pcs, :])
 
             S_edge = supply_mat[lig_code_edge, sidx]
             D_edge = demand_mat[rec_code_edge, tidx]
 
             auto_denom_edge = denom_mat_LT[lig_code_edge, sidx]
-            total_denom_edge = denom_vec[lig_code_edge]
-            para_denom_edge = total_denom_edge - auto_denom_edge
+            if use_spatial:
+                para_denom_edge = para_denom_mat_LT[lig_code_edge, sidx]
+            else:
+                total_denom_edge = denom_vec[lig_code_edge]
+                para_denom_edge = total_denom_edge - auto_denom_edge
             intra_denom_edge = denom_mat_LT[lig_code_edge, tidx]
 
             denom_edge = np.where(is_intra_edge,
@@ -1091,7 +1304,10 @@ def main():
 
             x = np.zeros(n_edges, dtype=np.float64)
             ok = (denom_edge > 0) & (S_edge > 0) & (D_edge > 0) & np.isfinite(denom_edge)
-            x[ok] = (S_edge[ok] * D_edge[ok]) / denom_edge[ok]
+            if use_spatial:
+                x[ok] = (S_edge[ok] * D_edge[ok] * P_comp_edge[ok]) / denom_edge[ok]
+            else:
+                x[ok] = (S_edge[ok] * D_edge[ok]) / denom_edge[ok]
 
             pct_lig_edge = pct_pos_lig_mat[lig_code_edge, sidx]
             pct_rec_edge = pct_pos_rec_mat[rec_code_edge, tidx]
@@ -1148,7 +1364,7 @@ def main():
         original["p_perm_norm"] = p
         original["q_perm_norm"] = q
 
-        sig = original.loc[original["q_perm_norm"] <= q_thr].copy()
+        sig = original.loc[(original["q_perm_norm"] <= q_thr) & pass_support_mask].copy()
         sig_path = os.path.join(out_dir, f"CCI_significant_no_spatial_permNorm_q_{q_thr}.csv")
         sig.drop(columns=["src_idx", "trg_idx"], errors="ignore").to_csv(sig_path, index=False)
         print(f"  Saved: {sig_path}  (rows={len(sig):,})")

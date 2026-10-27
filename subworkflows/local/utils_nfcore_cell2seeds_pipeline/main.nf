@@ -102,9 +102,32 @@ workflow PIPELINE_INITIALISATION {
         }
         .set { ch_samplesheet }
 
+    //
+    // Create channel from optional spatial input file provided through params.spatial_input
+    //
+    def ch_spatial_samplesheet = channel.empty()
+    if (params.spatial_input) {
+        def spatial_dir = file(params.spatial_input).parent
+        channel
+            .fromList(samplesheetToList(params.spatial_input, "${projectDir}/assets/schema_spatial_input.json"))
+            .map { meta, visium_h5ad ->
+                def vis_path = file(visium_h5ad)
+                if (!vis_path.exists() && spatial_dir) {
+                    vis_path = spatial_dir.resolve(visium_h5ad.toString())
+                }
+                if (!vis_path.exists()) {
+                    error("Spatial samplesheet entry '${meta.id}' / '${meta.slide_id}': file not found: ${visium_h5ad}")
+                }
+                [ [ id: meta.id ], meta.slide_id, vis_path ]
+            }
+            .groupTuple(by: 0)
+            .set { ch_spatial_samplesheet }
+    }
+
     emit:
-    samplesheet = ch_samplesheet
-    versions    = ch_versions
+    samplesheet         = ch_samplesheet
+    spatial_samplesheet = ch_spatial_samplesheet
+    versions            = ch_versions
 }
 
 /*

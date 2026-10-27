@@ -1,0 +1,31 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/jvfe/cell2seeds/main/assets/schema_spatial_input.json",
+    "title": "jvfe/cell2seeds pipeline - params.spatial_input schema",
+    "description": "Schema for the optional file provided with params.spatial_input: one row per spatial slide mapped to a condition",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "condition": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "errorMessage": "Condition name must be provided and may only contain letters, digits, '_', '.' and '-'",
+                "meta": ["id"]
+            },
+            "slide_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "errorMessage": "Slide ID must be provided and may only contain letters, digits, '_', '.' and '-'",
+                "meta": ["slide_id"]
+            },
+            "visium_h5ad": {
+                "type": "string",
+                "pattern": "^\\S+\\.h5ad$",
+                "errorMessage": "Visium h5ad file must be provided, cannot contain spaces and must have the extension '.h5ad'; absolute, a URL, or relative to the samplesheet"
+            }
+        },
+        "required": ["condition", "slide_id", "visium_h5ad"]
+    },
+    "uniqueEntries": ["condition", "slide_id"]
+}

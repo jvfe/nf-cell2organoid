@@ -39,6 +39,12 @@ The pipeline runs the cell2organoid scripts 00 to 04 once per condition (and, fo
   - `CCI_significant_no_spatial_zscore_<z>.csv`: edges above the z-score threshold.
   - `CCI_significant_no_spatial_permNorm_q_<q>.csv`: edges with permutation p and BH q below the threshold (needs `--n_perm > 0`).
   - `CCI_highconf_permNorm_q_<q>__rankpct_<r>.csv`: the high-confidence table that scripts 01 and 04 read.
+- `spatial_prior/` (only with `--spatial_input`)
+  - `<condition>_spatial_prior_ct.csv`: cell-type pair spatial priors (`prior_A`, `prior_contact`, `prior_secreted`, `prior_longrange`) and observed-over-expected spatial enrichment ratios aggregated across slides (median and IQR).
+  - `<condition>_spatial_support_lr.csv`: spot-level bivariate $(L, R)$ co-expression permutation statistics (`spatial_lr_support_frac`, `spatial_lr_median_z`, `spatial_lr_weight`) across slides.
+  - `<condition>_spatial_per_slide_summary.csv`: per-slide QC and cell-type abundance summary.
+- `ccc_spatial/<mode>/<condition>_CCC_no_spatial/` (only with `--spatial_input`)
+  - Spatially weighted/filtered versions of the CCC tables above, including `spatial_strategy`, `spatial_ct_prior`, `spatial_lr_support_frac`, `spatial_lr_median_z`, `spatial_lr_weight`, and `spatial_weight`.
 
 </details>
 

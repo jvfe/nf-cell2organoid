@@ -1,0 +1,61 @@
+name: cell2organoid_spatialprior
+description: Compute cell-type spatial co-localisation priors (Strategies A & B) and spot-level ligand-receptor co-expression support (Strategy D) from Visium h5ad slides
+keywords:
+  - spatial transcriptomics
+  - visium
+  - cell-cell communication
+tools:
+  - cell2organoid:
+      description: "compute_spatial_prior.py of jvfe/cell2seeds"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/docs/spatial_strategies.md
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'control' ]
+    - sc_h5ad:
+        type: file
+        description: Single-cell AnnData file for cell-type name harmonisation
+        pattern: "*.h5ad"
+    - slide_ids:
+        type: list
+        description: List of slide identifiers
+    - visium_h5ads:
+        type: file
+        description: One or more Visium AnnData files for the condition
+        pattern: "*.h5ad"
+  - lr_db:
+      type: file
+      description: Curated ligand-receptor table
+      pattern: "*.csv"
+output:
+  prior_ct:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}_spatial_prior_ct.csv:
+          type: file
+          description: Aggregated cell-type pair spatial priors (Strategies A and B)
+          pattern: "*_spatial_prior_ct.csv"
+  support_lr:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}_spatial_support_lr.csv:
+          type: file
+          description: Aggregated spot-level ligand-receptor spatial support (Strategy D)
+          pattern: "*_spatial_support_lr.csv"
+  summary:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}_spatial_per_slide_summary.csv:
+          type: file
+          description: Per-slide spatial QC and cell-type proportion summary
+          pattern: "*_spatial_per_slide_summary.csv"
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

@@ -23,6 +23,10 @@ workflow CELL2SEEDS {
 
     take:
     ch_samplesheet     // channel: [ val(meta), path(h5ad) ] read in from --input
+    ch_spatial         // channel: [ val(meta), val(slide_ids), path(visium_h5ads) ] from --spatial_input
+    spatial_strategy   // string: 'none', 'A', 'B', 'D', 'BD'
+    spatial_mode       // string: 'post' (2A) or 'in_loop' (2B)
+    has_spatial        // boolean: true when --spatial_input is provided
     lr_db              // string: ligand-receptor table
     excluded_receptors // string: optional receptor exclusion list
     collectri          // string: CollecTRI CSV
@@ -54,7 +58,15 @@ workflow CELL2SEEDS {
     // SUBWORKFLOW: communication scoring and receptor ranking, per condition and abundance mode
     //
     def ch_modes = channel.fromList(abundance_modes.tokenize(','))
-    CCC_RECEPTOR_ACTIVITY(ch_samplesheet, ch_modes, ch_lr_db)
+    CCC_RECEPTOR_ACTIVITY(
+        ch_samplesheet,
+        ch_modes,
+        ch_lr_db,
+        ch_spatial,
+        spatial_strategy,
+        spatial_mode,
+        has_spatial,
+    )
 
     //
     // SUBWORKFLOW: TF activity and markers, per condition

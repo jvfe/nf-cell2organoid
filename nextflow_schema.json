@@ -26,6 +26,17 @@
                     "help_text": "A comma-separated file with a header row and the columns `condition` (a name used in output paths, letters, digits, '_', '.' and '-' only) and `h5ad` (path to the AnnData file of that condition, with raw counts and a log-normalised layer and a cell-type column in obs).",
                     "fa_icon": "fas fa-file-csv"
                 },
+                "spatial_input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_spatial_input.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "Optional comma-separated spatial samplesheet mapping Visium h5ad slides (`condition,slide_id,visium_h5ad`).",
+                    "help_text": "When provided, activates spatial communication scoring using the strategy and mode defined in the Spatial scoring options.",
+                    "fa_icon": "fas fa-map-marked-alt"
+                },
                 "outdir": {
                     "type": "string",
                     "format": "directory-path",
@@ -548,11 +559,78 @@
                     "description": "Display hidden parameters in the help message (only works when --help or --help_full are provided)."
                 }
             }
+        },
+        "spatial_scoring": {
+            "title": "Spatial communication scoring",
+            "type": "object",
+            "fa_icon": "fas fa-map-pin",
+            "description": "Options for incorporating Visium spatial transcriptomics into cell-cell communication scoring (active when --spatial_input is provided).",
+            "properties": {
+                "spatial_strategy": {
+                    "type": "string",
+                    "default": "B",
+                    "enum": ["none", "A", "B", "D", "BD"],
+                    "description": "Spatial strategy: 'A' (cell-type co-localisation prior), 'B' (ligand-class distance decay), 'D' (spot-level LR co-expression support), 'BD' (combined B and D), or 'none'."
+                },
+                "spatial_mode": {
+                    "type": "string",
+                    "default": "post",
+                    "enum": ["post", "in_loop"],
+                    "description": "Where spatial weights enter the CCC pipeline: 'post' (2A, reweights script 00 output before script 01) or 'in_loop' (2B, weights paracrine competition denominator, IPF saturation, and reachability inside script 00)."
+                },
+                "spatial_lambda_secreted": {
+                    "type": "number",
+                    "default": 1.5,
+                    "description": "Distance decay scale (in spot spacings) for secreted signals in Strategy B."
+                },
+                "spatial_max_hops_secreted": {
+                    "type": "number",
+                    "default": 3.5,
+                    "description": "Maximum neighbourhood radius (in spot spacings) for secreted signals in Strategy B."
+                },
+                "spatial_contact_hop1_weight": {
+                    "type": "number",
+                    "default": 0.5,
+                    "description": "Relative weight of immediate 1-hop adjacent spots (vs 1.0 for within-spot) in the contact/ECM kernel."
+                },
+                "spatial_prior_floor": {
+                    "type": "number",
+                    "default": 0.05,
+                    "description": "Minimum spatial weight floor in (0, 1]."
+                },
+                "spatial_prior_power": {
+                    "type": "number",
+                    "default": 1.0,
+                    "description": "Exponent applied to the spatial weight."
+                },
+                "spatial_min_support": {
+                    "type": "number",
+                    "default": 0.0,
+                    "description": "Minimum fraction of slides supporting an LR pair (for Strategy D/BD filtering)."
+                },
+                "spatial_n_perm": {
+                    "type": "integer",
+                    "default": 200,
+                    "description": "Number of spot permutations per slide for Strategy D bivariate LR co-expression test."
+                },
+                "spatial_p_threshold": {
+                    "type": "number",
+                    "default": 0.05,
+                    "description": "Per-slide p-value threshold for Strategy D support fraction."
+                },
+                "spatial_celltype_cols": {
+                    "type": "string",
+                    "description": "Optional comma-separated list of cell-type proportion columns in Visium obs (auto-detected by default)."
+                }
+            }
         }
     },
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/spatial_scoring"
         },
         {
             "$ref": "#/$defs/reference_tables"

@@ -28,7 +28,8 @@ include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_cell
 workflow JVFE_CELL2SEEDS {
 
     take:
-    samplesheet // channel: samplesheet read in from --input
+    samplesheet         // channel: samplesheet read in from --input
+    spatial_samplesheet // channel: optional spatial samplesheet read in from --spatial_input
 
     main:
 
@@ -37,6 +38,10 @@ workflow JVFE_CELL2SEEDS {
     //
     CELL2SEEDS (
         samplesheet,
+        spatial_samplesheet,
+        params.spatial_strategy,
+        params.spatial_mode,
+        Boolean(params.spatial_input),
         params.lr_db,
         params.excluded_receptors,
         params.collectri,
@@ -81,7 +86,8 @@ workflow {
     // WORKFLOW: Run main workflow
     //
     JVFE_CELL2SEEDS (
-        PIPELINE_INITIALISATION.out.samplesheet
+        PIPELINE_INITIALISATION.out.samplesheet,
+        PIPELINE_INITIALISATION.out.spatial_samplesheet
     )
     //
     // SUBWORKFLOW: Run completion tasks

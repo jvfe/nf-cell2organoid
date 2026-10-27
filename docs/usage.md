@@ -45,6 +45,32 @@ SjD,/data/SjD.h5ad
 The first task of every condition runs `bin/check_lognorm.py`, which fails early when the
 column or the layer is missing or the layer is not log-scaled.
 
+### Optional spatial samplesheet (`--spatial_input`)
+
+To weight or filter cell-cell communication using paired Visium (or spatial transcriptomics)
+`.h5ad` slides, pass `--spatial_input`:
+
+```csv title="spatial_samplesheet.csv"
+condition,slide_id,visium_h5ad
+control,control_P1,/data/visium/control_P1.h5ad
+control,control_P7,/data/visium/control_P7.h5ad
+ischemia,IZ_P3,/data/visium/IZ_P3.h5ad
+ischemia,IZ_P10,/data/visium/IZ_P10.h5ad
+```
+
+When `--spatial_input` is omitted, the pipeline runs the non-spatial model unchanged. When
+provided, choose the spatial strategy and entry point:
+
+- `--spatial_strategy`:
+  - `A`: abundance-normalised cell-type co-localisation prior ($0\text{--}1$ spot hops)
+  - `B` (default): ligand-class distance decay using `annotation_primary_category` (`contact`/`ecm` $0\text{--}1$ hops, `secreted` $\exp(-d/\lambda)$ decay, `hormone`/`neurotransmitter` unconstrained)
+  - `D`: gene-level spot-neighbourhood $(L, R)$ co-expression permutation test across slides
+  - `BD`: combined class-specific cell-type prior (`B`) and spot-level LR support (`D`)
+  - `none`: disable spatial weighting even when `--spatial_input` is given
+- `--spatial_mode`:
+  - `post` (default, 2A): applies spatial weights/filters between script 00 and script 01, reusing cached script 00 permutation outputs via `-resume`
+  - `in_loop` (2B): applies spatial weights inside script 00's paracrine competition denominator, IPF receptor saturation, permutation null, and post-saturation reachability
+
 ## Reference tables
 
 Nothing is fetched from the network during a run, so two tables have to be provided:
