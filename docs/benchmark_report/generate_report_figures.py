@@ -478,17 +478,14 @@ def fig0_dataset_visium_slides():
         "vSMCs",
         "Lymphoid",
         "Neuronal",
-        "Adipocyte",
-        "Mast",
     ]
     ct_cols = [c for c in ct_cols if c in df.columns]
 
-    # Row-normalise to proportions per spot and assign dominant cell type
+    # Row-normalise to proportions per spot across the 9 benchmarked cardiac lineages
     tot = df[ct_cols].sum(axis=1)
     df = df[tot > 1e-6].copy()
     for c in ct_cols:
         df[c] = df[c] / tot[df.index]
-    df["dominant_ct"] = df[ct_cols].idxmax(axis=1)
 
     ct_palette = {
         "Cardiomyocyte": "#0072B2",   # Blue
@@ -500,14 +497,22 @@ def fig0_dataset_visium_slides():
         "vSMCs": "#F0E442",           # Yellow
         "Lymphoid": "#332288",        # Indigo
         "Neuronal": "#882255",        # Wine
-        "Adipocyte": "#999933",       # Olive
-        "Mast": "#7F7F7F",            # Grey
     }
 
     ctrl_id = "control_P1"
     iz_id = "IZ_P10"
     sub_ctrl = df[df["slide_id"] == ctrl_id].copy()
     sub_iz = df[df["slide_id"] == iz_id].copy()
+
+    # Compute slide-normalised z-score per cell type so every spot is assigned
+    # to the lineage most enriched above its slide-wide baseline
+    for sub in (sub_ctrl, sub_iz):
+        z_mat = pd.DataFrame(index=sub.index)
+        for c in ct_cols:
+            mu = sub[c].mean()
+            sd = sub[c].std()
+            z_mat[c] = (sub[c] - mu) / (sd if sd > 1e-8 else 1.0)
+        sub["enriched_ct"] = z_mat.idxmax(axis=1)
 
     fig = plt.figure(figsize=(14.5, 9.0), layout="constrained")
     sfigs = fig.subfigures(2, 1, height_ratios=[1.35, 1.0], hspace=0.05)
@@ -516,24 +521,25 @@ def fig0_dataset_visium_slides():
     ax_a, ax_b = axes_top[0], axes_top[1]
 
     for ax, sub, title in [
-        (ax_a, sub_ctrl, "A. Control Slide (control_P1, n = 4,268 spots)\nDominant Deconvolved Cell-Type Classification"),
-        (ax_b, sub_iz, "B. Ischemic Zone Slide (IZ_P10, n = 3,646 spots)\nDominant Deconvolved Cell-Type Classification"),
+        (ax_a, sub_ctrl, "A. Control Slide (control_P1, n = 4,268 spots)\nLocally Enriched Cell-Type Niche (Slide z-Score)"),
+        (ax_b, sub_iz, "B. Ischemic Zone Slide (IZ_P10, n = 3,646 spots)\nLocally Enriched Cell-Type Niche (Slide z-Score)"),
     ]:
         for ct in ct_cols:
-            pts = sub[sub["dominant_ct"] == ct]
+            pts = sub[sub["enriched_ct"] == ct]
             if pts.empty:
                 continue
-            pct = 100.0 * len(pts) / len(sub)
+            niche_pct = 100.0 * len(pts) / len(sub)
+            abund_pct = 100.0 * sub[ct].mean()
             ax.scatter(
                 pts["x"],
                 -pts["y"],
                 s=10.5,
                 c=ct_palette.get(ct, "#7F7F7F"),
-                label=f"{ct.replace('_', ' ')} ({pct:.1f}%)",
+                label=f"{ct.replace('_', ' ')} ({niche_pct:.1f}% spots | {abund_pct:.1f}% abund)",
                 alpha=0.92,
                 edgecolors="none",
             )
-        ax.set_title(title, fontsize=10.5, fontweight="bold", pad=6)
+        ax.set_title(title, fontsize=10.2, fontweight="bold", pad=6)
         ax.set_aspect("equal")
         ax.set_xticks([])
         ax.set_yticks([])
@@ -541,11 +547,11 @@ def fig0_dataset_visium_slides():
         ax.legend(
             loc="center left",
             bbox_to_anchor=(1.02, 0.5),
-            fontsize=8.5,
+            fontsize=8.0,
             frameon=True,
             markerscale=2.2,
-            title="Dominant Cell Type\n(% of spots)",
-            title_fontsize=8.8,
+            title="Enriched Lineage\n(% Top Niche | Mean Abund.)",
+            title_fontsize=8.3,
         )
 
     # Bottom row: Continuous cell2location proportions showing the structural remodeling
