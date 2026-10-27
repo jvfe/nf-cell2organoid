@@ -46,7 +46,10 @@ The propagation and comparison half of the method (phuEGO, script 05, and the do
 scripts 06 to 13 that compare networks between conditions and propose receptor-to-module
 targets) is the core of cell2organoid and will be added as further modules once the phuEGO
 support data (the Resnik similarity files) can be distributed with a test profile. Until then
-the seed files written under `seeds/` are the hand-over point to a phuEGO run.
+the seed files written under `seeds/` are the hand-over point to a phuEGO run. A spatial
+term for the communication scoring is the other planned addition: the paired snRNA-seq and
+Visium data for it, where they sit, how they pair and the design options are in
+[docs/spatial_data.md](docs/spatial_data.md) and [docs/spatial_strategies.md](docs/spatial_strategies.md).
 
 ## Usage
 
