@@ -2359,7 +2359,7 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#optional-spatial-input-workflow-routing" id="toc-optional-spatial-input-workflow-routing" class="nav-link" data-scroll-target="#optional-spatial-input-workflow-routing"><span class="header-section-number">3.1</span> Optional Spatial Input &amp; Workflow Routing</a></li>
   <li><a href="#how-the-four-spatial-strategies-work" id="toc-how-the-four-spatial-strategies-work" class="nav-link" data-scroll-target="#how-the-four-spatial-strategies-work"><span class="header-section-number">3.2</span> How the Four Spatial Strategies Work</a></li>
-  <li><a href="#how-spatial-weights-modify-the-ccc-score-in-script-00" id="toc-how-spatial-weights-modify-the-ccc-score-in-script-00" class="nav-link" data-scroll-target="#how-spatial-weights-modify-the-ccc-score-in-script-00"><span class="header-section-number">3.3</span> How Spatial Weights Modify the CCC Score in Script 00</a></li>
+  <li><a href="#how-spatial-weights-modify-the-ccc-score-and-which-pipeline-parts-are-impacted" id="toc-how-spatial-weights-modify-the-ccc-score-and-which-pipeline-parts-are-impacted" class="nav-link" data-scroll-target="#how-spatial-weights-modify-the-ccc-score-and-which-pipeline-parts-are-impacted"><span class="header-section-number">3.3</span> How Spatial Weights Modify the CCC Score (and Which Pipeline Parts Are Impacted)</a></li>
   </ul></li>
   <li><a href="#spatial-priors-microenvironment-remodeling-in-control-vs.-ischemia" id="toc-spatial-priors-microenvironment-remodeling-in-control-vs.-ischemia" class="nav-link" data-scroll-target="#spatial-priors-microenvironment-remodeling-in-control-vs.-ischemia"><span class="header-section-number">4</span> Spatial Priors &amp; Microenvironment Remodeling in <code>Control</code> vs. <code>Ischemia</code></a></li>
   <li><a href="#impact-of-strategies-a-b-d-and-bd-on-ccc-edge-scoring-competition" id="toc-impact-of-strategies-a-b-d-and-bd-on-ccc-edge-scoring-competition" class="nav-link" data-scroll-target="#impact-of-strategies-a-b-d-and-bd-on-ccc-edge-scoring-competition"><span class="header-section-number">5</span> Impact of Strategies A, B, D, and B+D on CCC Edge Scoring &amp; Competition</a>
@@ -2701,26 +2701,114 @@ spatial_samplesheet.csv (--spatial_input) ─────────┼──�
 </ul></li>
 </ol>
 </section>
-<section id="how-spatial-weights-modify-the-ccc-score-in-script-00" class="level3" data-number="3.3">
-<h3 data-number="3.3" class="anchored" data-anchor-id="how-spatial-weights-modify-the-ccc-score-in-script-00"><span class="header-section-number">3.3</span> How Spatial Weights Modify the CCC Score in Script 00</h3>
-<p>In standard <code>cell2seeds</code> (<code>00_ccc_heart_3.py</code>), a sender cell type produces a finite supply of a ligand, and all receiver cell types that express compatible receptors compete for a share of that ligand supply. Simply multiplying the final output table by a spatial weight after the fact (<code>post-hoc</code>) cannot undo a false competition outcome where a distant cell type “stole” ligand supply away from a true local neighbor.</p>
-<p>Instead, our <strong>in-loop integration (<code>--spatial_mode in_loop</code>)</strong> builds the spatial weight directly into the three core steps of the Script 00 calculation:</p>
+<section id="how-spatial-weights-modify-the-ccc-score-and-which-pipeline-parts-are-impacted" class="level3" data-number="3.3">
+<h3 data-number="3.3" class="anchored" data-anchor-id="how-spatial-weights-modify-the-ccc-score-and-which-pipeline-parts-are-impacted"><span class="header-section-number">3.3</span> How Spatial Weights Modify the CCC Score (and Which Pipeline Parts Are Impacted)</h3>
+<p>In the standard <code>cell2seeds</code> model (<code>00_ccc_heart_3.py</code>), every candidate interaction from a <strong>sender cell type</strong> to a <strong>receiver cell type</strong> via a <strong>ligand–receptor pair</strong> starts from two single-cell quantities:</p>
+<ul>
+<li><strong>Ligand Supply (in the sender cell type)</strong>: The sender’s average expression of the ligand multiplied by the sender cell type’s proportion in the single-cell dataset.</li>
+<li><strong>Receptor Demand (in the receiver cell type)</strong>: The receiver’s average expression of the receptor multiplied by the receiver cell type’s proportion in the single-cell dataset.</li>
+</ul>
+<p>When spatial data is provided (<code>--spatial_mode in_loop</code>), each paracrine edge is assigned a <strong>Spatial Weight</strong> between <code>0.05</code> and <code>1.0</code> (<code>Strategy A</code>, <code>B</code>, <code>D</code>, or <code>B+D</code>; autocrine edges where sender and receiver are the same cell type always keep a weight of <code>1.0</code>). Rather than merely multiplying the final output table at the end, the spatial weight is woven directly into the three core stages of the Script 00 scoring algorithm:</p>
 <ol type="1">
-<li><strong>Step 1 — Spatially Weighted Competition for Ligand Supply</strong>:
+<li><strong>Stage 1 — Spatially Weighted Competition for Ligand Supply (Numerator &amp; Denominator)</strong>:
 <ul>
-<li>When sender cell type <span class="math inline">\(s\)</span> releases a ligand, each potential receiver cell type <span class="math inline">\(t\)</span> competes for that ligand in proportion to <strong>both</strong> its receptor expression and its spatial proximity weight to sender <span class="math inline">\(s\)</span>.</li>
-<li>As a result, a cell type that is physically far away on the Visium slide has its “pull” on the ligand muffled, preventing it from hoarding ligand supply that should go to nearby neighbors.</li>
+<li><strong>Without spatial data</strong>: A sender cell type’s ligand supply is split across all possible receiver cell types purely according to each receiver’s <em>Receptor Demand</em>. If a cell type has high receptor expression in the single-cell data, it claims a large share of the ligand—even if it lives in a completely different part of the organ.</li>
+<li><strong>With spatial weight</strong>: Every receiver’s <em>Receptor Demand</em> is multiplied by its <strong>Spatial Weight</strong> before computing the competition shares (affecting both the receiver’s own pull in the numerator and the total competing demand pooled across all receivers in the denominator).</li>
+<li><strong>Why this matters</strong>: A physically distant cell type has its demand muffled by a low spatial weight, so it can no longer “steal” ligand supply away from true local neighbors in the denominator.</li>
 </ul></li>
-<li><strong>Step 2 — Receptor Saturation &amp; Supply Redistribution (IPF)</strong>:
+<li><strong>Stage 2 — Receptor Saturation &amp; Supply Redistribution (<code>cap_redistribute_ipf</code>)</strong>:
 <ul>
-<li>Each receiver cell type has a finite receptor capacity (it cannot absorb more ligand than its receptors can bind). In Script 00, Iterative Proportional Fitting (<code>cap_redistribute_ipf</code>) caps any oversaturated receptors and redistributes the leftover ligand supply to other eligible receivers.</li>
-<li>Because spatial weights are active inside this loop (and inside all 100 cell-label permutations used to compute <span class="math inline">\(p\)</span>-values), ligand supply that is blocked from reaching distant cell types is automatically <strong>redirected to co-localized neighboring cell types</strong>, boosting true local interactions above the statistical significance threshold (<span class="math inline">\(q_{\text{perm}} \le 0.01\)</span>).</li>
+<li><strong>Without spatial data</strong>: Each receiver cell type has a physical receptor capacity cap (proportional to its receptor demand). If the incoming ligand exceeds what a receiver’s receptors can bind, Iterative Proportional Fitting (<code>IPF</code>) caps the overflow and redistributes the leftover ligand supply to other unsaturated receivers regardless of distance.</li>
+<li><strong>With spatial weight</strong>: The spatially weighted competition scores from Stage 1 enter the IPF saturation loop—<strong>both for the observed dataset and inside all 100 cell-label permutations</strong> used to compute statistical significance (<span class="math inline">\(q_{\text{perm}}\)</span>).</li>
+<li><strong>Why this matters</strong>: Leftover ligand supply that is blocked from reaching distant cell types is automatically <strong>redirected to co-localized neighboring cell types</strong>, lifting genuine local interactions above the <span class="math inline">\(q_{\text{perm}} \le 0.01\)</span> significance cutoff (“edge rescue”).</li>
 </ul></li>
-<li><strong>Step 3 — Final Reachability Scaling When No Local Competitor Exists</strong>:
+<li><strong>Stage 3 — Final Reachability Scaling (Handling Single-Receiver or All-Distant Pairs)</strong>:
 <ul>
-<li>What if a ligand is only recognized by a single distant cell type (so there is no nearby competitor to take the ligand instead)? In pure relative competition, having 100% of a tiny reachability still equals 100% of the share. To handle this case, the post-saturation score is also multiplied by the spatial weight, ensuring that physically unreachable interactions are always toned down even when they face no local competition.</li>
+<li><strong>Why Stage 1 &amp; 2 alone aren’t enough</strong>: What happens if a ligand is only recognized by a <em>single</em> receiver cell type in the dataset (or if <em>all</em> eligible receivers are equally far away with a spatial weight of <code>0.05</code>)? In Stage 1’s relative competition share, having 100% of a tiny spatial pull (<code>0.05 / 0.05 = 1.0</code>) would cancel out and still award 100% of the sender’s ligand supply to that distant cell type.</li>
+<li><strong>How Stage 3 fixes this</strong>: After IPF saturation, the score is multiplied by both the database curation <strong>Evidence Weight</strong> and the <strong>Spatial Weight</strong> one final time. This guarantees that physically unreachable cell pairs are always attenuated even when no local competitor exists to take the ligand instead.</li>
 </ul></li>
 </ol>
+<div id="tbl-pipeline-impact" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pipeline-impact-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 2: Overview of which components of the <code>cell2seeds</code> pipeline are directly modified, propagated, or left unchanged when spatial transcriptomics is enabled.
+</figcaption>
+<div aria-describedby="tbl-pipeline-impact-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Pipeline Stage / Component</th>
+<th style="text-align: left;">Baseline (No Spatial)</th>
+<th style="text-align: left;">With Spatial Weight (<code>in_loop</code>)</th>
+<th style="text-align: left;">Impacted by Spatial Weight?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>1. Ligand Supply &amp; Receptor Demand</strong> (<code>00_ccc_heart_3.py</code>)</td>
+<td style="text-align: left;">Computed from single-cell expression &amp; cell-type proportions</td>
+<td style="text-align: left;">Identical (single-cell expression &amp; proportions are not altered)</td>
+<td style="text-align: left;"><strong>No</strong> (Unchanged)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>2. Autocrine &amp; Intracellular Signaling</strong> (<code>sender == receiver</code>)</td>
+<td style="text-align: left;">Scored within the same cell type</td>
+<td style="text-align: left;">Spatial weight is fixed at <code>1.0</code> for all autocrine/intracellular edges</td>
+<td style="text-align: left;"><strong>No</strong> (Unchanged)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>3. Paracrine Ligand Competition</strong> (<code>00_ccc_heart_3.py</code>)</td>
+<td style="text-align: left;">Receivers compete purely by <em>Receptor Demand</em></td>
+<td style="text-align: left;">Receivers compete by <em>Receptor Demand <span class="math inline">\(\times\)</span> Spatial Weight</em> (numerator &amp; denominator)</td>
+<td style="text-align: left;"><strong>Yes — Directly Modified</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>4. IPF Receptor Saturation</strong> (<code>cap_redistribute_ipf</code>)</td>
+<td style="text-align: left;">Leftover ligand redistributed to any unsaturated receiver</td>
+<td style="text-align: left;">Leftover ligand redistributed preferentially to <strong>spatially nearby</strong> receivers</td>
+<td style="text-align: left;"><strong>Yes — Directly Modified</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>5. Permutation Significance Test</strong> (<code>100</code> shuffles, <span class="math inline">\(q_{\text{perm}}\)</span>)</td>
+<td style="text-align: left;">Unweighted competition + IPF inside each shuffle</td>
+<td style="text-align: left;">Spatially weighted competition + IPF inside each shuffle (rescues local edges into <span class="math inline">\(q_{\text{perm}} \le 0.01\)</span>)</td>
+<td style="text-align: left;"><strong>Yes — Directly Modified</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>6. Final Edge Score Scaling</strong> (<code>score</code>, <code>log_score</code>)</td>
+<td style="text-align: left;"><span class="math inline">\(\text{Score}_{\text{sat}} \times \text{Evidence Weight}\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\text{Score}_{\text{sat}} \times \text{Evidence Weight} \times \text{Spatial Weight}\)</span></td>
+<td style="text-align: left;"><strong>Yes — Directly Modified</strong></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>7. Receptor Activity Ranking</strong> (<code>01.01_receptors_activity.py</code>)</td>
+<td style="text-align: left;">Aggregates high-confidence incoming CCC edge scores per receptor</td>
+<td style="text-align: left;">Re-ranks receptors using the spatially updated high-confidence edges and scores</td>
+<td style="text-align: left;"><strong>Yes — Downstream Propagated</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><strong>8. TF Activity &amp; DEGs</strong> (<code>02_tf_activity.py</code>, <code>03.00_DEGs.py</code>)</td>
+<td style="text-align: left;">CollecTRI TF inference &amp; Wilcoxon DEGs on single-cell RNA</td>
+<td style="text-align: left;">Identical (intrinsic intracellular expression metrics)</td>
+<td style="text-align: left;"><strong>No</strong> (Unchanged)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>9. Final phuEGO Seed Selection &amp; RWRS Weights</strong> (<code>04_bp_seed_nodes...py</code>)</td>
+<td style="text-align: left;">Combines Top-20 Receptors + Top-20 TFs + Reactome-gated DEGs</td>
+<td style="text-align: left;">Replaces Top-20 Receptor seeds, updates their <code>RWRS</code> weights, and updates Reactome-gated DEG seeds</td>
+<td style="text-align: left;"><strong>Yes — Downstream Propagated</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
 <hr>
 </section>
 </section>
@@ -2760,7 +2848,7 @@ Figure 3: <strong>Visium Slide Composition and Strategy D Spot-Level Ligand–R
 <div id="tbl-ccc-summary" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ccc-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 2: Summary of CCC edge scoring and high-confidence edge retention across the non-spatial baseline and Strategies A, B, D, and B+D (<code>ccc_summary.csv</code>).
+Table 3: Summary of CCC edge scoring and high-confidence edge retention across the non-spatial baseline and Strategies A, B, D, and B+D (<code>ccc_summary.csv</code>).
 </figcaption>
 <div aria-describedby="tbl-ccc-summary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -2976,7 +3064,7 @@ Figure 4: <strong>Impact of Spatial Strategies (A, B, D, and B+D) on CCC Edge S
 </div>
 <section id="category-specificity-strategy-a-vs.-strategy-b-edge-rescue-dynamics" class="level3" data-number="5.1">
 <h3 data-number="5.1" class="anchored" data-anchor-id="category-specificity-strategy-a-vs.-strategy-b-edge-rescue-dynamics"><span class="header-section-number">5.1</span> Category Specificity (Strategy A vs. Strategy B) &amp; Edge Rescue Dynamics</h3>
-<p>Comparing the four spatial strategies in <a href="#tbl-ccc-summary" class="quarto-xref">Table 2</a> and <a href="#fig-ccc-dynamics" class="quarto-xref">Figure 4</a> highlights two key properties:</p>
+<p>Comparing the four spatial strategies in <a href="#tbl-ccc-summary" class="quarto-xref">Table 3</a> and <a href="#fig-ccc-dynamics" class="quarto-xref">Figure 4</a> highlights two key properties:</p>
 <ol type="1">
 <li><strong>Strategy B preserves diffusible cytokine/morphogen and endocrine signaling</strong>:
 <ul>
@@ -3036,7 +3124,7 @@ Figure 6: <strong>Top-20 Receptor Set Remodeling Across Spatial Strategies and 
 <div id="tbl-seed-biology" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-seed-biology-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 3: Summary of Top-20 receptor (Script 01) and 40-seed core (Script 04) replacements under <code>Strategy B+D</code> (<code>2B_inloop_BD</code>) relative to the non-spatial baseline (<code>receptor_rank_comparison.csv</code>, <code>seed_comparison_summary.csv</code>, <code>seed_rwrs_shifts_2B_BD_vs_base.csv</code>).
+Table 4: Summary of Top-20 receptor (Script 01) and 40-seed core (Script 04) replacements under <code>Strategy B+D</code> (<code>2B_inloop_BD</code>) relative to the non-spatial baseline (<code>receptor_rank_comparison.csv</code>, <code>seed_comparison_summary.csv</code>, <code>seed_rwrs_shifts_2B_BD_vs_base.csv</code>).
 </figcaption>
 <div aria-describedby="tbl-seed-biology-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">

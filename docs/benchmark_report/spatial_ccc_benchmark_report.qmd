@@ -124,20 +124,42 @@ In the non-spatial baseline, `cell2seeds` treats the tissue as a well-mixed susp
    - **What it measures**: Multiplies the **Strategy B** category-aware cell-type proximity weight by the **Strategy D** spot-level ligand–receptor co-expression weight.
    - **How it is applied**: An interaction between sender $s$ and receiver $t$ via ligand $L$ and receptor $R$ receives a high spatial weight only if **both** conditions hold: (1) cell types $s$ and $t$ sit within the appropriate physical range for ligand $L$'s category, **and** (2) transcripts for $L$ and $R$ are actually co-expressed in the same neighborhoods on the Visium slides.
 
-### How Spatial Weights Modify the CCC Score in Script 00
+### How Spatial Weights Modify the CCC Score (and Which Pipeline Parts Are Impacted)
 
-In standard `cell2seeds` (`00_ccc_heart_3.py`), a sender cell type produces a finite supply of a ligand, and all receiver cell types that express compatible receptors compete for a share of that ligand supply. Simply multiplying the final output table by a spatial weight after the fact (`post-hoc`) cannot undo a false competition outcome where a distant cell type "stole" ligand supply away from a true local neighbor.
+In the standard `cell2seeds` model (`00_ccc_heart_3.py`), every candidate interaction from a **sender cell type** to a **receiver cell type** via a **ligand–receptor pair** starts from two single-cell quantities:
 
-Instead, our **in-loop integration (`--spatial_mode in_loop`)** builds the spatial weight directly into the three core steps of the Script 00 calculation:
+- **Ligand Supply (in the sender cell type)**: The sender's average expression of the ligand multiplied by the sender cell type's proportion in the single-cell dataset.
+- **Receptor Demand (in the receiver cell type)**: The receiver's average expression of the receptor multiplied by the receiver cell type's proportion in the single-cell dataset.
 
-1. **Step 1 — Spatially Weighted Competition for Ligand Supply**:
-   - When sender cell type $s$ releases a ligand, each potential receiver cell type $t$ competes for that ligand in proportion to **both** its receptor expression and its spatial proximity weight to sender $s$.
-   - As a result, a cell type that is physically far away on the Visium slide has its "pull" on the ligand muffled, preventing it from hoarding ligand supply that should go to nearby neighbors.
-2. **Step 2 — Receptor Saturation & Supply Redistribution (IPF)**:
-   - Each receiver cell type has a finite receptor capacity (it cannot absorb more ligand than its receptors can bind). In Script 00, Iterative Proportional Fitting (`cap_redistribute_ipf`) caps any oversaturated receptors and redistributes the leftover ligand supply to other eligible receivers.
-   - Because spatial weights are active inside this loop (and inside all 100 cell-label permutations used to compute $p$-values), ligand supply that is blocked from reaching distant cell types is automatically **redirected to co-localized neighboring cell types**, boosting true local interactions above the statistical significance threshold ($q_{\text{perm}} \le 0.01$).
-3. **Step 3 — Final Reachability Scaling When No Local Competitor Exists**:
-   - What if a ligand is only recognized by a single distant cell type (so there is no nearby competitor to take the ligand instead)? In pure relative competition, having 100% of a tiny reachability still equals 100% of the share. To handle this case, the post-saturation score is also multiplied by the spatial weight, ensuring that physically unreachable interactions are always toned down even when they face no local competition.
+When spatial data is provided (`--spatial_mode in_loop`), each paracrine edge is assigned a **Spatial Weight** between `0.05` and `1.0` (`Strategy A`, `B`, `D`, or `B+D`; autocrine edges where sender and receiver are the same cell type always keep a weight of `1.0`). Rather than merely multiplying the final output table at the end, the spatial weight is woven directly into the three core stages of the Script 00 scoring algorithm:
+
+1. **Stage 1 — Spatially Weighted Competition for Ligand Supply (Numerator & Denominator)**:
+   - **Without spatial data**: A sender cell type's ligand supply is split across all possible receiver cell types purely according to each receiver's *Receptor Demand*. If a cell type has high receptor expression in the single-cell data, it claims a large share of the ligand—even if it lives in a completely different part of the organ.
+   - **With spatial weight**: Every receiver's *Receptor Demand* is multiplied by its **Spatial Weight** before computing the competition shares (affecting both the receiver's own pull in the numerator and the total competing demand pooled across all receivers in the denominator).
+   - **Why this matters**: A physically distant cell type has its demand muffled by a low spatial weight, so it can no longer "steal" ligand supply away from true local neighbors in the denominator.
+
+2. **Stage 2 — Receptor Saturation & Supply Redistribution (`cap_redistribute_ipf`)**:
+   - **Without spatial data**: Each receiver cell type has a physical receptor capacity cap (proportional to its receptor demand). If the incoming ligand exceeds what a receiver's receptors can bind, Iterative Proportional Fitting (`IPF`) caps the overflow and redistributes the leftover ligand supply to other unsaturated receivers regardless of distance.
+   - **With spatial weight**: The spatially weighted competition scores from Stage 1 enter the IPF saturation loop—**both for the observed dataset and inside all 100 cell-label permutations** used to compute statistical significance ($q_{\text{perm}}$).
+   - **Why this matters**: Leftover ligand supply that is blocked from reaching distant cell types is automatically **redirected to co-localized neighboring cell types**, lifting genuine local interactions above the $q_{\text{perm}} \le 0.01$ significance cutoff ("edge rescue").
+
+3. **Stage 3 — Final Reachability Scaling (Handling Single-Receiver or All-Distant Pairs)**:
+   - **Why Stage 1 & 2 alone aren't enough**: What happens if a ligand is only recognized by a *single* receiver cell type in the dataset (or if *all* eligible receivers are equally far away with a spatial weight of `0.05`)? In Stage 1's relative competition share, having 100% of a tiny spatial pull (`0.05 / 0.05 = 1.0`) would cancel out and still award 100% of the sender's ligand supply to that distant cell type.
+   - **How Stage 3 fixes this**: After IPF saturation, the score is multiplied by both the database curation **Evidence Weight** and the **Spatial Weight** one final time. This guarantees that physically unreachable cell pairs are always attenuated even when no local competitor exists to take the ligand instead.
+
+| Pipeline Stage / Component | Baseline (No Spatial) | With Spatial Weight (`in_loop`) | Impacted by Spatial Weight? |
+|:---|:---|:---|:---|
+| **1. Ligand Supply & Receptor Demand** (`00_ccc_heart_3.py`) | Computed from single-cell expression & cell-type proportions | Identical (single-cell expression & proportions are not altered) | **No** (Unchanged) |
+| **2. Autocrine & Intracellular Signaling** (`sender == receiver`) | Scored within the same cell type | Spatial weight is fixed at `1.0` for all autocrine/intracellular edges | **No** (Unchanged) |
+| **3. Paracrine Ligand Competition** (`00_ccc_heart_3.py`) | Receivers compete purely by *Receptor Demand* | Receivers compete by *Receptor Demand $\times$ Spatial Weight* (numerator & denominator) | **Yes — Directly Modified** |
+| **4. IPF Receptor Saturation** (`cap_redistribute_ipf`) | Leftover ligand redistributed to any unsaturated receiver | Leftover ligand redistributed preferentially to **spatially nearby** receivers | **Yes — Directly Modified** |
+| **5. Permutation Significance Test** (`100` shuffles, $q_{\text{perm}}$) | Unweighted competition + IPF inside each shuffle | Spatially weighted competition + IPF inside each shuffle (rescues local edges into $q_{\text{perm}} \le 0.01$) | **Yes — Directly Modified** |
+| **6. Final Edge Score Scaling** (`score`, `log_score`) | $\text{Score}_{\text{sat}} \times \text{Evidence Weight}$ | $\text{Score}_{\text{sat}} \times \text{Evidence Weight} \times \text{Spatial Weight}$ | **Yes — Directly Modified** |
+| **7. Receptor Activity Ranking** (`01.01_receptors_activity.py`) | Aggregates high-confidence incoming CCC edge scores per receptor | Re-ranks receptors using the spatially updated high-confidence edges and scores | **Yes — Downstream Propagated** |
+| **8. TF Activity & DEGs** (`02_tf_activity.py`, `03.00_DEGs.py`) | CollecTRI TF inference & Wilcoxon DEGs on single-cell RNA | Identical (intrinsic intracellular expression metrics) | **No** (Unchanged) |
+| **9. Final phuEGO Seed Selection & RWRS Weights** (`04_bp_seed_nodes...py`) | Combines Top-20 Receptors + Top-20 TFs + Reactome-gated DEGs | Replaces Top-20 Receptor seeds, updates their `RWRS` weights, and updates Reactome-gated DEG seeds | **Yes — Downstream Propagated** |
+
+: Overview of which components of the `cell2seeds` pipeline are directly modified, propagated, or left unchanged when spatial transcriptomics is enabled. {#tbl-pipeline-impact}
 
 ---
 
