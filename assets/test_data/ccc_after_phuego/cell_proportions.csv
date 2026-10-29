@@ -1,0 +1,5 @@
+condition,cell_type,proportion
+control,Cardiomyocyte,60.0
+control,Fibroblast,40.0
+ischemia,Cardiomyocyte,20.0
+ischemia,Fibroblast,80.0

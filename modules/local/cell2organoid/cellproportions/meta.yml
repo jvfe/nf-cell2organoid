@@ -1,0 +1,61 @@
+name: cell2organoid_cellproportions
+description: Cell-type proportions of one condition, in percent, for the dot sizes of scripts 07 and 08
+keywords:
+  - cell types
+  - proportions
+  - anndata
+tools:
+  - cell2seeds:
+      description: "bin/cell_proportions.py of this pipeline; replaces the cardiac percentages hard-coded in scripts 07 and 08"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'control' ]
+    - h5ad:
+        type: file
+        description: AnnData with the cell-type column in obs
+        pattern: "*.h5ad"
+        ontologies:
+          - edam: http://edamontology.org/format_3590
+  - celltype_col:
+      type: string
+      description: Column of obs holding the cell-type label
+output:
+  proportions:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}_cell_proportions.csv:
+          type: file
+          description: condition,cell_type,proportion with proportion in percent
+          pattern: "*_cell_proportions.csv"
+          ontologies:
+            - edam: http://edamontology.org/format_3752
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_anndata:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - anndata:
+          type: string
+          description: Tool name
+      - "python3 -c 'import anndata; print(anndata.__version__)'":
+          type: string
+          description: anndata version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"
