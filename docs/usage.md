@@ -2,14 +2,16 @@
 
 ## Introduction
 
-cell2seeds runs scripts 00 to 04 of the cell2organoid method on one AnnData file per
+cell2seeds runs scripts 00 to 09 of the cell2organoid method on one AnnData file per
 condition: ligand-receptor communication scoring with competition, receptor saturation and a
 permutation null (00), receptor ranking per receiving cell type (01), transcription-factor
 activity (02), one-versus-rest markers (03, optional blacklist 03b) and the assembly of
-phuEGO seed sets per cell type (04). Conditions are processed independently; nothing is
-compared across conditions inside the pipeline. The propagation step (phuEGO, script 05) and
-the downstream comparison scripts (06 to 13) are not part of this version; see the roadmap in
-the README.
+phuEGO seed sets per cell type (04). With `--phuego_support` it continues with the phuEGO
+propagation of every seed set (05), the filtering of the communication edges by the networks
+(06), figures across conditions (07, 08) and pathway enrichment of the control networks (09).
+Scripts 00 to 05 treat conditions independently; 07 to 09 compare them with
+`--reference_condition`. Scripts 10 to 13 are not part of this version; see the roadmap in the
+README.
 
 ## Samplesheet input
 
@@ -73,6 +75,35 @@ curl -o Reactome_Pathways_2024.gmt \
 `--lr_db` and `--uniprot_map` default to the cell2organoid tables shipped in `assets/`.
 `--excluded_receptors` takes a text file with one receptor symbol per line to drop from the
 ligand-receptor table before scoring.
+
+## phuEGO networks and downstream analyses
+
+The stage after the seed sets runs only when `--phuego_support` points at the phuEGO support
+data folder (`support_data_045`). With the authors' settings (`--phuego_semsim resnikbma`) a run
+reads `uniprot_to_gene.tab`, `resnikbma_mean_std.txt`, `networks/resnikbma*.txt`, the 1,000
+random networks in `networks/resnikbma_random/`, `intact/` and one `resnikbma_sim/<UniProt>.txt`
+per seed; the `gic*` and `consensus*` folders are not read. The folder is linked into each task,
+not copied, so keep it on storage the compute nodes see. phuEGO reads the 1,000 random networks
+once per seed set, so its tasks are I/O-bound and run on one CPU each.
+
+The same stage also needs:
+
+| Parameter               | What it is                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `--reference_condition` | the samplesheet condition used as control (the authors' `NH`)                                      |
+| `--reactome_gmt`        | the Reactome GMT already used by script 04                                                         |
+| `--gobp_gmt`            | Enrichr `GO_Biological_Process_2025` as a GMT file                                                 |
+| `--bioplanet_gmt`       | Enrichr `BioPlanet_2019` as a GMT file                                                             |
+
+The Enrichr libraries can be saved on a machine with web access, for example with
+`curl -o GO_Biological_Process_2025.gmt 'https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=GO_Biological_Process_2025'`.
+No task contacts Enrichr.
+
+Script 06 ranks ligands for a cardiomyocyte-like receiver chosen from the cell-type labels
+(`ventr_cm`, `ventricular_cm`, `atrial_cm`, `cardiomyocyte`, `myocyte`, `cm`, exact matches
+first). Data without such a label need `--ccc_target_override <cell type>`. Scripts 07 and 08
+size their nodes by the cell-type percentages of each condition, computed from the h5ad, and can
+be left out with `--skip_ccc_plots`.
 
 ## Running the pipeline
 

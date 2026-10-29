@@ -8,7 +8,9 @@ are created in the results directory after the pipeline has finished.
 ## Pipeline overview
 
 The pipeline runs the cell2organoid scripts 00 to 04 once per condition (and, for 00, 01 and
-04, once per abundance mode):
+04, once per abundance mode). With `--phuego_support` it continues with phuEGO once per seed set
+(05), script 06 per condition and mode, scripts 07 and 08 per mode across conditions, and
+script 09 once on the control networks:
 
 - [Ligand-receptor table](#ligand-receptor-table) - the table used for scoring, when receptors were excluded
 - [Communication scoring](#communication-scoring) - script 00
@@ -16,6 +18,9 @@ The pipeline runs the cell2organoid scripts 00 to 04 once per condition (and, fo
 - [TF activity](#tf-activity) - script 02
 - [Markers](#markers) - scripts 03 and 03b
 - [Seed nodes](#seed-nodes) - script 04
+- [phuEGO networks](#phuego-networks) - script 05
+- [Communication after phuEGO](#communication-after-phuego) - scripts 06, 07 and 08
+- [Reference enrichment](#reference-enrichment) - script 09
 - [MultiQC](#multiqc) - software versions and the parameter summary
 - [Pipeline information](#pipeline-information) - report metrics generated during the workflow execution
 
@@ -93,6 +98,47 @@ of rare cell types.
   - combined-input and markers-added tables used to build the seeds.
 - `rec_tf_pathways/<condition>__<mode>/`
   - Reactome over-representation tables of the top receptors plus TFs per cell type, which gate the TF seeds.
+
+</details>
+
+### phuEGO networks
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `phuego/<condition>/<mode>/<seed file stem>/`: one phuEGO result per seed set, as the `phuego2` CLI writes it.
+  - `rwr_scores.txt`, `pvalues.txt`, `start_seeds.txt`: propagation scores and empirical p-values against the 1,000 random networks.
+  - `increased/`: the network of the positively weighted seeds (all seeds of script 04 are positive, so `decreased/` stays empty).
+    - `rwr_net.graphml`, `seed_fisher/`, `rwr_fisher/`: the propagated network and enrichment of the seeds and of the network.
+    - `KDE_<cutoff>/networks/`: `module_net_edgelist.csv`, `module_net_nodes_attribute.csv`, `KDE.graphml`, `module_net.graphml`, `supernodes_net.txt`; one folder per `--phuego_kde_cutoff` value.
+    - `KDE_<cutoff>/modules/module_<n>/`: the nodes and enrichment of each module.
+- `phuego_input/<condition>/<mode>/<seed file stem>/`: the files script 05 prepared from the seed CSV: all seeds, the seeds with a Resnik similarity file (the phuEGO input), the seeds dropped for lacking one, and the layer definitions. A `skipped.txt` here means fewer than 5 seeds remained and phuEGO was not run for that cell type.
+
+</details>
+
+### Communication after phuEGO
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `ccc_after_phuego/<mode>/<condition>/custom_layers_top20_receptors/` (script 06)
+  - `<target>_<mode>_<cci>_CCI_after_phuego_net.csv`: the high-confidence CCI edges whose ligand is in the sender's network and receptor in the receiver's (KDE folder `--ccc_kde_target`).
+  - `allLR/` and `secretedLigand/`: ligand rankings, tables and plots for the cardiomyocyte-like receiver, all edges and non-intracellular edges; `*__edges.csv` holds the filtered edges for every receiver and feeds scripts 07 and 08.
+- `ccc_after_phuego/cell_proportions/`: cell-type percentages per condition, used to size the nodes of the figures.
+- `ccc_after_phuego/figures_all/<mode>/<cell type>/` (script 07) and `figures_paracrine/<mode>/<cell type>/` (script 08): dot plots, heatmaps, Sankeys, delta lollipops against `--reference_condition` and network diagrams, with the summary tables behind them.
+
+</details>
+
+### Reference enrichment
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `enrichment_reference/<reference condition>/`
+  - `tables/new/<mode>/<KDE>/<library>/<cell type>/ORxFDR__NH__alpha<alpha>__{ALL,top20,plot_top20}.csv`: over-representation of the network genes of each control cell type in Reactome, GO BP and BioPlanet, scored as log2(odds ratio) × −log10(FDR). The `NH` in the file name is the authors' and stands for the reference condition.
+  - `tables/decision_summary__NH_only.csv`: one row per network, library and cell type.
+  - `figures/`: top-term bar plots.
+  - `universe/`: the protein and gene background, every protein of the phuEGO support data.
 
 </details>
 
