@@ -83,6 +83,16 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
+    // The phuEGO stage needs its references up front, not after hours of scoring
+    //
+    if (params.phuego_support) {
+        def missing = [ 'reference_condition', 'reactome_gmt', 'gobp_gmt', 'bioplanet_gmt' ].findAll { name -> !params[name] }
+        if (missing) {
+            error("--phuego_support also needs: ${missing.collect { name -> '--' + name }.join(', ')}")
+        }
+    }
+
+    //
     // Create channel from input file provided through params.input
     //
 
