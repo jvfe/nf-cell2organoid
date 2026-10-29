@@ -30,9 +30,9 @@ All three use the full Kuppe et al. (2022) data with Kuppe's own cell-type label
 
 ::: {.callout-important}
 ### Main observations
-1. **Route 1 changes the receptors, and the change grows downstream.** The communication scores of route 1 and the baseline agree on 96–98% of high-confidence edges, but about a quarter of the top receptors per cell type differ, the phuEGO networks share 86–89% of their genes, and the final interaction sets share only 64–78%. The receptors route 1 promotes are mostly canonical for the receiving cell type (KDR and ENG in ischaemic endothelium, PDGFRA/B and DDR2 in ischaemic cycling cells, NOTCH3 and DDR2 in control pericytes, ITGA4–ITGB1 and CD4 in control myeloid cells), while it demotes broadly expressed or neuronal receptors (APP, CD36, UNC5C, ADGRL2/3, NTRK3).
-2. **Route 2 keeps the baseline but says which parts are visible in tissue.** 21 of 27 networks are localised where their cell type is, but mostly through their seed genes: modules localise on seed genes in 79 of 89 cases and on propagated genes in 37 of 91. Of the final interactions, 225 of 799 (control), 321 of 605 (IZ) and 393 of 824 (FZ) are spatially supported; ischaemic and fibrotic tissue support more of their interactions than control, where the cardiomyocyte-dominated slides make proximity hard to show.
-3. **The two routes are close to independent.** Interactions that route 1 drops are hardly less supported by route 2 than the ones it keeps (44% vs 42% unsupported), so putting spatial evidence into the seeds and checking the results in space after the fact select different things.
+1. **Route 1 changes the receptors, and the change grows downstream.** The communication scores of route 1 and the baseline agree on 97% of high-confidence edges, but about a quarter of the top receptors per cell type differ, the phuEGO networks share 86–90% of their genes, and the final interaction sets only 64–79%. The receptors route 1 promotes are mostly canonical for the receiving cell type (KDR and ENG in ischaemic endothelium, PDGFRA/B and DDR2 in ischaemic cycling cells, NOTCH3 and DDR2 in control pericytes, ITGA4–ITGB1 and CD4 in control myeloid cells), while it demotes broadly expressed or neuronal receptors (APP, CD36, UNC5C, ADGRL2/3, NTRK3).
+2. **Route 2 keeps the baseline but says which parts are visible in tissue.** 21 of 27 networks are localised where their cell type is, but mostly through their seed genes: modules localise on seed genes in 79 of 89 cases and on propagated genes in 37 of 91. Of the final interactions, 203 of 799 (control), 253 of 605 (IZ) and 362 of 824 (FZ) are spatially supported; ischaemic and fibrotic tissue support more of their interactions than control, where the cardiomyocyte-dominated slides make proximity hard to show. A further 50–67 per condition have no known signalling range, mostly intracellular proteins listed as ligands (vinculin, talin).
+3. **The two routes agree only partly.** In the ischaemic zone, the interactions route 1 drops are much less supported by route 2 than the ones it keeps (24% vs 45% strong or supported); in control there is no difference (26% vs 25%), and in the fibrotic zone a small one (39% vs 45%). Putting spatial evidence into the seeds and checking the results in space after the fact mostly select different things.
 4. **They answer different questions.** Route 1 produces a different, spatially informed set of networks, at no extra cost after the spatial priors; route 2 produces the same networks as the single-cell analysis with an evidence layer per network, module and interaction, which is easier to read but does not change what phuEGO builds.
 :::
 
@@ -59,9 +59,9 @@ The single-nucleus data are the published CELLxGENE object of the human myocardi
 Both pipeline runs use the same settings (`params_common.yaml`): 500 label permutations in script 00 (the authors' default), the global abundance mode, the receptor exclusion list (RPSA) and the marker blacklist of the earlier benchmark, phuEGO with the authors' settings (Resnik semantic similarity, KDE cutoffs `optimal`, 0.7 and 0.5), and control as the reference condition of scripts 07 to 09. The downstream scripts and this report use the KDE 0.7 networks.
 
 - **`--spatial_mode end` (baseline and route 2):** script 00 scores without spatial weights, the pipeline runs to script 09, and `map_networks_to_space.py` then maps the networks and interactions onto the slides. Everything before that last step is the baseline.
-- **`--spatial_mode in_loop --spatial_strategy BD` (route 1):** the spatial prior (cell-type proximity at the range of the ligand category, Strategy B, times spot-level ligand–receptor co-expression, Strategy D) is computed per condition from its slides and enters script 00's ligand competition, receptor saturation, permutation null and final score, as described in the earlier benchmark report.
+- **`--spatial_mode in_loop --spatial_strategy BD` (route 1):** the spatial prior (cell-type proximity at the signalling range of the pair, Strategy B, times spot-level ligand–receptor co-expression, Strategy D) is computed per condition from its slides and enters script 00's ligand competition, receptor saturation, permutation null and final score, as described in the earlier benchmark report.
 
-Each run took about 67 minutes on the NPAD cluster; script 00 needed 1–2 minutes per condition with 500 permutations, and each of the 27 phuEGO runs a few minutes.
+Each run took about 72 minutes on the NPAD cluster; script 00 needed 1–2 minutes per condition with 500 permutations, and each of the 27 phuEGO runs a few minutes.
 
 ---
 
@@ -108,16 +108,16 @@ cell2location gives each spot a composition, not counts, so when one cell type g
 
 ![**Route 1 against the baseline, stage by stage.** **A:** Jaccard similarity of each stage's output between route 1 and the baseline (median over cell types for receptors, seeds and networks). **B:** Top-20 receptors of script 01 per cell type and condition. **C:** Median change of paracrine scores by ligand category.](figures/fig2_route1_cascade.png){#fig-route1 width=100%}
 
-The spatial weights change script 00's scores a lot but its decisions little (@fig-route1 C, A). Paracrine scores of contact ligands drop to about a fifth (median log~2~ change −2.2), ECM ligands to 23–34% and secreted ligands to 34–43%, while hormone and neurotransmitter signals are untouched; yet 96–98% of the high-confidence edges are shared, because the permutation test compares each edge with its own spatially weighted null. The change shows where scores are *ranked*: about a quarter of each cell type's top-20 receptors differ (median Jaccard 0.74 in control and FZ, 0.82 in IZ), and those receptors are the seeds of script 04. phuEGO then dampens the change, since a network grows from all seeds and different receptors often reach the same neighbourhood (network Jaccard 0.86–0.89), and script 06, which needs ligand and receptor in two networks at once, amplifies it again: route 1 keeps 64% (control), 78% (IZ) and 72% (FZ) of the baseline's final interactions and adds 168, 61 and 109 of its own.
+The spatial weights change script 00's scores a lot but its decisions little (@fig-route1 C, A). Paracrine scores of contact ligands drop to about a fifth (median log~2~ change −2.2), ECM ligands to 25–36% and secreted ligands to 34–43%, while hormone and neurotransmitter signals are untouched; yet 97% of the high-confidence edges are shared, because the permutation test compares each edge with its own spatially weighted null. The change shows where scores are *ranked*: about a quarter of each cell type's top-20 receptors differ (median Jaccard 0.74 in control and FZ, 0.82 in IZ), and those receptors are the seeds of script 04. phuEGO then dampens the change, since a network grows from all seeds and different receptors often reach the same neighbourhood (network Jaccard 0.86–0.90), and script 06, which needs ligand and receptor in two networks at once, amplifies it again (Jaccard 0.64, 0.79 and 0.72): route 1 keeps 616 of the baseline's 799 final interactions in control, 525 of 605 in IZ and 672 of 824 in FZ, and adds 168, 56 and 107 of its own.
 
 | Stage | Control | IZ | FZ |
 |:---|---:|---:|---:|
-| Script 00 high-confidence edges (baseline / route 1) | 10,747 / 10,761 | 6,322 / 6,334 | 10,234 / 10,264 |
-| Jaccard of high-confidence edges | 0.977 | 0.964 | 0.967 |
+| Script 00 high-confidence edges (baseline / route 1) | 10,747 / 10,756 | 6,322 / 6,329 | 10,234 / 10,270 |
+| Jaccard of high-confidence edges | 0.977 | 0.966 | 0.969 |
 | Median Jaccard of top-20 receptors | 0.74 | 0.82 | 0.74 |
-| Median Jaccard of phuEGO networks | 0.86 | 0.88 | 0.89 |
-| Final interactions (baseline / route 1) | 799 / 784 | 605 / 580 | 824 / 781 |
-| Jaccard of final interactions | 0.64 | 0.78 | 0.72 |
+| Median Jaccard of phuEGO networks | 0.86 | 0.88 | 0.90 |
+| Final interactions (baseline / route 1) | 799 / 784 | 605 / 581 | 824 / 779 |
+| Jaccard of final interactions | 0.64 | 0.79 | 0.72 |
 
 : Route 1 against the baseline (`data/derived_route1_cascade.csv`, `data/derived_interaction_counts.csv`). {#tbl-cascade}
 
@@ -131,21 +131,21 @@ The lineages whose position in the tissue is most constrained change most: vascu
 | control | Fibroblast | `IGF1R`, `ITGB1`, `NRP1`, `SDC2`, `CD63` | `UNC5C`, `PTPRD`, `ADGRL2`, `CACNA1C`, `PTPRG` |
 | control | Myeloid | `ITGA4_ITGB1`, `CD4`, `CD55`, `PILRA` | `APP`, `C5AR1`, `PLXND1`, `NRP1_NRP2_PLXND1` |
 | control | Pericyte | `NOTCH3`, `DDR2`, `RORA` | `CD38`, `ROBO1`, `UNC5C` |
-| control | vSMCs | `NOTCH3`, `BMPR1A_BMPR2`, `GJC1`, `CDH2`, `PTPRK`, `CD46` | `ERBB4`, `NTRK3`, `EGFR`, `UNC5C`, `ADGRL2`, `ADGRL3` |
+| control | vSMCs | `NOTCH3`, `BMPR1A_BMPR2`, `GJC1`, `CDH2`, `PTPRK`, `ENPEP` | `ERBB4`, `NTRK3`, `EGFR`, `UNC5C`, `ADGRL2`, `ADGRL3` |
 | ischemia | Endothelial | `KDR`, `ENG` | `PLXDC2`, `PTPRG` |
 | ischemia | Cycling cells | `PDGFRA`, `PDGFRB`, `DDR2`, `ITGA5` | `CD36`, `CDH2`, `ADGRL2`, `DCBLD2` |
 | ischemia | Cardiomyocyte | `GJC1`, `CADM1`, `PTPRJ` | `IL1RAPL1`, `ITGA9`, `TNFRSF19` |
 | fibrotic | Fibroblast | `AXL`, `IGF1R`, `ITGAV_ITGB5` | `UNC5C`, `DCBLD2`, `ITGB5` |
-| fibrotic | Endothelial | `ROBO4`, `PLXNA2`, `CACNA1C` | `CD36`, `TEK`, `PTPRG` |
+| fibrotic | Endothelial | `ROBO4`, `NOTCH4`, `PLXNA2` | `CD36`, `TEK`, `PTPRG` |
 | fibrotic | vSMCs | `AXL`, `CDH6`, `ITGA1`, `SDC2`, `CD46` | `NTRK3`, `UNC5C`, `ADGRL2`, `ADGRL3`, `NRP1` |
 
 : Top-20 receptor changes of route 1 (`data/receptor_rank_all.csv`), selected cell types. {#tbl-receptors}
 
-The pattern of the earlier, subsampled benchmark holds on the full data: receptors that only rank high because a physically distant cell type sends the ligand (neuronal guidance and adhesion receptors such as `UNC5C`, `NTRK3`, `ADGRL2/3`; broadly expressed `APP` and `CD36`) lose ground, and receptors of the receiving cell type's own niche gain: VEGF and TGF-β co-receptors in ischaemic endothelium, PDGF and collagen receptors in the proliferating ischaemic stroma, NOTCH3 in mural cells, VLA-4 (`ITGA4_ITGB1`) in myeloid cells.
+The pattern of the earlier, subsampled benchmark holds on the full data: receptors that only rank high because a physically distant cell type sends the ligand (neuronal guidance and adhesion receptors such as `UNC5C`, `NTRK3`, `ADGRL2/3`; broadly expressed `APP` and `CD36`) lose ground, and receptors of the receiving cell type's own niche gain: VEGF and TGF-β co-receptors in ischaemic endothelium, NOTCH4 and ROBO4 in fibrotic endothelium, PDGF and collagen receptors in the proliferating ischaemic stroma, NOTCH3 in mural cells, VLA-4 (`ITGA4_ITGB1`) in myeloid cells.
 
 ### What the networks are about
 
-For the control networks, the top-20 enriched pathways (script 09) of route 1 and the baseline share 54–90% of their terms per cell type and library. The differences follow the receptor swaps; for example, the control cardiomyocyte network of route 1 gains PI3K–AKT terms and the pericyte and vSMC networks gain SCF–KIT signalling (`data/enrichment_top_control.csv`).
+For the control networks, the top-20 enriched pathways (script 09) of route 1 and the baseline share 48–90% of their terms per cell type and library (Jaccard). The differences follow the receptor swaps; for example, the control cardiomyocyte network of route 1 gains PI3K–AKT terms and the pericyte and vSMC networks gain KIT signalling (`data/enrichment_top_control.csv`).
 
 ---
 
@@ -163,20 +163,20 @@ For the control networks, the top-20 enriched pathways (script 09) of route 1 an
 
 ### Are the interactions there?
 
-![**Spatial support of the final interactions.** **A:** Support classes per condition. **B:** Share strong or supported, by ligand category. **C–E:** Share strong or supported per sender and receiver; numbers are interactions.](figures/fig4_route2_interactions.png){#fig-r2int width=100%}
+![**Spatial support of the final interactions.** **A:** Support classes per condition. **B:** Share strong or supported, by signalling range (contact and secreted; long-range and intracellular pairs need no proximity and are few). **C–E:** Share strong or supported per sender and receiver; numbers are interactions.](figures/fig4_route2_interactions.png){#fig-r2int width=100%}
 
-About half the final interactions of the ischaemic zone are spatially supported (321 of 605), 48% in FZ (393 of 824) and 28% in control (225 of 799) (@fig-r2int A). Control interactions mostly fail on proximity: in tissue that is mostly cardiomyocytes, few cell-type pairs co-occur more than the typical pair. In IZ, interactions sent by vascular and mural cells (endothelial, pericytes, vSMCs) and received by cardiomyocytes are supported most consistently (@fig-r2int D), matching the surviving myocardium with its microvasculature; in FZ, the myeloid–fibroblast–lymphoid–cycling-cell compartment carries the support (@fig-r2int E).
+44% of the final interactions of the fibrotic zone are spatially supported (362 of 824), 42% in IZ (253 of 605) and 25% in control (203 of 799) (@fig-r2int A). Another 50 (control), 66 (IZ) and 67 (FZ) have no known range; most of them have an intracellular protein as ligand (vinculin, talin, GNAI2, presenilin), and route 2 reports their co-expression and response without judging proximity. Control interactions mostly fail on proximity: in tissue that is mostly cardiomyocytes, few cell-type pairs co-occur more than the typical pair, and only the stromal–immune pairs stand out (fibroblast and vSMC signals to myeloid cells, @fig-r2int C). In IZ, fibroblasts are the most consistently supported senders (60% of their interactions), to vascular cells, cycling cells and other fibroblasts, and secreted signals are better supported than contact ones (56% vs 39%, @fig-r2int B, D); in FZ, endothelial and cycling cells carry the support, both as senders and as receivers (@fig-r2int E).
 
-| Condition | Sender → receiver | Ligand → receptor | Category |
+| Condition | Sender → receiver | Ligand → receptor | Range |
 |:---|:---|:---|:---|
-| control | Fibroblast → Myeloid | `VIM` → `CD44`, `TIMP1` → `CD63` | secreted |
+| control | Fibroblast → Myeloid | `VIM` → `CD44`, `TIMP1` → `CD63` | secreted (curated) |
 | control | Cycling cells → Myeloid | `VIM` → `CD44` | secreted |
 | ischemia | Pericyte, Endothelial → Cardiomyocyte | `CDH2` → `CDH2` | contact |
-| ischemia | Fibroblast → Endothelial | `NID1` → `ITGB1` | ECM |
-| ischemia | Fibroblast → vSMCs | `COL18A1` → `ITGA3` | — |
-| ischemia | Myeloid, Fibroblast → Cycling cells | `TGFB1` → `ENG` | — |
+| ischemia | Fibroblast → Endothelial | `NID1` → `ITGB1` | contact (ECM) |
+| ischemia | Fibroblast → vSMCs | `COL18A1` → `ITGA3` | contact (no curated category) |
+| ischemia | Myeloid, Fibroblast → Cycling cells | `TGFB1` → `ENG` | secreted (no curated category) |
 | fibrotic | Fibroblast, Cycling cells → Myeloid | `SERPINE1` → `LRP1` | secreted |
-| fibrotic | Endothelial → vSMCs | `LAMA5` → `BCAM` | ECM |
+| fibrotic | Endothelial → vSMCs | `LAMA5` → `BCAM` | contact (ECM) |
 | fibrotic | Fibroblast → Cycling cells | `CXCL12` → `ITGA5` | secreted |
 
 : Examples of strong interactions (proximity, co-expression and receiver response) (`data/route2_interaction_support.csv`). The co-expression test favours abundant transcripts: `CDH2`, highly expressed in cardiomyocytes, reaches z ≈ 79. {#tbl-strong}
@@ -201,7 +201,7 @@ Each pair shows the cell type's abundance (left) next to the module score (right
 
 ![**The routes compared.** **A:** Final interactions of the baseline, route 1, and the spatially supported (strong or supported) interactions of route 2. **B:** Route 2's support classes for the baseline interactions that route 1 keeps or drops (colours as in @fig-r2int A). **C:** Condition swap: median localisation z of each condition's networks on each condition's slides.](figures/fig5_routes_compared.png){#fig-compare width=100%}
 
-**They select different things.** Route 1 drops 183 (control), 86 (IZ) and 152 (FZ) of the baseline's final interactions; route 2 gives those interactions practically the same support as the ones route 1 keeps (@fig-compare B). The interactions route 1 adds involve sender–receiver pairs only slightly closer on the slides (mean proximity percentile 0.52, against 0.48 for the interactions both runs keep). Route 1 acts at the level of receptors, whose ranking reflects which senders can reach the receiver; route 2 acts at the level of finished interactions and modules, which it can only keep or flag.
+**They mostly select different things.** Route 1 drops 183 (control), 80 (IZ) and 152 (FZ) of the baseline's final interactions (@fig-compare B). In control, route 2 supports those as often as the ones route 1 keeps (26% vs 25% strong or supported); in FZ slightly less often (39% vs 45%); only in IZ do the routes clearly agree (24% vs 45%). The IZ agreement is new with the signalling ranges: route 1 now keeps 15 well-supported IZ interactions it dropped when uncategorised pairs were all treated as secreted, and drops 12 unsupported ones it kept. The interactions route 1 adds involve sender–receiver pairs only slightly closer on the slides (mean proximity percentile at the pair's range 0.52, against 0.48 for the interactions both runs keep). Route 1 acts at the level of receptors, whose ranking reflects which senders can reach the receiver; route 2 acts at the level of finished interactions and modules, which it can only keep or flag.
 
 **The condition-specific signal is real for disease tissue.** Ischaemic networks localise well on IZ slides (z 9.6) and poorly on control slides (2.8), and fibrotic networks localise best on FZ slides (@fig-compare C). Control networks localise on every condition's slides, best on FZ, which fits their programmes being the tissue's resident ones that persist after injury.
 
@@ -209,7 +209,7 @@ Each pair shows the cell type's abundance (left) next to the module score (right
 |:---|:---|:---|
 | **What changes** | the receptor ranking, so the seeds, the phuEGO networks and every downstream result | nothing; the single-cell results get a spatial annotation |
 | **Main output** | a different set of networks and interactions | the baseline networks, with localised modules and supported interactions marked |
-| **Effect size here** | ~26% of top receptors, 11–14% of network genes, 22–36% of final interactions | 28–53% of final interactions supported; 21/27 networks localised |
+| **Effect size here** | ~26% of top receptors, 10–14% of network genes, 21–36% of final interactions | 25–44% of final interactions supported; 21/27 networks localised |
 | **Interpretation** | indirect: a receptor's rank moves for many small reasons | direct: each module and interaction comes with the spots that support it |
 | **Sensitivity to the slides** | priors averaged over slides; a pair's proximity enters as a weight | needs enough spots and detected genes per module; small populations (pericytes, neurons) are rarely testable with confidence |
 | **Cost** | spatial prior per condition (2–4 min), no extra steps | one mapping step after the pipeline (about 10 min) |

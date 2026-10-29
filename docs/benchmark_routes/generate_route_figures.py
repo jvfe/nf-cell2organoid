@@ -246,10 +246,9 @@ def fig4_route2_interactions():
     ax.set_title("A  Spatial support of the final interactions", loc="left", fontweight="bold")
 
     ax = fig.add_subplot(gs[0, 2])
-    cats = {"cell_cell_contact": "contact", "ecm_receptor": "ECM", "secreted_protein_signaling": "secreted",
-            "other_nonclassical_protein_receptor": "other protein"}
-    frac = s[s.annotation_primary_category.isin(cats)].assign(ok=lambda d: d.support.isin(["strong", "supported"]))
-    frac = frac.groupby(["annotation_primary_category", "condition"])["ok"].mean().unstack().reindex(index=list(cats), columns=COND_ORDER)
+    cats = {"contact": "contact", "secreted": "secreted"}
+    frac = s[s.spatial_range.isin(cats)].assign(ok=lambda d: d.support.isin(["strong", "supported"]))
+    frac = frac.groupby(["spatial_range", "condition"])["ok"].mean().unstack().reindex(index=list(cats), columns=COND_ORDER)
     w = 0.25
     for k, c in enumerate(COND_ORDER):
         ax.bar(np.arange(len(cats)) + (k - 1) * w, frac[c], w, color=COND_COLOR[c], label=COND_LABEL[c].split(" (")[0])
@@ -257,7 +256,7 @@ def fig4_route2_interactions():
     ax.set_ylabel("share strong or supported")
     ax.set_ylim(0, 1)
     ax.legend(frameon=False, fontsize=8.5)
-    ax.set_title("B  By ligand category", loc="left", fontweight="bold")
+    ax.set_title("B  By signalling range", loc="left", fontweight="bold")
 
     for k, c in enumerate(COND_ORDER):
         ax = fig.add_subplot(gs[1, k])
