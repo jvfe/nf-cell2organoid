@@ -1,0 +1,24 @@
+{
+    "curated table - stub": {
+        "content": [
+            [
+                "lr_db_curated.range.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+            ]
+        ],
+        "timestamp": "2026-10-29T16:46:52.673660331",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
+    "curated table": {
+        "content": [
+            6369
+        ],
+        "timestamp": "2026-10-29T16:46:48.097113254",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

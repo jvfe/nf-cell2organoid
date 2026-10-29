@@ -131,6 +131,19 @@ first). Data without such a label need `--ccc_target_override <cell type>`. Scri
 size their nodes by the cell-type percentages of each condition, computed from the h5ad, and can
 be left out with `--skip_ccc_plots`.
 
+## Signalling ranges in the spatial modes
+
+With `--spatial_input`, the ligand-receptor table gets a `spatial_range` column
+(`bin/annotate_lr_range.py`, published as `lr_db/*.range.csv`) that every spatial step reads; the
+curated `annotation_primary_category` is not changed. Ranges: contact (`cell_cell_contact`,
+`ecm_receptor`, `other_nonclassical_protein_receptor`), secreted (`secreted_protein_signaling`,
+`metabolite_lipid_receptor`), long range (`hormone_receptor`, `neurotransmitter_receptor`),
+intracellular (`intracellular_signaling`). Pairs without a curated category take the category of
+their ligand from its other pairs, collagen and laminin ligands are treated as ECM, and the rest
+keep an unknown range: in `in_loop` they get no proximity weight (only the co-expression weight of
+Strategy D), in `end` they are classed `range_unknown`. The `post` mode keeps the category-based
+ranges, with uncategorised pairs treated as secreted.
+
 ## Spatial evidence after phuEGO (`--spatial_mode end`)
 
 With `--spatial_input` and `--spatial_mode end` the communication scoring runs without spatial
@@ -150,7 +163,7 @@ all conditions; it needs `--phuego_support`):
   slide, since proportions sum to one per spot), ligand-receptor co-expression (the Strategy D
   test) and receiver response (the receiver's module holding the receptor, minus all ligand and
   receptor genes, against the neighbourhood ligand level, weighted by receiver abundance), giving
-  the classes strong, supported, proximity_only, unsupported and not_testable;
+  the classes strong, supported, proximity_only, unsupported, range_unknown and not_testable;
 - condition swap: each condition's networks scored on every condition's slides.
 
 ## Running the pipeline

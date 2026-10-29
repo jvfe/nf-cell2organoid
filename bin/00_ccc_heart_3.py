@@ -509,16 +509,31 @@ def build_spatial_lookup(cts, lr_pairs, strategy, prior_ct_path, support_lr_path
     pair_ct_mat = {}
     pair_lr_meta = {}
 
-    for L, R, prim in lr_pairs[["ligand", "receptor", "annotation_primary_category"]].drop_duplicates(subset=["ligand", "receptor"]).itertuples(index=False):
+    # spatial_range (annotate_lr_range.py) gives every pair a range, including uncategorised ones;
+    # without it the range follows annotation_primary_category and uncategorised pairs are secreted
+    has_range = "spatial_range" in lr_pairs.columns
+    range_col = "spatial_range" if has_range else "annotation_primary_category"
+    for L, R, prim in lr_pairs[["ligand", "receptor", range_col]].drop_duplicates(subset=["ligand", "receptor"]).itertuples(index=False):
         cat = str(prim).strip()
-        is_intra = (cat == INTRACELLULAR_LABEL)
-        is_contact = (cat in CONTACT_LABELS)
-        is_long = (cat in LONGRANGE_LABELS)
+        if has_range:
+            is_intra = (cat == "intracellular")
+            is_contact = (cat == "contact")
+            is_long = (cat == "longrange")
+            is_unknown = (cat == "unknown")
+        else:
+            is_intra = (cat == INTRACELLULAR_LABEL)
+            is_contact = (cat in CONTACT_LABELS)
+            is_long = (cat in LONGRANGE_LABELS)
+            is_unknown = False
 
         if strategy == "A":
             ct_m = mat_A.copy()
         elif strategy in {"B", "BD"}:
-            ct_m = mat_long.copy() if is_long else (mat_contact.copy() if is_contact else mat_secreted.copy())
+            if is_unknown:
+                # no range evidence: no proximity weight, the co-expression weight (D) still applies
+                ct_m = np.ones((n_ct, n_ct), dtype=np.float64)
+            else:
+                ct_m = mat_long.copy() if is_long else (mat_contact.copy() if is_contact else mat_secreted.copy())
         else:
             ct_m = np.ones((n_ct, n_ct), dtype=np.float64)
 

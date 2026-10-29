@@ -72,12 +72,28 @@ Route 2 never changes the networks; it asks whether what they contain can be see
 1. **Module localisation.** On each slide, every detected gene is correlated with each cell type's abundance across spots. A network, or one of its phuEGO modules, is *localised* when the mean correlation of its genes with its own cell type is higher than for 1,000 random gene sets of the same size and expression level, combined over the slides of the condition (false discovery rate ≤ 0.05) and positive on at least half of them. It is computed on all genes, on the seed genes, and on the propagated genes that phuEGO added.
 2. **Specificity.** The same score against every cell type, so a network that follows a busy region rather than its own cell type can be told apart.
 3. **Interaction support,** for every final interaction (sender → ligand → receptor → receiver):
-   - **C1 proximity:** do sender and receiver co-occur at the range of the ligand's category (contact and ECM: same and adjacent spots; secreted: distance decay up to 3.5 spots)? Judged against the other cell-type pairs of the slide.
+   - **C1 proximity:** do sender and receiver co-occur at the signalling range of the pair (contact: same and adjacent spots; secreted: distance decay up to 3.5 spots; see *Signalling ranges* below)? Judged against the other cell-type pairs of the slide.
    - **C2 co-expression:** do ligand and receptor transcripts meet in neighbouring spots more than under spot shuffles (the Strategy D test)?
    - **C3 response:** in spots weighted by receiver abundance, does the receiver's phuEGO module that holds the receptor (without any ligand or receptor genes) rise where the ligand is high nearby?
 
-   An interaction is **strong** with all three, **supported** with proximity plus co-expression or response, **proximity only**, or **unsupported** without proximity. Autocrine and long-range (hormone, neurotransmitter) interactions pass proximity by definition.
+   An interaction is **strong** with all three, **supported** with proximity plus co-expression or response, **proximity only**, or **unsupported** without proximity. Autocrine, long-range and intracellular interactions pass proximity by definition; interactions whose range is unknown get their own class, **range unknown**, with co-expression and response still reported.
 4. **Condition swap.** Each condition's networks scored on every condition's slides.
+
+### Signalling ranges
+
+Both routes take the range of a ligand–receptor pair from `spatial_range`, a column added to the ligand–receptor table by `annotate_lr_range.py` for the spatial code only (the curated `annotation_primary_category` is left as it is, since script 00 also uses it for its non-spatial scoring):
+
+| Range | Categories | Route 1 (Strategy B weight) | Route 2 |
+|:---|:---|:---|:---|
+| **contact** | `cell_cell_contact`, `ecm_receptor`, `other_nonclassical_protein_receptor` (mostly membrane-bound ADAMs and immune surface proteins) | proximity at 0–1 spot hops | C1 and C3 at 0–1 hops |
+| **secreted** | `secreted_protein_signaling`, `metabolite_lipid_receptor` | distance decay up to 3.5 hops | C1 and C3 with distance decay |
+| **long range** | `hormone_receptor`, `neurotransmitter_receptor` | no proximity penalty, no co-expression weight | no proximity needed, no C3 |
+| **intracellular** | `intracellular_signaling` | no spatial weight | no proximity needed, no C3 |
+| **unknown** | none of the above could be inferred | no proximity weight; co-expression weight (D) still applies | class *range unknown*; C2 and C3 (at the secreted range) reported |
+
+: Signalling range of the ligand–receptor pairs in the spatial code. {#tbl-ranges}
+
+38% of the pairs of `lr_db_curated.csv` (2,451) have no curated category. Most take the category of their ligand from its other pairs (1,655 pairs; ligands almost never carry two categories), collagen and laminin ligands are treated as ECM (161 pairs), and the remaining 635, mostly intracellular proteins listed as ligands (vinculin, talin, G-protein subunits, presenilin), keep an unknown range. Earlier runs, including the subsampled benchmark, treated every uncategorised pair as secreted.
 
 ::: {.callout-note}
 ### Proportions sum to one

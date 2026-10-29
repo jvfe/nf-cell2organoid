@@ -36,12 +36,12 @@ CT_ORDER = ["Cardiomyocyte", "Fibroblast", "Endothelial", "Pericyte", "vSMCs", "
             "Cycling_cells", "Neuronal"]
 CT_COLOR = dict(zip(CT_ORDER, ["#B22222", OI["green"], OI["blue"], OI["skyblue"], OI["purple"], OI["orange"],
                                OI["yellow"], OI["vermilion"], OI["grey"]]))
-SUPPORT_ORDER = ["strong", "supported", "proximity_only", "unsupported", "not_testable"]
+SUPPORT_ORDER = ["strong", "supported", "proximity_only", "unsupported", "range_unknown", "not_testable"]
 SUPPORT_COLOR = {"strong": "#00573F", "supported": OI["green"], "proximity_only": OI["orange"],
-                 "unsupported": "#BBBBBB", "not_testable": "#EEEEEE"}
+                 "unsupported": "#BBBBBB", "range_unknown": OI["skyblue"], "not_testable": "#EEEEEE"}
 SUPPORT_LABEL = {"strong": "Strong (C1+C2+C3)", "supported": "Supported (C1 + C2 or C3)",
                  "proximity_only": "Proximity only", "unsupported": "Unsupported (no proximity)",
-                 "not_testable": "Not testable"}
+                 "range_unknown": "Range unknown", "not_testable": "Not testable"}
 KEY = ["condition", "source", "target", "ligand", "receptor"]
 
 

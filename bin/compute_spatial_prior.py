@@ -362,7 +362,8 @@ def compute_slide_lr_support(
             cx_vecs[str(cx)] = vec
 
     valid_mask = lr_df["ligand"].isin(cx_vecs) & lr_df["receptor"].isin(cx_vecs)
-    sub_lr = lr_df.loc[valid_mask, ["ligand", "receptor", "annotation_primary_category"]].drop_duplicates().reset_index(drop=True)
+    keep_cols = ["ligand", "receptor", "annotation_primary_category"] + (["spatial_range"] if "spatial_range" in lr_df.columns else [])
+    sub_lr = lr_df.loc[valid_mask, keep_cols].drop_duplicates(["ligand", "receptor"]).reset_index(drop=True)
     if sub_lr.empty:
         return pd.DataFrame(columns=["ligand", "receptor", "obs_coexpr", "z_spatial", "p_spatial", "q_spatial"])
 
@@ -383,8 +384,11 @@ def compute_slide_lr_support(
 
     lig_code = sub_lr["ligand"].map(lig_to_i).to_numpy(dtype=np.int32)
     rec_code = sub_lr["receptor"].map(rec_to_i).to_numpy(dtype=np.int32)
-    cats = sub_lr["annotation_primary_category"].fillna("").astype(str).to_numpy()
-    is_contact = np.isin(cats, list(CONTACT_CATEGORIES))
+    if "spatial_range" in sub_lr.columns:
+        is_contact = sub_lr["spatial_range"].fillna("").astype(str).eq("contact").to_numpy()
+    else:
+        cats = sub_lr["annotation_primary_category"].fillna("").astype(str).to_numpy()
+        is_contact = np.isin(cats, list(CONTACT_CATEGORIES))
 
     # Observed score per pair
     obs_c = np.sum(WL_contact[:, lig_code] * X_R[:, rec_code], axis=0, dtype=np.float64)
@@ -546,7 +550,8 @@ def main() -> None:
 
     # 2. Aggregate Strategy D LR support across slides
     n_slides_total = len(slide_paths)
-    base_lr = lr_df[["ligand", "receptor", "annotation_primary_category"]].drop_duplicates(subset=["ligand", "receptor"]).copy()
+    base_cols = ["ligand", "receptor", "annotation_primary_category"] + (["spatial_range"] if "spatial_range" in lr_df.columns else [])
+    base_lr = lr_df[base_cols].drop_duplicates(subset=["ligand", "receptor"]).copy()
     if lr_slide_rows:
         lr_all = pd.concat(lr_slide_rows, ignore_index=True)
         lr_all["is_supported"] = (lr_all["p_spatial"] <= float(args.p_threshold)) & (lr_all["obs_coexpr"] > 0)
@@ -589,8 +594,11 @@ def main() -> None:
     raw_w = 0.5 * lr_out["spatial_lr_support_frac"].to_numpy(dtype=float) + 0.5 * sig_z
     unexpressed = lr_out["n_slides_expressed"].to_numpy(dtype=int) == 0
     raw_w = np.where(unexpressed, float(args.prior_floor), raw_w)
-    cats = lr_out["annotation_primary_category"].fillna("").astype(str).to_numpy()
-    is_long_or_intra = np.isin(cats, list(LONGRANGE_CATEGORIES | {INTRACELLULAR_CATEGORY}))
+    if "spatial_range" in lr_out.columns:
+        is_long_or_intra = lr_out["spatial_range"].fillna("").astype(str).isin(["longrange", "intracellular"]).to_numpy()
+    else:
+        cats = lr_out["annotation_primary_category"].fillna("").astype(str).to_numpy()
+        is_long_or_intra = np.isin(cats, list(LONGRANGE_CATEGORIES | {INTRACELLULAR_CATEGORY}))
     lr_out["spatial_lr_weight"] = np.where(
         is_long_or_intra,
         1.0,

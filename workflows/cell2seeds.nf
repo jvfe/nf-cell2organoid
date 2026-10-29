@@ -4,6 +4,7 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 include { CELL2ORGANOID_FILTERLRDB } from '../modules/local/cell2organoid/filterlrdb/main'
+include { CELL2ORGANOID_LRRANGE    } from '../modules/local/cell2organoid/lrrange/main'
 include { CELL2ORGANOID_SEEDNODES  } from '../modules/local/cell2organoid/seednodes/main'
 include { CCC_RECEPTOR_ACTIVITY    } from '../subworkflows/local/ccc_receptor_activity/main'
 include { CELLTYPE_PRIORS          } from '../subworkflows/local/celltype_priors/main'
@@ -60,6 +61,15 @@ workflow CELL2SEEDS {
     if (excluded_receptors) {
         CELL2ORGANOID_FILTERLRDB(ch_lr_db, channel.value(file(excluded_receptors, checkIfExists: true)))
         ch_lr_db = CELL2ORGANOID_FILTERLRDB.out.lr_db
+    }
+
+    //
+    // Signalling range of every pair (spatial_range), read only by the spatial code; the
+    // non-spatial run keeps the table as it is
+    //
+    if (has_spatial) {
+        CELL2ORGANOID_LRRANGE(ch_lr_db)
+        ch_lr_db = CELL2ORGANOID_LRRANGE.out.lr_db
     }
 
     //

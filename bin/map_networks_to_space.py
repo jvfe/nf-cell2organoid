@@ -22,7 +22,9 @@ Analyses
   B  Specificity. The same test against every cell type; specificity = own z minus the highest
      other z. Standardising against random gene sets removes the cell types that every gene set
      follows only because proportions sum to one per spot.
-  C  Interaction support, per script 06 edge (sender, ligand, receptor, receiver):
+  C  Interaction support, per script 06 edge (sender, ligand, receptor, receiver), at the signalling
+     range of the pair (spatial_range of annotate_lr_range.py: contact, secreted, longrange,
+     intracellular or unknown):
      C1 proximity: observed-over-expected co-occurrence of the two cell types' abundances under the
         kernel of the ligand category (contact/ECM 0-1 hop, secreted distance decay), ranked against
         every other pair of cell types on the slide (proportions sum to one per spot, which makes
@@ -32,6 +34,8 @@ Analyses
      C3 response: in spots weighted by receiver abundance, correlation of the neighbourhood ligand
         level with the score of the receiver's module holding the receptor (module genes minus all
         ligand and receptor genes), against random gene sets of the same size and expression bins.
+     Long-range, intracellular and autocrine interactions need no proximity; interactions of unknown
+     range get their own class, range_unknown, with C2 and C3 still reported.
   D  Condition swap. Whole-network localisation of each condition's networks on every condition's
      slides.
 
@@ -141,6 +145,29 @@ def load_edges(root: str) -> pd.DataFrame:
     keep = ["condition", "source", "target", "ligand", "receptor", "annotation_primary_category"]
     keep += [c for c in ("is_autocrine", "is_intracellular", "score", "q_perm_norm") if c in df.columns]
     return df[keep].drop_duplicates(["condition", "source", "target", "ligand", "receptor"]).reset_index(drop=True)
+
+
+RANGE_OF_CATEGORY = {
+    "cell_cell_contact": "contact", "ecm_receptor": "contact", "other_nonclassical_protein_receptor": "contact",
+    "secreted_protein_signaling": "secreted", "metabolite_lipid_receptor": "secreted",
+    "hormone_receptor": "longrange", "neurotransmitter_receptor": "longrange",
+    "intracellular_signaling": "intracellular",
+}
+
+
+def attach_range(edges: pd.DataFrame, lr_db: str) -> pd.DataFrame:
+    """Signalling range of each interaction: spatial_range of the ligand-receptor table
+    (annotate_lr_range.py) when present, otherwise from annotation_primary_category with
+    uncategorised pairs treated as secreted (the behaviour before spatial_range existed)."""
+    lr = pd.read_csv(lr_db)
+    if "spatial_range" in lr.columns:
+        rng = lr[["ligand", "receptor", "spatial_range"]].drop_duplicates(["ligand", "receptor"])
+        out = edges.drop(columns=[c for c in ("spatial_range",) if c in edges.columns]).merge(rng, on=["ligand", "receptor"], how="left")
+        out["spatial_range"] = out["spatial_range"].fillna("unknown")
+    else:
+        out = edges.copy()
+        out["spatial_range"] = out["annotation_primary_category"].map(RANGE_OF_CATEGORY).fillna("secreted")
+    return out
 
 
 def lr_genes(lr_db: str) -> set[str]:
@@ -330,12 +357,11 @@ def proximity(edges: pd.DataFrame, slides: list[Slide], args, rng) -> pd.DataFra
             pct[off] = pd.Series(vals).rank(pct=True).to_numpy()
             stats[kname] = (enrich, pct)
         for e in sub.itertuples():
-            cat = e.annotation_primary_category
-            if e.source == e.target or cat in csp.LONGRANGE_CATEGORIES or cat == csp.INTRACELLULAR_CATEGORY:
+            if e.source == e.target or e.spatial_range in ("longrange", "intracellular", "unknown"):
                 continue
             if e.source not in s.cts or e.target not in s.cts:
                 continue
-            kname = "contact" if cat in csp.CONTACT_CATEGORIES else "secreted"
+            kname = "contact" if e.spatial_range == "contact" else "secreted"
             i, j = s.cts.index(e.source), s.cts.index(e.target)
             enrich, pct = stats[kname]
             rows.append(dict(condition=e.condition, source=e.source, target=e.target, kernel=kname,
@@ -350,7 +376,7 @@ def coexpression(edges: pd.DataFrame, slides: list[Slide], args, rng) -> pd.Data
         sub = edges[edges["condition"] == s.condition]
         if sub.empty:
             continue
-        lr = sub[["ligand", "receptor", "annotation_primary_category"]].drop_duplicates(["ligand", "receptor"])
+        lr = sub[["ligand", "receptor", "annotation_primary_category", "spatial_range"]].drop_duplicates(["ligand", "receptor"])
         res = csp.compute_slide_lr_support(s.X, s.sym_to_idx, lr.reset_index(drop=True),
                                            s.W_contact, s.W_secreted, args.n_perm, rng)
         if not res.empty:
@@ -366,7 +392,7 @@ def response(edges: pd.DataFrame, units: pd.DataFrame, slides: list[Slide], lr_g
     rows = []
     for s in slides:
         sub = edges[(edges["condition"] == s.condition) & (edges["source"] != edges["target"])]
-        sub = sub[~sub["annotation_primary_category"].isin(csp.LONGRANGE_CATEGORIES | {csp.INTRACELLULAR_CATEGORY})]
+        sub = sub[~sub["spatial_range"].isin(["longrange", "intracellular"])]
         for target, grp in sub.groupby("target"):
             if target not in s.cts:
                 continue
@@ -388,7 +414,8 @@ def response(edges: pd.DataFrame, units: pd.DataFrame, slides: list[Slide], lr_g
                     lig = s.complex_expr(e.ligand)
                     if lig is None or not np.any(lig > 0):
                         continue
-                    W = s.W_contact_n if e.annotation_primary_category in csp.CONTACT_CATEGORIES else s.W_secreted_n
+                    # an unknown range is read at the secreted range, the wider of the two
+                    W = s.W_contact_n if e.spatial_range == "contact" else s.W_secreted_n
                     lig_nb = W @ lig
                     r_obs = float(wcorr(lig_nb, score[:, None], w)[0])
                     r_null = wcorr(lig_nb, null_scores, w)
@@ -447,10 +474,9 @@ def summarise_interactions(edges, c1, c2, c3, args) -> tuple[pd.DataFrame, pd.Da
             if m.any():
                 out.loc[p[m].index, col] = csp.bh_fdr(p[m].to_numpy())
 
-    cat = out["annotation_primary_category"]
     autocrine = out["source"] == out["target"]
-    longrange = cat.isin(csp.LONGRANGE_CATEGORIES)
-    c1_na = autocrine | longrange | (cat == csp.INTRACELLULAR_CATEGORY)
+    c1_na = autocrine | out["spatial_range"].isin(["longrange", "intracellular"])
+    range_unknown = ~autocrine & out["spatial_range"].eq("unknown")
     above = out["c1_n_slides_above_median"] >= np.ceil(out["c1_n_slides"] / 2)
     out["c1_pass"] = np.where(c1_na, True, (out["c1_percentile"] > 0.5) & above)
     out["c2_pass"] = out["c2_q"] <= q
@@ -460,6 +486,9 @@ def summarise_interactions(edges, c1, c2, c3, args) -> tuple[pd.DataFrame, pd.Da
     out["c3_tested"] = out["c3_q"].notna()
 
     def classify(r):
+        if r.range_unknown:
+            # no range to judge proximity at; C2 and C3 are still reported
+            return "range_unknown"
         if not (r.c2_tested or r.c3_tested) and not r.c1_tested:
             return "not_testable"
         if not r.c1_pass:
@@ -469,6 +498,7 @@ def summarise_interactions(edges, c1, c2, c3, args) -> tuple[pd.DataFrame, pd.Da
         if r.c2_pass or r.c3_pass:
             return "supported"
         return "proximity_only" if (r.c2_tested or r.c3_tested) else "not_testable"
+    out["range_unknown"] = range_unknown
     out["support"] = out.apply(classify, axis=1)
     return out, c3_detail
 
@@ -521,7 +551,7 @@ def figures(loc: pd.DataFrame, swap: pd.DataFrame, inter: pd.DataFrame, slides: 
         plt.close(fig)
 
     if not inter.empty:
-        order = ["strong", "supported", "proximity_only", "unsupported", "not_testable"]
+        order = ["strong", "supported", "proximity_only", "unsupported", "range_unknown", "not_testable"]
         for cond, d in inter.groupby("condition"):
             frac = d.assign(ok=d["support"].isin(["strong", "supported"])).pivot_table(
                 index="source", columns="target", values="ok", aggfunc="mean")
@@ -577,7 +607,7 @@ def main() -> None:
     rng = np.random.default_rng(args.seed)
 
     units = load_networks(args.networks_root, args.mode, args.kde_target)
-    edges = load_edges(args.edges_root)
+    edges = attach_range(load_edges(args.edges_root), args.lr_db)
     lr_gene_set = lr_genes(args.lr_db)
     ct_map = {csp.canon_ct(ct): ct for ct in sorted(units["cell_type"].unique())}
     print(f"Networks: {units['condition'].nunique()} conditions, {units['cell_type'].nunique()} cell types, "

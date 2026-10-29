@@ -1,0 +1,50 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_LRRANGE"
+    script "../main.nf"
+    process "CELL2ORGANOID_LRRANGE"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/lrrange"
+
+    test("curated table") {
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.lr_db[0]).readLines()[0].endsWith(',spatial_range,spatial_range_source') },
+                { assert snapshot(path(process.out.lr_db[0]).readLines().size()).match() }
+            )
+        }
+    }
+
+    test("curated table - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.lr_db).match() }
+            )
+        }
+    }
+}
