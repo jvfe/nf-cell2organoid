@@ -1,0 +1,102 @@
+name: cell2organoid_enrichreference
+description: Over-representation of Reactome, GO BP and BioPlanet terms in the phuEGO networks of the reference condition, against the phuEGO protein universe (cell2organoid script 09)
+keywords:
+  - enrichment
+  - phuego
+  - pathways
+tools:
+  - cell2organoid:
+      description: "Script 09_summarize_enrichr_NH.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored unchanged"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy map with the reference condition, e.g. [ id:'control' ]
+    - networks:
+        type: directory
+        description: phuEGO result folders of the reference condition, all modes
+        pattern: "*"
+        ontologies: []
+  - support_dir:
+      type: directory
+      description: phuEGO support data folder; resnikbma_sim/ defines the background universe
+      pattern: "*"
+      ontologies: []
+  - uniprot_map:
+      type: file
+      description: Two-column UniProt accession to gene symbol map
+      pattern: "*.tab"
+      ontologies: []
+  - reactome_gmt:
+      type: file
+      description: Reactome library (Enrichr Reactome_Pathways_2024) in GMT format
+      pattern: "*.{gmt,txt}"
+      ontologies:
+        - edam: http://edamontology.org/format_2330
+  - gobp_gmt:
+      type: file
+      description: GO Biological Process library (Enrichr GO_Biological_Process_2025) in GMT format
+      pattern: "*.{gmt,txt}"
+      ontologies:
+        - edam: http://edamontology.org/format_2330
+  - bioplanet_gmt:
+      type: file
+      description: BioPlanet library (Enrichr BioPlanet_2019) in GMT format
+      pattern: "*.{gmt,txt}"
+      ontologies:
+        - edam: http://edamontology.org/format_2330
+output:
+  tables:
+    - - meta:
+          type: map
+          description: Groovy map with the reference condition
+      - enrichment/tables:
+          type: directory
+          description: ORxFDR tables per mode, KDE, library and cell type, and the decision summary
+          pattern: "enrichment/tables"
+          ontologies: []
+  figures:
+    - - meta:
+          type: map
+          description: Groovy map with the reference condition
+      - enrichment/figures:
+          type: directory
+          description: Top-term bar plots
+          pattern: "enrichment/figures"
+          ontologies: []
+  universe:
+    - - meta:
+          type: map
+          description: Groovy map with the reference condition
+      - enrichment/universe/*_genes.txt:
+          type: file
+          description: Background gene universe built from the support data
+          pattern: "*_genes.txt"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_gseapy:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - gseapy:
+          type: string
+          description: Tool name
+      - "python3 -c 'import gseapy; print(gseapy.__version__)'":
+          type: string
+          description: gseapy version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"
