@@ -1,0 +1,87 @@
+name: cell2organoid_cccafterphuego
+description: Keep CCI edges whose ligand and receptor are nodes of the sender and receiver phuEGO networks, and rank ligands towards a cardiomyocyte-like receiver (cell2organoid script 06)
+keywords:
+  - cell-cell communication
+  - phuego
+  - ligand ranking
+tools:
+  - cell2organoid:
+      description: "Script 06_CCC_after_phuego.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), with a command line added in place of its hard-coded settings"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'control' ]
+    - mode:
+        type: string
+        description: Abundance mode, global or within_ct
+    - cci:
+        type: file
+        description: High-confidence CCI table of script 00
+        pattern: "CCI_highconf_*.csv"
+        ontologies:
+          - edam: http://edamontology.org/format_3752
+    - networks:
+        type: directory
+        description: phuEGO result folders of every cell type of this condition and mode
+        pattern: "*"
+        ontologies: []
+  - lr_db:
+      type: file
+      description: Ligand-receptor table (ligand and receptor columns)
+      pattern: "*.csv"
+      ontologies:
+        - edam: http://edamontology.org/format_3752
+output:
+  results:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors:
+          type: directory
+          description: Network-filtered CCI, allLR/ and secretedLigand/ ligand rankings, tables and plots
+          pattern: "custom_layers_top20_receptors"
+          ontologies: []
+  edges:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/allLR/*__edges.csv:
+          type: file
+          description: Network-filtered edges towards every receiver (input of scripts 07 and 08)
+          pattern: "*__edges.csv"
+          ontologies:
+            - edam: http://edamontology.org/format_3752
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_pandas:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - pandas:
+          type: string
+          description: Tool name
+      - "python3 -c 'import pandas; print(pandas.__version__)'":
+          type: string
+          description: pandas version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

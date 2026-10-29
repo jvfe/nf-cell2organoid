@@ -1,0 +1,37 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_CCCAFTERPHUEGO"
+    script "../main.nf"
+    process "CELL2ORGANOID_CCCAFTERPHUEGO"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/cccafterphuego"
+
+    test("kuppe subset - global - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    'global',
+                    file("${baseDir}/assets/test_data/ccc/global/control_CCC_no_spatial/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true),
+                    [ file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true) ]
+                ]
+                input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.results.collect { meta, mode, f -> [ meta, mode, file(f).name ] }, process.out.edges).match() }
+            )
+        }
+    }
+}

@@ -1,0 +1,29 @@
+{
+    "kuppe subset - global - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    "custom_layers_top20_receptors"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    "stub_global_CCI__edges.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-29T10:59:59.832261883",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}
