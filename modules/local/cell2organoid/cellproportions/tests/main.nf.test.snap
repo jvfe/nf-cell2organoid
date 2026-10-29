@@ -1,0 +1,19 @@
+{
+    "kuppe subset - global - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "control_cell_proportions.csv:md5,73eb449427e3daf0d9671c3070f5cc33"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-29T11:01:01.861675249",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

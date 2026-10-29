@@ -1,0 +1,87 @@
+name: cell2organoid_phuego
+description: Run phuEGO on one seed set, after the seed parsing, resnikbma support filter and shadow support folder of cell2organoid script 05
+keywords:
+  - phuego
+  - network propagation
+  - signalling networks
+tools:
+  - cell2organoid:
+      description: "Steps 0 to 2 of 05_scphuego_net_filtered_re_activity_custom_layers.slurm of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), ported to bin/05_prepare_phuego_input.sh"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+  - phuego2:
+      description: "phuEGO network propagation and ego-network decomposition; version 2.0.1 vendored in resources/usr/bin (not on PyPI or bioconda)"
+      homepage: https://github.com/haoqichen20/phuEGO
+      documentation: https://phuego.readthedocs.io/en/latest/
+      doi: 10.1101/2023.08.07.552249
+      licence: ["GPL-3.0-only"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'control' ]
+    - mode:
+        type: string
+        description: Abundance mode, global or within_ct
+    - seed_csv:
+        type: file
+        description: Seed set of one cell type written by script 04 (Protein, SYMBOL, RWRS, seed_source)
+        pattern: "*_seed_nodes_phuego_activity_cci__*.csv"
+        ontologies:
+          - edam: http://edamontology.org/format_3752
+  - support_dir:
+      type: directory
+      description: phuEGO support data folder (networks/, resnikbma_sim/, intact/, uniprot_to_gene.tab, ...)
+      pattern: "*"
+      ontologies: []
+output:
+  network:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - phuego/${meta.id}/${mode}/${seed_csv.baseName}:
+          type: directory
+          description: phuEGO results of the seed set (increased/ and decreased/ with KDE networks and modules); absent when fewer than 5 supported seeds remain
+          pattern: "phuego/*/*/*"
+          ontologies: []
+  prep:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - mode:
+          type: string
+          description: Abundance mode
+      - prep/${seed_csv.baseName}:
+          type: directory
+          description: Seed and layer files given to phuEGO, the dropped seeds, and skipped.txt when phuEGO was not run
+          pattern: "prep/*"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_phuego2:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - phuego2:
+          type: string
+          description: Tool name
+      - "2.0.1":
+          type: string
+          description: phuego2 version (the vendored package's --version prints 2.0.0)
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

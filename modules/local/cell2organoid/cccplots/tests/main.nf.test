@@ -1,0 +1,40 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_CCCPLOTS"
+    script "../main.nf"
+    process "CELL2ORGANOID_CCCPLOTS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/cccplots"
+
+    test("kuppe subset - global - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    'global',
+                    [ 'control', 'ischemia' ],
+                    [
+                        file("${baseDir}/assets/test_data/ccc_after_phuego/control/custom_layers_top20_receptors", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/ccc_after_phuego/ischemia/custom_layers_top20_receptors", checkIfExists: true)
+                    ]
+                ]
+                input[1] = file("${baseDir}/assets/test_data/ccc_after_phuego/cell_proportions.csv", checkIfExists: true)
+                input[2] = 'control'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.figures.collect { mode, d -> [ mode, file(d).name ] }).match() }
+            )
+        }
+    }
+}

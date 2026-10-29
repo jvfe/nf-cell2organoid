@@ -1,0 +1,35 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_CELLPROPORTIONS"
+    script "../main.nf"
+    process "CELL2ORGANOID_CELLPROPORTIONS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/cellproportions"
+
+    test("kuppe subset - global - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true)
+                ]
+                input[1] = 'cell_type'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.proportions).match() }
+            )
+        }
+    }
+}

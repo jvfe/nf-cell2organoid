@@ -12,16 +12,28 @@ edit is visible.
 | `02_tf_activity.py` | cell2organoid script 02 (decoupler ULM on CollecTRI) | one addition: `--collectri-csv` reads the CollecTRI table from a CSV (source, target, mor, weight) instead of fetching it from OmniPath at run time, so that tasks need no network. Without the flag the script behaves as the original. | `88e91cd83b01b9c116f0905f1015fc04` |
 | `03.00_DEGs.py` | cell2organoid script 03 (one-versus-rest Wilcoxon markers) | none | `f2cc6f48f29728ee1bdbf9a24c709f04` |
 | `04_bp_seed_nodes_rc_activity_top20.py` | cell2organoid script 04 (three-layer phuEGO seeds with Reactome ORA gating) | none | `63d25747c3ef7f9f38f64e91cd096434` |
+| `05_prepare_phuego_input.sh` | cell2organoid script 05 (`05_scphuego_net_filtered_re_activity_custom_layers.slurm`), steps 0 to 2 | the seed parsing, resnikbma support filter and shadow support folder of the SLURM driver, unchanged, with the paths as arguments instead of array-index arithmetic and a `skipped.txt` marker where the driver exited early. The `phuego2` call itself is in the module. | `1d29d312f9bc9526c4c7ebc002af0cef` |
+| `06_CCC_after_phuego.py` | cell2organoid script 06 (CCI edges kept when ligand and receptor are in the phuEGO networks, CM ligand ranking) | argparse CLI setting the module-level constants (`--results-dir`, `--phuego-root`, `--lr-db`, `--modes`, `--keep-file`, `--conditions`, `--kde-target`, `--cm-priority`, `--target-override`, `--out-subdir`, `--top-ligands`), defaults equal to the original values; `main()` unchanged (original `764e542a217a0f264a1d93b460b565d2`) | `043949ef1c812b7d8c08810cdaf9b633` |
+| `07_CCC_after_phuego_plots_v2.py` | cell2organoid script 07 (communication figures per receiver and sender across conditions) | Agg backend; no folder creation at import; argparse CLI for the constants (`--results-dir`, `--figures-dir`, `--modes`, `--conditions`, `--reference`, `--ccc-subdir`, `--cond-folder`, `--cond-label`, `--cond-color`, `--cell-proportions`), defaults equal to the original values; the literal `NH` delta reference became `--reference`; unknown conditions get their own name as label and a tab10 colour instead of a KeyError (original `a70efb353b6c9dba49ea6009bebcee53`) | `28246eef7657d71a2a604ea2538d601e` |
+| `08_CCC_after_phuego_plots_v2_paracrine.py` | cell2organoid script 08 (script 07 without autocrine edges) | the same changes as 07 (original `31864db0c1425084f464cd0441c772f2`) | `9057a2ec7b8d6e3d7ea070ba8239bc8e` |
+| `09_summarize_enrichr_NH.py` | cell2organoid script 09 (ORA of the reference networks) | none; the libraries are passed as local `.gmt` files, which gseapy reads without the network | `ac2bb54817ae9051cb03866455080f10` |
 | `check_lognorm.py` | this pipeline | preflight that the h5ad has the cell-type column and a log-scaled layer (formerly a heredoc in the SLURM driver) | |
 | `filter_lr_db.py` | this pipeline (sjogren_downstream `scripts/cell2organoid/`) | removes ligand-receptor rows whose receptor, or any `_`-joined subunit, is in an exclusion list | |
 | `filter_markers.py` | this pipeline (sjogren_downstream `scripts/cell2organoid/`) | removes depth-artefact genes (ribosomal, heat-shock, tubulin, proteasome, mitochondrial, translation factors) from the script 03 marker tables | |
 | `compute_spatial_prior.py` | this pipeline | computes per-condition cell-type co-localisation priors (Strategy A), ligand-class distance decay priors (Strategy B), and spot-level LR co-expression permutation support (Strategy D) from Visium `.h5ad` slides | `d00712818539fa83a7353f68c361ecde` |
 | `apply_spatial_ccc.py` | this pipeline | applies spatial priors and/or Strategy D support post-hoc to script 00 CCC tables (Design Choice 2A) | `340dfa6c7c935065b8a46d8542576f20` |
+| `cell_proportions.py` | this pipeline | cell-type percentages of one condition from the h5ad, for the `--cell-proportions` option of scripts 07 and 08 (which otherwise use the authors' cardiac percentages) | |
 
 The two tables in `assets/` come from the same source: `lr_db_curated.csv` is
 `database/LIANA_CellChatDB_CellphoneDB_database_curated.csv` (MD5
 `669adb1dc799bfa99666b3502faaa01d`) and `uniprot_to_gene.tab` is `database/uniprot_to_gene.tab`
 (MD5 `b676cf4ee1fcbb28d8e275c3c577fc8d`).
+
+phuEGO itself (`phuego2` 2.0.1, Giudice, Chen and Petsalaki, EMBL-EBI; bioRxiv
+10.1101/2023.08.07.552249) is not on PyPI or bioconda. The package is vendored unchanged in
+`modules/local/cell2organoid/phuego/resources/usr/bin/phuego/` (MD5 of the sorted per-file MD5 list:
+`8607193f48cd49888ea6719b1695eac2`), with a launcher `phuego2` next to it and its licence (GPL-3.0-only)
+in `modules/local/cell2organoid/phuego/resources/LICENSE_phuego2`. Its own `--version` prints 2.0.0.
 
 Licence: the original scripts were shared without a licence file. Redistribution terms are
 being confirmed with the author; until then this repository stays private.

@@ -400,6 +400,119 @@
                 }
             }
         },
+        "phuego_networks": {
+            "title": "phuEGO networks",
+            "type": "object",
+            "fa_icon": "fas fa-project-diagram",
+            "description": "phuEGO network propagation of each seed set (script 05). Runs only when --phuego_support is given; otherwise the pipeline stops at the seeds.",
+            "properties": {
+                "phuego_support": {
+                    "type": "string",
+                    "description": "phuEGO support data folder (support_data_045: networks/, resnikbma_sim/, intact/, uniprot_to_gene.tab, ...). Linked into tasks, not copied.",
+                    "fa_icon": "fas fa-folder-open",
+                    "format": "directory-path",
+                    "exists": true
+                },
+                "phuego_semsim": {
+                    "type": "string",
+                    "description": "Semantic similarity the propagation uses (phuego2 -ss).",
+                    "fa_icon": "fas fa-font",
+                    "default": "resnikbma",
+                    "enum": [
+                        "resnikbma",
+                        "gic",
+                        "consensus"
+                    ]
+                },
+                "phuego_damping_seed": {
+                    "type": "number",
+                    "description": "Damping factor of the seed propagation (phuego2 -ds).",
+                    "fa_icon": "fas fa-sliders-h",
+                    "default": 0.85,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "phuego_kde_cutoff": {
+                    "type": "string",
+                    "description": "KDE cutoffs, comma-separated; 'optimal' lets phuEGO choose one (phuego2 -k).",
+                    "fa_icon": "fas fa-font",
+                    "default": "optimal,0.7,0.5"
+                },
+                "phuego_fisher_geneset": {
+                    "type": "string",
+                    "description": "Gene sets of the module enrichment, comma-separated from P,F,C,K,R,RT,D,B (phuego2 -fg).",
+                    "fa_icon": "fas fa-font",
+                    "default": "P,RT,K"
+                }
+            }
+        },
+        "network_analyses": {
+            "title": "Network analyses",
+            "type": "object",
+            "fa_icon": "fas fa-chart-bar",
+            "description": "Analyses of the phuEGO networks (scripts 06 to 09).",
+            "properties": {
+                "reference_condition": {
+                    "type": "string",
+                    "description": "Condition the others are compared with (the authors' NH); must be a condition of the samplesheet. Required with --phuego_support.",
+                    "fa_icon": "fas fa-font"
+                },
+                "ccc_kde_target": {
+                    "type": "string",
+                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06).",
+                    "fa_icon": "fas fa-font",
+                    "default": "KDE_0.7"
+                },
+                "ccc_target_override": {
+                    "type": "string",
+                    "description": "Receiver cell type of the ligand ranking in script 06; by default the first cardiomyocyte-like label (ventr_cm, ventricular_cm, atrial_cm, cardiomyocyte, myocyte, cm).",
+                    "fa_icon": "fas fa-font"
+                },
+                "skip_ccc_plots": {
+                    "type": "boolean",
+                    "description": "Leave out the communication figures of scripts 07 and 08.",
+                    "fa_icon": "fas fa-forward",
+                    "default": false
+                },
+                "gobp_gmt": {
+                    "type": "string",
+                    "description": "GO Biological Process library (Enrichr GO_Biological_Process_2025) in GMT format (script 09). Required with --phuego_support.",
+                    "fa_icon": "fas fa-file",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(gmt|txt)$"
+                },
+                "bioplanet_gmt": {
+                    "type": "string",
+                    "description": "BioPlanet library (Enrichr BioPlanet_2019) in GMT format (script 09). Required with --phuego_support.",
+                    "fa_icon": "fas fa-file",
+                    "format": "file-path",
+                    "exists": true,
+                    "pattern": "^\\S+\\.(gmt|txt)$"
+                },
+                "enrich_kde_tags": {
+                    "type": "string",
+                    "description": "KDE folders enriched by script 09, comma-separated.",
+                    "fa_icon": "fas fa-font",
+                    "default": "KDE_optimal,KDE_0.7"
+                },
+                "enrich_alpha": {
+                    "type": "number",
+                    "description": "FDR cutoff of the enrichment (script 09).",
+                    "fa_icon": "fas fa-sliders-h",
+                    "default": 0.01,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                "enrich_top_terms": {
+                    "type": "integer",
+                    "description": "Terms per cell type in the script 09 plots.",
+                    "fa_icon": "fas fa-sort-numeric-up",
+                    "default": 20,
+                    "minimum": 1
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -649,6 +762,12 @@
         },
         {
             "$ref": "#/$defs/seed_nodes"
+        },
+        {
+            "$ref": "#/$defs/phuego_networks"
+        },
+        {
+            "$ref": "#/$defs/network_analyses"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

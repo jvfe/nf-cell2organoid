@@ -17,14 +17,18 @@
   <img src="docs/images/cell2seeds_metro.svg" alt="jvfe/cell2seeds metro map" width="100%">
 </p>
 
-**jvfe/cell2seeds** is a bioinformatics pipeline that runs scripts 00 to 04 of the
+**jvfe/cell2seeds** is a bioinformatics pipeline that runs scripts 00 to 09 of the
 [cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI) on single-cell RNA-seq
 data split into conditions. For every condition and cell type it scores ligand-receptor
 communication, ranks the receptors each cell type receives through, scores transcription-factor
-activity, finds markers, and assembles the seed sets that the phuEGO network propagation takes
-as input. The analysis scripts are the authors' own files, called unchanged from `bin/`; the
-pipeline adds the plumbing: one process per script, per-process conda environments and
-containers, parameters with the published defaults, a samplesheet, a test profile and resume.
+activity, finds markers, and assembles seed sets. phuEGO then propagates each seed set over the
+protein network, and the resulting networks filter the communication edges, are drawn across
+conditions and are tested for pathway enrichment in the control. The analysis scripts are the
+authors' own files in `bin/`; the scripts that had no command line (06, 07, 08) received one
+whose defaults are the original settings, and every change is listed in
+[bin/PROVENANCE.md](bin/PROVENANCE.md). The pipeline adds the plumbing: one process per script,
+per-process conda environments and containers, parameters with the published defaults, a
+samplesheet, a test profile and resume.
 
 1. Optional: drop excluded receptors from the ligand-receptor table (`filter_lr_db.py`)
 2. Communication scoring with competition, receptor saturation and a permutation null (script 00), once per condition and abundance mode
@@ -32,7 +36,11 @@ containers, parameters with the published defaults, a samplesheet, a test profil
 4. Transcription-factor activity with decoupler and CollecTRI (script 02)
 5. One-versus-rest markers (script 03), optionally without depth-artefact gene families (`filter_markers.py`)
 6. phuEGO seed sets per cell type: top receptors, Reactome-gated top TFs, marker fill, UniProt expansion (script 04)
-7. Software versions and the parameter summary in a MultiQC report
+7. With `--phuego_support`: phuEGO network propagation of every seed set (script 05)
+8. Communication edges kept when ligand and receptor sit in the sender's and receiver's networks, with a ligand ranking for the cardiomyocyte receiver (script 06)
+9. Communication figures across conditions, all edges and paracrine only, against `--reference_condition` (scripts 07 and 08)
+10. Pathway enrichment of the control networks against Reactome, GO BP and BioPlanet (script 09)
+11. Software versions and the parameter summary in a MultiQC report
 
 The map above is drawn with [nf-metro](https://github.com/seqeralabs/nf-metro) from
 `docs/images/cell2seeds_metro.mmd`; its stations are mapped to the process names, so
@@ -42,11 +50,11 @@ on it. Regenerate it with
 
 ### Roadmap
 
-The propagation and comparison half of the method (phuEGO, script 05, and the downstream
-scripts 06 to 13 that compare networks between conditions and propose receptor-to-module
-targets) is the core of cell2organoid and will be added as further modules once the phuEGO
-support data (the Resnik similarity files) can be distributed with a test profile. Until then
-the seed files written under `seeds/` are the hand-over point to a phuEGO run. A spatial
+Scripts 10 to 13 (condition-versus-control pathway bands, the outgoing-ligand Sankeys, the
+module coupling analysis and the receptor-guided target scoring) come next. Script 10 and two of
+the four analyses of script 12 read files from producer scripts that are not in the authors'
+folder yet. phuEGO needs about 5 GB of its 30 GB support data, so the `test` profile stops at
+the seed sets; the phuEGO stage is tested with stubs and on full data. A spatial
 term for the communication scoring is the other planned addition: the paired snRNA-seq and
 Visium data for it, where they sit, how they pair and the design options are in
 [docs/spatial_data.md](docs/spatial_data.md) and [docs/spatial_strategies.md](docs/spatial_strategies.md).

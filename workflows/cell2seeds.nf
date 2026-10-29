@@ -7,6 +7,7 @@ include { CELL2ORGANOID_FILTERLRDB } from '../modules/local/cell2organoid/filter
 include { CELL2ORGANOID_SEEDNODES  } from '../modules/local/cell2organoid/seednodes/main'
 include { CCC_RECEPTOR_ACTIVITY    } from '../subworkflows/local/ccc_receptor_activity/main'
 include { CELLTYPE_PRIORS          } from '../subworkflows/local/celltype_priors/main'
+include { PHUEGO_NETWORKS          } from '../subworkflows/local/phuego_networks/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -35,6 +36,12 @@ workflow CELL2SEEDS {
     uniprot_map        // string: UniProt accession to symbol map
     abundance_modes    // string: comma-separated abundance modes
     filter_markers     // boolean: apply the marker blacklist
+    celltype_col       // string: cell-type column of obs
+    phuego_support     // string: phuEGO support data folder; without it the pipeline stops at the seeds
+    reference_condition // string: control condition the others are compared with (scripts 07 to 09)
+    gobp_gmt           // string: GO Biological Process GMT (script 09)
+    bioplanet_gmt      // string: BioPlanet GMT (script 09)
+    skip_ccc_plots     // boolean: leave out the figures of scripts 07 and 08
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -89,6 +96,26 @@ workflow CELL2SEEDS {
         channel.value(file(reactome_gmt, checkIfExists: true)),
         channel.value(reactome_lib),
     )
+
+    //
+    // SUBWORKFLOW: phuEGO networks and the analyses that read them (scripts 05 to 09)
+    //
+    if (phuego_support) {
+        PHUEGO_NETWORKS(
+            CELL2ORGANOID_SEEDNODES.out.seeds,
+            CCC_RECEPTOR_ACTIVITY.out.highconf,
+            ch_samplesheet,
+            ch_lr_db,
+            file(phuego_support, checkIfExists: true, type: 'dir'),
+            file(uniprot_map, checkIfExists: true),
+            file(reactome_gmt, checkIfExists: true),
+            file(gobp_gmt, checkIfExists: true),
+            file(bioplanet_gmt, checkIfExists: true),
+            reference_condition,
+            celltype_col,
+            skip_ccc_plots,
+        )
+    }
 
     //
     // Collate and save software versions
