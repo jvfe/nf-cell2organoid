@@ -682,14 +682,24 @@
                 "spatial_strategy": {
                     "type": "string",
                     "default": "B",
-                    "enum": ["none", "A", "B", "D", "BD"],
+                    "enum": [
+                        "none",
+                        "A",
+                        "B",
+                        "D",
+                        "BD"
+                    ],
                     "description": "Spatial strategy: 'A' (cell-type co-localisation prior), 'B' (ligand-class distance decay), 'D' (spot-level LR co-expression support), 'BD' (combined B and D), or 'none'."
                 },
                 "spatial_mode": {
                     "type": "string",
                     "default": "post",
-                    "enum": ["post", "in_loop"],
-                    "description": "Where spatial weights enter the CCC pipeline: 'post' (2A, reweights script 00 output before script 01) or 'in_loop' (2B, weights paracrine competition denominator, IPF saturation, and reachability inside script 00)."
+                    "enum": [
+                        "post",
+                        "in_loop",
+                        "end"
+                    ],
+                    "description": "Where spatial weights enter the CCC pipeline: 'post' (2A, reweights script 00 output before script 01) or 'in_loop' (2B, weights paracrine competition denominator, IPF saturation, and reachability inside script 00). 'end' (route 2) scores without spatial weights and maps the final phuEGO networks and script 06 interactions onto the slides instead; it needs --phuego_support."
                 },
                 "spatial_lambda_secreted": {
                     "type": "number",
@@ -734,6 +744,34 @@
                 "spatial_celltype_cols": {
                     "type": "string",
                     "description": "Optional comma-separated list of cell-type proportion columns in Visium obs (auto-detected by default)."
+                },
+                "spatial_network_kde": {
+                    "type": "string",
+                    "description": "phuEGO KDE folder whose networks are mapped onto the slides (spatial_mode end).",
+                    "fa_icon": "fas fa-font",
+                    "default": "KDE_0.7"
+                },
+                "spatial_network_n_null": {
+                    "type": "integer",
+                    "description": "Random gene sets per network, module and interaction response (spatial_mode end).",
+                    "fa_icon": "fas fa-sort-numeric-up",
+                    "default": 1000,
+                    "minimum": 50
+                },
+                "spatial_network_min_genes": {
+                    "type": "integer",
+                    "description": "Genes detected on a slide that a network, module or response set needs to be tested (spatial_mode end).",
+                    "fa_icon": "fas fa-sort-numeric-up",
+                    "default": 5,
+                    "minimum": 2
+                },
+                "spatial_network_q": {
+                    "type": "number",
+                    "description": "FDR cutoff of the localisation and interaction calls (spatial_mode end).",
+                    "fa_icon": "fas fa-sliders-h",
+                    "default": 0.05,
+                    "minimum": 0,
+                    "maximum": 1
                 }
             }
         }

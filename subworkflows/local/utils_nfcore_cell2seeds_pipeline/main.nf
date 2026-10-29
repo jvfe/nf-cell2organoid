@@ -85,6 +85,9 @@ workflow PIPELINE_INITIALISATION {
     //
     // The phuEGO stage needs its references up front, not after hours of scoring
     //
+    if (params.spatial_input && params.spatial_mode == 'end' && !params.phuego_support) {
+        error("--spatial_mode end maps the phuEGO networks onto the slides, so it needs --phuego_support")
+    }
     if (params.phuego_support) {
         def missing = [ 'reference_condition', 'reactome_gmt', 'gobp_gmt', 'bioplanet_gmt' ].findAll { name -> !params[name] }
         if (missing) {

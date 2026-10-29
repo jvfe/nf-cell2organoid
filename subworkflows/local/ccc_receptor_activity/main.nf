@@ -25,7 +25,8 @@ workflow CCC_RECEPTOR_ACTIVITY {
     def ch_ccc_dir  = channel.empty()
     def ch_highconf = channel.empty()
 
-    if (!has_spatial || spatial_strategy == 'none') {
+    // route 2 (--spatial_mode end) scores without spatial weights; its spatial step comes after phuEGO
+    if (!has_spatial || spatial_strategy == 'none' || spatial_mode == 'end') {
         def ch_h5ad_by_mode = ch_h5ad
             .combine(ch_modes)
             .map { meta, h5ad, mode -> [ meta, mode, h5ad ] }

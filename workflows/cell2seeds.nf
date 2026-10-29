@@ -8,6 +8,7 @@ include { CELL2ORGANOID_SEEDNODES  } from '../modules/local/cell2organoid/seedno
 include { CCC_RECEPTOR_ACTIVITY    } from '../subworkflows/local/ccc_receptor_activity/main'
 include { CELLTYPE_PRIORS          } from '../subworkflows/local/celltype_priors/main'
 include { PHUEGO_NETWORKS          } from '../subworkflows/local/phuego_networks/main'
+include { CELL2ORGANOID_SPATIALNETWORK } from '../modules/local/cell2organoid/spatialnetwork/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -26,7 +27,7 @@ workflow CELL2SEEDS {
     ch_samplesheet     // channel: [ val(meta), path(h5ad) ] read in from --input
     ch_spatial         // channel: [ val(meta), val(slide_ids), path(visium_h5ads) ] from --spatial_input
     spatial_strategy   // string: 'none', 'A', 'B', 'D', 'BD'
-    spatial_mode       // string: 'post' (2A) or 'in_loop' (2B)
+    spatial_mode       // string: 'post' (2A), 'in_loop' (2B) or 'end' (route 2: spatial mapping after phuEGO)
     has_spatial        // boolean: true when --spatial_input is provided
     lr_db              // string: ligand-receptor table
     excluded_receptors // string: optional receptor exclusion list
@@ -115,6 +116,33 @@ workflow CELL2SEEDS {
             celltype_col,
             skip_ccc_plots,
         )
+
+        //
+        // MODULE: route 2, the final networks and interactions mapped onto the Visium slides
+        //
+        if (has_spatial && spatial_mode == 'end') {
+            def ch_mode_networks = PHUEGO_NETWORKS.out.networks
+                .map { _meta, mode, dirs -> [ mode, dirs ] }
+                .groupTuple()
+                .map { mode, dirs -> [ mode, dirs.flatten() ] }
+            def ch_mode_edges = PHUEGO_NETWORKS.out.ccc_phuego
+                .map { meta, mode, dir -> [ mode, meta.id, dir ] }
+                .groupTuple()
+            def ch_slides = ch_spatial
+                .map { meta, slide_ids, visium -> [ meta.id, slide_ids, visium instanceof List ? visium : [visium] ] }
+                .toList()
+                .map { conds ->
+                    def rows  = conds.collectMany { cond, ids, files -> [ ids, files ].transpose().collect { id, f -> [ cond, id, f.name ] } }
+                    def files = conds.collectMany { _cond, _ids, files -> files }
+                    [ rows, files ]
+                }
+
+            CELL2ORGANOID_SPATIALNETWORK(
+                ch_mode_networks.join(ch_mode_edges),
+                ch_slides,
+                ch_lr_db,
+            )
+        }
     }
 
     //

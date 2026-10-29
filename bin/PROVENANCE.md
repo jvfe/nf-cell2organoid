@@ -22,6 +22,7 @@ edit is visible.
 | `filter_markers.py` | this pipeline (sjogren_downstream `scripts/cell2organoid/`) | removes depth-artefact genes (ribosomal, heat-shock, tubulin, proteasome, mitochondrial, translation factors) from the script 03 marker tables | |
 | `compute_spatial_prior.py` | this pipeline | computes per-condition cell-type co-localisation priors (Strategy A), ligand-class distance decay priors (Strategy B), and spot-level LR co-expression permutation support (Strategy D) from Visium `.h5ad` slides | `d00712818539fa83a7353f68c361ecde` |
 | `apply_spatial_ccc.py` | this pipeline | applies spatial priors and/or Strategy D support post-hoc to script 00 CCC tables (Design Choice 2A) | `340dfa6c7c935065b8a46d8542576f20` |
+| `map_networks_to_space.py` | this pipeline | route 2 of the spatial benchmark (`--spatial_mode end`): maps the final phuEGO networks and script 06 interactions onto the Visium slides (module localisation against expression-matched random gene sets, cell-type specificity, interaction proximity/co-expression/receiver response, condition swap); imports the kernels, abundance handling and Strategy D test of `compute_spatial_prior.py` | `2176432ca493e1b992e7a5254b4d217a` |
 | `cell_proportions.py` | this pipeline | cell-type percentages of one condition from the h5ad, for the `--cell-proportions` option of scripts 07 and 08 (which otherwise use the authors' cardiac percentages) | |
 
 The two tables in `assets/` come from the same source: `lr_db_curated.csv` is

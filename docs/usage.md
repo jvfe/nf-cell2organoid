@@ -131,6 +131,28 @@ first). Data without such a label need `--ccc_target_override <cell type>`. Scri
 size their nodes by the cell-type percentages of each condition, computed from the h5ad, and can
 be left out with `--skip_ccc_plots`.
 
+## Spatial evidence after phuEGO (`--spatial_mode end`)
+
+With `--spatial_input` and `--spatial_mode end` the communication scoring runs without spatial
+weights, and after phuEGO and script 06 the final networks and interactions are mapped onto the
+Visium slides of each condition (`bin/map_networks_to_space.py`, one task per abundance mode across
+all conditions; it needs `--phuego_support`):
+
+- module localisation: per slide, each detected gene (smoothed over its spot and 0-1 hop
+  neighbours) is correlated with each cell type's abundance (smoothed the same way); a network or
+  phuEGO module is localised when the mean correlation of its genes with its own cell type beats
+  `--spatial_network_n_null` random gene sets matched in size and expression bin, combined across
+  slides (Stouffer) with BH correction, and positive on at least half of the slides. It is computed
+  on all genes, on seed genes and on propagated (non-seed) genes;
+- specificity: the same z-score against every cell type; own minus the highest other;
+- interaction support per script 06 edge: proximity (co-occurrence of sender and receiver
+  abundances under the kernel of the ligand category, ranked against all cell-type pairs of the
+  slide, since proportions sum to one per spot), ligand-receptor co-expression (the Strategy D
+  test) and receiver response (the receiver's module holding the receptor, minus all ligand and
+  receptor genes, against the neighbourhood ligand level, weighted by receiver abundance), giving
+  the classes strong, supported, proximity_only, unsupported and not_testable;
+- condition swap: each condition's networks scored on every condition's slides.
+
 ## Running the pipeline
 
 ```bash

@@ -1,0 +1,23 @@
+{
+    "kuppe subset - global - stub": {
+        "content": [
+            [
+                [
+                    "global",
+                    "interaction_support.csv"
+                ]
+            ],
+            [
+                [
+                    "global",
+                    "module_localisation.csv"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-29T13:36:24.740512982",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}
