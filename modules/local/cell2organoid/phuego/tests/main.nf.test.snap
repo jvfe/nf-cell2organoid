@@ -1,0 +1,36 @@
+{
+    "kuppe subset - global - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    "Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    "Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global"
+                ]
+            ],
+            [
+                [
+                    "CELL2ORGANOID_PHUEGO",
+                    "phuego2",
+                    "2.0.1"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-29T10:59:52.074093757",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

@@ -1,0 +1,36 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_PHUEGO"
+    script "../main.nf"
+    process "CELL2ORGANOID_PHUEGO"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/phuego"
+
+    test("kuppe subset - global - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    'global',
+                    file("${baseDir}/assets/test_data/seeds/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global.csv", checkIfExists: true)
+                ]
+                input[1] = file("${baseDir}/assets/test_data", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.network.collect { meta, mode, f -> [ meta, mode, file(f).name ] }, process.out.prep.collect { meta, mode, f -> [ meta, mode, file(f).name ] }, process.out.versions_phuego2).match() }
+            )
+        }
+    }
+}
