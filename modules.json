@@ -1,6 +1,6 @@
 {
-    "name": "jvfe/cell2seeds",
-    "homePage": "https://github.com/jvfe/cell2seeds",
+    "name": "jvfe/nf-cell2organoid",
+    "homePage": "https://github.com/jvfe/nf-cell2organoid",
     "repos": {
         "https://github.com/nf-core/modules.git": {
             "modules": {

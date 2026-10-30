@@ -1,0 +1,137 @@
+%%metro title: jvfe/nf-cell2organoid
+%%metro caption: The cell2organoid method as a Nextflow pipeline: scripts 00 to 09 and 11 to 13 (script 10 waits for a missing producer script)
+%%metro style: nfcore
+%%metro legend: bl
+%%metro line_order: definition
+%%metro line: ccc | Communication scoring (scripts 00, 01) | #2db572
+%%metro line: priors | Cell-type priors (scripts 02, 03, 03b) | #0570b0
+%%metro line: phuego | phuEGO networks and comparison (scripts 05 to 13, with --phuego_support) | #e6550d
+%%metro line: spatial | Visium evidence (optional, --spatial_mode in_loop, end or both) | #756bb1 | dashed
+%%metro file: samplesheet | CSV | samplesheet
+%%metro files: h5ad | h5ad | one per condition
+%%metro file: spatial_sheet | CSV | spatial_input
+%%metro files: visium_h5ad | h5ad | Visium slides
+%%metro file: lrdb | LR | ligand-receptor table
+%%metro file: collectri | TF | CollecTRI regulons
+%%metro file: reactome | GMT | Reactome library
+%%metro files: gmts | GMT | GO BP, BioPlanet
+%%metro files: seeds_out | seeds | per cell type
+%%metro file: report | HTML | MultiQC report
+%%metro marker: filterlrdb | circle, open
+%%metro marker: lrrange | circle, open
+%%metro marker: spatialprior | circle, open
+%%metro marker: cccspatial | circle, open
+%%metro marker: spatialnetwork | circle, open
+%%metro marker: filtermarkers | circle, open
+%%metro marker: cellproportions | circle, open
+%%metro marker: cccplots | circle, open
+%%metro marker: cccsankey | circle, open
+%%metro marker_legend: circle, open | optional step
+%%metro grid: inputs | 0,0,2
+%%metro grid: scoring | 1,0
+%%metro grid: priors_section | 1,1
+%%metro grid: seeds_section | 2,0
+%%metro grid: networks_section | 3,0
+%%metro grid: comparison | 3,1
+%%metro grid: reporting | 4,1
+%%metro direction: comparison | LR
+%%metro group: once per condition x abundance mode | ccc, cccspatial, receptoractivity, seednodes | below
+%%metro process: filterlrdb | CELL2ORGANOID_FILTERLRDB
+%%metro process: ccc | CELL2ORGANOID_CCC
+%%metro process: lrrange | CELL2ORGANOID_LRRANGE
+%%metro process: spatialprior | CELL2ORGANOID_SPATIALPRIOR
+%%metro process: cccspatial | CELL2ORGANOID_CCCSPATIAL
+%%metro process: spatialnetwork | CELL2ORGANOID_SPATIALNETWORK
+%%metro process: receptoractivity | CELL2ORGANOID_RECEPTORACTIVITY
+%%metro process: tfactivity | CELL2ORGANOID_TFACTIVITY
+%%metro process: degs | CELL2ORGANOID_DEGS
+%%metro process: filtermarkers | CELL2ORGANOID_FILTERMARKERS
+%%metro process: seednodes | CELL2ORGANOID_SEEDNODES
+%%metro process: phuego | CELL2ORGANOID_PHUEGO
+%%metro process: cccafterphuego | CELL2ORGANOID_CCCAFTERPHUEGO
+%%metro process: cellproportions | CELL2ORGANOID_CELLPROPORTIONS
+%%metro process: cccplots | CELL2ORGANOID_CCCPLOTS
+%%metro process: cccsankey | CELL2ORGANOID_CCCSANKEY
+%%metro process: enrichreference | CELL2ORGANOID_ENRICHREFERENCE
+%%metro process: modulecoupling | CELL2ORGANOID_MODULECOUPLING
+%%metro process: receptortargets | CELL2ORGANOID_RECEPTORTARGETS
+%%metro process: multiqc | MULTIQC
+graph LR
+    subgraph inputs [Inputs]
+        samplesheet[ ]
+        h5ad[ ]
+        lrdb[ ]
+        collectri[ ]
+        reactome[ ]
+        gmts[ ]
+        spatial_sheet[ ]
+        visium_h5ad[ ]
+        samplesheet -->|ccc,priors| h5ad
+        spatial_sheet -->|spatial| visium_h5ad
+    end
+    subgraph scoring [Communication scoring]
+        filterlrdb[Exclude receptors]
+        ccc[Scoring 00]
+        receptoractivity[Receptors 01]
+        lrrange[Signalling ranges]
+        spatialprior[Spatial priors B/D]
+        cccspatial[Scoring 00, spatial weights]
+        filterlrdb -->|ccc| ccc
+        filterlrdb -->|spatial| lrrange
+        lrrange -->|spatial| spatialprior
+        spatialprior -->|spatial| cccspatial
+        ccc -->|ccc| receptoractivity
+        cccspatial -->|spatial| receptoractivity
+    end
+    subgraph priors_section [Cell-type priors]
+        tfactivity[TF activity 02]
+        degs[Markers 03]
+        filtermarkers[Marker blacklist 03b]
+        degs -->|priors| filtermarkers
+    end
+    subgraph seeds_section [Seed assembly]
+        seednodes[Seed nodes 04]
+        seeds_out[ ]
+        seednodes -->|ccc,priors,spatial| seeds_out
+    end
+    subgraph networks_section [phuEGO networks]
+        phuego[phuEGO 05]
+        cccafterphuego[CCC in networks 06]
+        spatialnetwork[Networks on slides]
+        phuego -->|phuego,spatial| cccafterphuego
+        cccafterphuego -->|spatial| spatialnetwork
+    end
+    subgraph comparison [Comparison across conditions]
+        cellproportions[Cell proportions]
+        cccplots[CCC figures 07, 08]
+        cccsankey[Ligand Sankeys 11]
+        enrichreference[Control enrichment 09]
+        modulecoupling[Module coupling 12]
+        receptortargets[Receptor targets 13]
+        cellproportions -->|phuego| cccplots
+        cccplots -->|phuego| cccsankey
+        enrichreference -->|phuego| modulecoupling
+    end
+    subgraph reporting [Reporting]
+        multiqc[MultiQC]
+        report[ ]
+        multiqc -->|ccc,priors,phuego| report
+    end
+    lrdb -->|ccc,spatial| filterlrdb
+    visium_h5ad -->|spatial| spatialprior
+    h5ad -->|ccc| ccc
+    h5ad -->|priors| tfactivity
+    h5ad -->|priors| degs
+    collectri -->|priors| tfactivity
+    receptoractivity -->|ccc,spatial| seednodes
+    tfactivity -->|priors| seednodes
+    filtermarkers -->|priors| seednodes
+    reactome -->|ccc| seednodes
+    seeds_out -->|phuego,spatial| phuego
+    cccafterphuego -->|phuego| cellproportions
+    phuego -->|phuego| enrichreference
+    gmts -->|phuego| enrichreference
+    cccafterphuego -->|phuego| receptortargets
+    modulecoupling -->|phuego| receptortargets
+    receptortargets -->|phuego| multiqc
+    seednodes -->|ccc,priors| multiqc

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
-# Modified for cell2seeds (nf-core style pipeline task); analysis logic unchanged:
+# Modified for nf-cell2organoid (nf-core style pipeline task); analysis logic unchanged:
 #   - --cond-folder COND=FOLDER (repeatable) replaces the built-in COND_TO_FOLDER map,
 #     which only knows the authors' condition names; without it a condition missing
 #     from the map has its CCC results silently skipped. Without the flag the script
@@ -1387,7 +1387,7 @@ def main() -> None:
     ap.add_argument("--ccc_subdir", default="custom_layers_top20_receptors")
     ap.add_argument("--cond-folder", dest="cond_folder", action="append", metavar="COND=FOLDER",
                     default=None, help="Condition -> CCC results folder; repeatable, replaces the "
-                                       "built-in COND_TO_FOLDER map (cell2seeds)")
+                                       "built-in COND_TO_FOLDER map (nf-cell2organoid)")
     ap.add_argument("--ccc_mode", default="global")
 
     # B — target matrix
@@ -1420,7 +1420,7 @@ def main() -> None:
     ap.add_argument("--top_terms", type=int, default=15)
 
     args, _ = ap.parse_known_args()
-    if args.cond_folder:  # cell2seeds: --cond-folder replaces the built-in map
+    if args.cond_folder:  # nf-cell2organoid: --cond-folder replaces the built-in map
         COND_TO_FOLDER.clear()
         for item in args.cond_folder:
             cond, sep, folder = item.partition("=")

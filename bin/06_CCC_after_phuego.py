@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
-# Modified for cell2seeds (nf-core style pipeline task); analysis/plotting logic unchanged:
+# Modified for nf-cell2organoid (nf-core style pipeline task); analysis/plotting logic unchanged:
 #   - argparse CLI (cli()) sets the existing module-level globals; defaults equal the
 #     original hard-coded values: --results-dir (RESULTS), --phuego-root (NEW_PHUEGO_ROOT),
 #     --lr-db (LR_DB_PATH), --modes (MODES), --keep-file (KEEP_FILE), --conditions
@@ -1274,7 +1274,7 @@ def main():
     print("="*60)
 
 
-# ── command line (cell2seeds) ───────────────────────────────────────────────
+# ── command line (nf-cell2organoid) ───────────────────────────────────────────────
 def _build_parser():
     import argparse
     p = argparse.ArgumentParser(

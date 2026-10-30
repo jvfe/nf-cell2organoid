@@ -14,7 +14,7 @@ include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
-include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_cell2seeds_pipeline'
+include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_nf_cell2organoid_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -22,7 +22,7 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_cell
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-workflow CELL2SEEDS {
+workflow NF_CELL2ORGANOID {
 
     take:
     ch_samplesheet     // channel: [ val(meta), path(h5ad) ] read in from --input
@@ -177,7 +177,7 @@ workflow CELL2SEEDS {
         .mix(topic_versions_string)
         .collectFile(
             storeDir: "${outdir}/pipeline_info",
-            name:  'cell2seeds_software_'  + 'mqc_'  + 'versions.yml',
+            name:  'nf_cell2organoid_software_'  + 'mqc_'  + 'versions.yml',
             sort: true,
             newLine: true
         )
@@ -197,7 +197,7 @@ workflow CELL2SEEDS {
     MULTIQC(
         ch_multiqc_files.flatten().collect().map { files ->
             [
-                [id: 'cell2seeds'],
+                [id: 'nf-cell2organoid'],
                 files,
                 multiqc_config
                     ? file(multiqc_config, checkIfExists: true)

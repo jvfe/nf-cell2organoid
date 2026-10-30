@@ -1,6 +1,6 @@
 ---
 title: "Spatial Evidence at the Seeds or at the End"
-subtitle: "A three-run comparison of where to bring Visium data into `cell2seeds`, on the full Kuppe et al. (2022) myocardial infarction atlas"
+subtitle: "A three-run comparison of where to bring Visium data into `nf-cell2organoid`, on the full Kuppe et al. (2022) myocardial infarction atlas"
 author: "João Vitor F. Cavalcante & Collaborators"
 date: "2026-10-29"
 format:
@@ -16,7 +16,7 @@ format:
 
 ## Summary
 
-`cell2seeds` turns single-nucleus RNA-seq into cell-type signalling networks: it scores ligand–receptor communication (script 00), ranks the receptors each cell type receives through (01), builds seed sets from those receptors, transcription factors and markers (04), propagates each seed set over the protein network with phuEGO (05), and keeps the communication edges whose ligand and receptor sit in the sender's and receiver's networks (06). Spatial transcriptomics can enter this chain at two very different points, and this report compares them side by side, against a run that uses no spatial data at all:
+`nf-cell2organoid` turns single-nucleus RNA-seq into cell-type signalling networks: it scores ligand–receptor communication (script 00), ranks the receptors each cell type receives through (01), builds seed sets from those receptors, transcription factors and markers (04), propagates each seed set over the protein network with phuEGO (05), and keeps the communication edges whose ligand and receptor sit in the sender's and receiver's networks (06). Spatial transcriptomics can enter this chain at two very different points, and this report compares them side by side, against a run that uses no spatial data at all:
 
 | Run | Spatial evidence | What it changes |
 |:---|:---|:---|
@@ -248,6 +248,6 @@ What the baseline reaches anyway are receptors of well-connected pathways: `KDR`
 
 ## Reproducibility
 
-- Pipeline: `jvfe/cell2seeds`, branch `feat/spatial-ccc`; `--spatial_mode end` (baseline and route 2) and `--spatial_mode in_loop --spatial_strategy BD` (route 1), with `docs/benchmark_routes/params_common.yaml` and `run_routes.sh`.
+- Pipeline: `jvfe/nf-cell2organoid`, branch `feat/spatial-ccc`; `--spatial_mode end` (baseline and route 2) and `--spatial_mode in_loop --spatial_strategy BD` (route 1), with `docs/benchmark_routes/params_common.yaml` and `run_routes.sh`.
 - Inputs: `docs/benchmark_routes/build_full_inputs.py` on the Kuppe et al. (2022) CELLxGENE single-nucleus object; Visium slides from the same collection.
 - Tables: `docs/benchmark_routes/collect_route_metrics.py` (run on the cluster) → `data/`; figures: `generate_route_figures.py` → `figures/`; seed recovery: `seed_recovery.py` on the two runs' result folders with `assets/uniprot_to_gene.tab` → `data/derived_seed_recovery*.csv`.

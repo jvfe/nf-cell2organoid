@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
-# Modified for cell2seeds (nf-core style pipeline task); analysis/plotting logic unchanged:
+# Modified for nf-cell2organoid (nf-core style pipeline task); analysis/plotting logic unchanged:
 #   - matplotlib.use("Agg") before pyplot import (headless tasks).
 #   - No filesystem side effects at import: os.makedirs(FIGURES_BASE) moved to
 #     _configure_from_args(), run only under `if __name__ == "__main__":` via cli().
@@ -65,7 +65,7 @@ import numpy as np
 import pandas as pd
 
 import matplotlib
-matplotlib.use("Agg")  # cell2seeds: headless
+matplotlib.use("Agg")  # nf-cell2organoid: headless
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
 import matplotlib.colors as mcolors
@@ -90,8 +90,8 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 BASE = "/nfs/research/petsalaki/users/iguaracy/scRNA_seq_analysis/R/Cardiac_organoid/project"
 RESULTS      = os.path.join(BASE, "results", "CCC_results_v3_3_lognorm")
 FIGURES_BASE = os.path.join(BASE, "results", "figures", "custom_layers_top20_receptors_lognorm")
-# cell2seeds: os.makedirs(FIGURES_BASE) moved to _configure_from_args()
-CCC_SUBDIR = "custom_layers_top20_receptors"  # cell2seeds: --ccc-subdir
+# nf-cell2organoid: os.makedirs(FIGURES_BASE) moved to _configure_from_args()
+CCC_SUBDIR = "custom_layers_top20_receptors"  # nf-cell2organoid: --ccc-subdir
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -128,7 +128,7 @@ COND_TO_FOLDER = {
     "MI_ischaemic": "heart_MI_ischaemic_heart_lognorm_CCC_no_spatial",
 }
 
-# cell2seeds: fallbacks for conditions without a configured label / colour.
+# nf-cell2organoid: fallbacks for conditions without a configured label / colour.
 _COND_FALLBACK_PALETTE = [  # matplotlib tab10
     "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd",
     "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf",
@@ -1355,7 +1355,7 @@ def main() -> None:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  CLI (cell2seeds)
+#  CLI (nf-cell2organoid)
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _parse_kv(items, flag: str) -> Dict[str, str]:

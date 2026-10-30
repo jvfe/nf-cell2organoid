@@ -7,8 +7,8 @@ keywords:
 tools:
   - cell2organoid:
       description: "Script annotate_lr_range.py of this pipeline"
-      homepage: https://github.com/jvfe/cell2seeds
-      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      homepage: https://github.com/jvfe/nf-cell2organoid
+      documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]
       identifier: ""
 input:

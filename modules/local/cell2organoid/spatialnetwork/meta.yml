@@ -7,8 +7,8 @@ keywords:
 tools:
   - map_networks_to_space:
       description: "bin/map_networks_to_space.py of this pipeline; reuses the kernels and the Strategy D test of bin/compute_spatial_prior.py"
-      homepage: https://github.com/jvfe/cell2seeds
-      documentation: https://github.com/jvfe/cell2seeds/blob/main/docs/usage.md
+      homepage: https://github.com/jvfe/nf-cell2organoid
+      documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/docs/usage.md
       licence: ["Pending; see bin/PROVENANCE.md"]
       identifier: ""
 input:

@@ -9,12 +9,12 @@ Content-Type: text/html; charset=utf-8
 $email_html
 
 --nfcoremimeboundary
-Content-Type: image/png;name="jvfe-cell2seeds_logo.png"
+Content-Type: image/png;name="jvfe-nf-cell2organoid_logo.png"
 Content-Transfer-Encoding: base64
 Content-ID: <nfcorepipelinelogo>
-Content-Disposition: inline; filename="jvfe-cell2seeds_logo_light.png"
+Content-Disposition: inline; filename="jvfe-nf-cell2organoid_logo_light.png"
 
-<% out << new File("$projectDir/assets/jvfe-cell2seeds_logo_light.png").
+<% out << new File("$projectDir/assets/jvfe-nf-cell2organoid_logo_light.png").
     bytes.
     encodeBase64().
     toString().

@@ -6,9 +6,9 @@ lint:
   files_unchanged:
     - docs/CONTRIBUTING.md
     - CODE_OF_CONDUCT.md
-    - assets/nf-core-cell2seeds_logo_light.png
-    - docs/images/nf-core-cell2seeds_logo_light.png
-    - docs/images/nf-core-cell2seeds_logo_dark.png
+    - assets/nf-core-nf-cell2organoid_logo_light.png
+    - docs/images/nf-core-nf-cell2organoid_logo_light.png
+    - docs/images/nf-core-nf-cell2organoid_logo_dark.png
     - .github/ISSUE_TEMPLATE/bug_report.yml
     - .github/PULL_REQUEST_TEMPLATE.md
     - assets/email_template.txt
@@ -25,9 +25,9 @@ lint:
     - report_comment
   files_exist:
     - CODE_OF_CONDUCT.md
-    - assets/nf-core-cell2seeds_logo_light.png
-    - docs/images/nf-core-cell2seeds_logo_light.png
-    - docs/images/nf-core-cell2seeds_logo_dark.png
+    - assets/nf-core-nf-cell2organoid_logo_light.png
+    - docs/images/nf-core-nf-cell2organoid_logo_light.png
+    - docs/images/nf-core-nf-cell2organoid_logo_dark.png
     - .github/ISSUE_TEMPLATE/config.yml
     - .github/workflows/awstest.yml
     - .github/workflows/awsfulltest.yml
@@ -36,12 +36,12 @@ lint:
 
 template:
   org: jvfe
-  name: cell2seeds
-  description: Ligand-receptor communication scoring, receptor and TF activity and phuEGO seed sets per cell type from single-cell h5ad files (the cell2organoid method, scripts 00 to 04)
+  name: nf-cell2organoid
+  description: Cell-cell communication, phuEGO signalling networks per cell type and their comparison across conditions, from single-cell h5ad files (the cell2organoid method as a Nextflow pipeline)
   author: "João Vitor Cavalcante"
   version: 1.0.0
   force: true
-  outdir: cell2seeds
+  outdir: nf-cell2organoid
   skip_features:
     - igenomes
     - fastqc

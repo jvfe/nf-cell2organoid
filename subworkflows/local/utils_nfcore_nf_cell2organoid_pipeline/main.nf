@@ -1,5 +1,5 @@
 //
-// Subworkflow with functionality specific to the jvfe/cell2seeds pipeline
+// Subworkflow with functionality specific to the jvfe/nf-cell2organoid pipeline
 //
 
 /*

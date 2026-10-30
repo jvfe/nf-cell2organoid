@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/jvfe/cell2seeds/main/assets/schema_spatial_input.json",
-    "title": "jvfe/cell2seeds pipeline - params.spatial_input schema",
+    "$id": "https://raw.githubusercontent.com/jvfe/nf-cell2organoid/main/assets/schema_spatial_input.json",
+    "title": "jvfe/nf-cell2organoid pipeline - params.spatial_input schema",
     "description": "Schema for the optional file provided with params.spatial_input: one row per spatial slide mapped to a condition",
     "type": "array",
     "items": {

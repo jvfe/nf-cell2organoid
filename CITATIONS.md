@@ -1,4 +1,4 @@
-# jvfe/cell2seeds: Citations
+# jvfe/nf-cell2organoid: Citations
 
 ## [nf-core](https://pubmed.ncbi.nlm.nih.gov/32055031/)
 
@@ -10,7 +10,15 @@
 
 ## Pipeline tools
 
-- cell2organoid (scripts 00 to 04, Iguaracy Sousa, EMBL-EBI; unpublished at the time of writing, see `bin/PROVENANCE.md`)
+- cell2organoid (scripts 00 to 13, Iguaracy Sousa, EMBL-EBI; unpublished at the time of writing, see `bin/PROVENANCE.md`)
+
+- [phuEGO](https://doi.org/10.1101/2023.08.07.552249)
+
+  > Giudice G, Chen H, Petsalaki E. phuEGO (version 2.0.1, vendored). bioRxiv 2023. doi: 10.1101/2023.08.07.552249.
+
+- [NetworkX](https://proceedings.scipy.org/articles/TCWV9851)
+
+  > Hagberg AA, Schult DA, Swart PJ. Exploring network structure, dynamics, and function using NetworkX. In: Proceedings of the 7th Python in Science Conference (SciPy 2008). 2008:11-15.
 
 - [Scanpy](https://pubmed.ncbi.nlm.nih.gov/29409532/)
 

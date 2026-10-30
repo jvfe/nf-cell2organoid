@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 #
-# Modified for cell2seeds (nf-core style pipeline task); analysis/plotting logic unchanged:
+# Modified for nf-cell2organoid (nf-core style pipeline task); analysis/plotting logic unchanged:
 #   - matplotlib.use("Agg") before pyplot import (headless tasks).
 #   - No filesystem side effects at import: os.makedirs(FIGURES_BASE) moved to
 #     _configure_from_args(), run only under `if __name__ == "__main__":` via cli().
@@ -68,7 +68,7 @@ from typing import Dict, List, Tuple
 import numpy as np
 import pandas as pd
 import matplotlib
-matplotlib.use("Agg")  # cell2seeds: headless
+matplotlib.use("Agg")  # nf-cell2organoid: headless
 import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
 from matplotlib.patches import Rectangle, PathPatch
@@ -119,8 +119,8 @@ _FIGURES_BASE_RAW = os.path.join(
 FIGURES_BASE = (
     _FIGURES_BASE_RAW + "_paracrine" if EXCLUDE_AUTOCRINE else _FIGURES_BASE_RAW
 )
-# cell2seeds: os.makedirs(FIGURES_BASE) moved to _configure_from_args()
-CCC_SUBDIR = "CCI_highconf_permNorm_q_0.01__rankpct_0.0_after_phuego_net_custom_layers"  # cell2seeds: --ccc-subdir
+# nf-cell2organoid: os.makedirs(FIGURES_BASE) moved to _configure_from_args()
+CCC_SUBDIR = "CCI_highconf_permNorm_q_0.01__rankpct_0.0_after_phuego_net_custom_layers"  # nf-cell2organoid: --ccc-subdir
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -129,7 +129,7 @@ CCC_SUBDIR = "CCI_highconf_permNorm_q_0.01__rankpct_0.0_after_phuego_net_custom_
 
 CONDITIONS = ["NH", "DCM", "HCM", "MI_fibrotic", "MI_ischaemic"]
 
-REFERENCE = "NH"  # cell2seeds: --reference (delta-plot baseline)
+REFERENCE = "NH"  # nf-cell2organoid: --reference (delta-plot baseline)
 
 COND_LABELS = {
     "NH":           "Normal\nheart",
@@ -148,7 +148,7 @@ COND_COLORS = {
 }
 
 
-# cell2seeds: fallbacks for conditions without a configured label / colour.
+# nf-cell2organoid: fallbacks for conditions without a configured label / colour.
 _COND_FALLBACK_PALETTE = [  # matplotlib tab10
     "#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd",
     "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22", "#17becf",
@@ -1864,7 +1864,7 @@ def main() -> None:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  CLI (cell2seeds)
+#  CLI (nf-cell2organoid)
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _parse_kv(items, flag: str) -> Dict[str, str]:

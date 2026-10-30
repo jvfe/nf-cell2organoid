@@ -7,8 +7,8 @@ keywords:
 tools:
   - cell2organoid:
       description: "Script 13_ccc_guided_receptor_module_targets.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), with a --cond-folder option for the CCC folder map"
-      homepage: https://github.com/jvfe/cell2seeds
-      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      homepage: https://github.com/jvfe/nf-cell2organoid
+      documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]
       identifier: ""
 input:
