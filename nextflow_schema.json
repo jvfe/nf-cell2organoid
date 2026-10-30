@@ -677,29 +677,29 @@
             "title": "Spatial communication scoring",
             "type": "object",
             "fa_icon": "fas fa-map-pin",
-            "description": "Options for incorporating Visium spatial transcriptomics into cell-cell communication scoring (active when --spatial_input is provided).",
+            "description": "Options for incorporating Visium spatial transcriptomics (active with --spatial_input and a --spatial_mode other than none).",
             "properties": {
                 "spatial_strategy": {
                     "type": "string",
                     "default": "B",
                     "enum": [
-                        "none",
                         "A",
                         "B",
                         "D",
                         "BD"
                     ],
-                    "description": "Spatial strategy: 'A' (cell-type co-localisation prior), 'B' (ligand-class distance decay), 'D' (spot-level LR co-expression support), 'BD' (combined B and D), or 'none'."
+                    "description": "Spatial weights inside script 00 (spatial_mode in_loop or both): 'A' (cell-type co-localisation prior), 'B' (distance decay at the signalling range of each pair), 'D' (spot-level LR co-expression support) or 'BD' (combined B and D)."
                 },
                 "spatial_mode": {
                     "type": "string",
-                    "default": "post",
+                    "default": "none",
                     "enum": [
-                        "post",
+                        "none",
                         "in_loop",
-                        "end"
+                        "end",
+                        "both"
                     ],
-                    "description": "Where spatial weights enter the CCC pipeline: 'post' (2A, reweights script 00 output before script 01) or 'in_loop' (2B, weights paracrine competition denominator, IPF saturation, and reachability inside script 00). 'end' (route 2) scores without spatial weights and maps the final phuEGO networks and script 06 interactions onto the slides instead; it needs --phuego_support."
+                    "description": "Where the Visium slides of --spatial_input enter: 'none' (default, not used), 'in_loop' (spatial weights inside script 00: paracrine competition, receptor saturation, permutation null and final score), 'end' (no weights; the final phuEGO networks and script 06 interactions are mapped onto the slides, needs --phuego_support) or 'both' (in_loop weights and the end mapping)."
                 },
                 "spatial_lambda_secreted": {
                     "type": "number",
@@ -747,27 +747,27 @@
                 },
                 "spatial_network_kde": {
                     "type": "string",
-                    "description": "phuEGO KDE folder whose networks are mapped onto the slides (spatial_mode end).",
+                    "description": "phuEGO KDE folder whose networks are mapped onto the slides (spatial_mode end or both).",
                     "fa_icon": "fas fa-font",
                     "default": "KDE_0.7"
                 },
                 "spatial_network_n_null": {
                     "type": "integer",
-                    "description": "Random gene sets per network, module and interaction response (spatial_mode end).",
+                    "description": "Random gene sets per network, module and interaction response (spatial_mode end or both).",
                     "fa_icon": "fas fa-sort-numeric-up",
                     "default": 1000,
                     "minimum": 50
                 },
                 "spatial_network_min_genes": {
                     "type": "integer",
-                    "description": "Genes detected on a slide that a network, module or response set needs to be tested (spatial_mode end).",
+                    "description": "Genes detected on a slide that a network, module or response set needs to be tested (spatial_mode end or both).",
                     "fa_icon": "fas fa-sort-numeric-up",
                     "default": 5,
                     "minimum": 2
                 },
                 "spatial_network_q": {
                     "type": "number",
-                    "description": "FDR cutoff of the localisation and interaction calls (spatial_mode end).",
+                    "description": "FDR cutoff of the localisation and interaction calls (spatial_mode end or both).",
                     "fa_icon": "fas fa-sliders-h",
                     "default": 0.05,
                     "minimum": 0,

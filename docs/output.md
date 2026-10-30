@@ -44,12 +44,12 @@ script 09 once on the control networks:
   - `CCI_significant_no_spatial_zscore_<z>.csv`: edges above the z-score threshold.
   - `CCI_significant_no_spatial_permNorm_q_<q>.csv`: edges with permutation p and BH q below the threshold (needs `--n_perm > 0`).
   - `CCI_highconf_permNorm_q_<q>__rankpct_<r>.csv`: the high-confidence table that scripts 01 and 04 read.
-- `spatial_prior/` (only with `--spatial_input`)
+- `spatial_prior/` (only with `--spatial_mode in_loop` or `both`)
   - `<condition>_spatial_prior_ct.csv`: cell-type pair spatial priors (`prior_A`, `prior_contact`, `prior_secreted`, `prior_longrange`) and observed-over-expected spatial enrichment ratios aggregated across slides (median and IQR).
   - `<condition>_spatial_support_lr.csv`: spot-level bivariate $(L, R)$ co-expression permutation statistics (`spatial_lr_support_frac`, `spatial_lr_median_z`, `spatial_lr_weight`) across slides.
   - `<condition>_spatial_per_slide_summary.csv`: per-slide QC and cell-type abundance summary.
-- `ccc_spatial/<mode>/<condition>_CCC_no_spatial/` (only with `--spatial_input`)
-  - Spatially weighted/filtered versions of the CCC tables above, including `spatial_strategy`, `spatial_ct_prior`, `spatial_lr_support_frac`, `spatial_lr_median_z`, `spatial_lr_weight`, and `spatial_weight`.
+- `ccc_spatial/<mode>/<condition>_CCC_no_spatial/` (only with `--spatial_mode in_loop` or `both`)
+  - The CCC tables above, scored with the spatial weights inside script 00, including `spatial_strategy`, `spatial_ct_prior`, `spatial_lr_support_frac`, `spatial_lr_median_z`, `spatial_lr_weight`, and `spatial_weight`.
 
 </details>
 
@@ -153,7 +153,7 @@ of rare cell types.
 <details markdown="1">
 <summary>Output files</summary>
 
-- `spatial_network/<mode>/` (only with `--spatial_mode end`)
+- `spatial_network/<mode>/` (only with `--spatial_mode end` or `both`)
   - `module_localisation.csv`: per condition, cell type and unit (the whole network or a phuEGO module) and gene variant (all genes or seed genes): mean correlation with the own cell type, combined z, p, q, slides agreeing, the `localised` call, and the z-score against every cell type with the specificity derived from it. `module_localisation_per_slide.csv` holds the per-slide values.
   - `interaction_support.csv`: per script 06 interaction, the proximity percentile, co-expression z, receiver response correlation (and the module used), their q-values and the support class. The per-slide and per-module tables (`interaction_c*_per_slide.csv`, `interaction_response_per_module.csv`) hold the details.
   - `condition_swap.csv`: whole-network localisation of every condition's networks on every condition's slides.

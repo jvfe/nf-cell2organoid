@@ -27,9 +27,8 @@ workflow CELL2SEEDS {
     take:
     ch_samplesheet     // channel: [ val(meta), path(h5ad) ] read in from --input
     ch_spatial         // channel: [ val(meta), val(slide_ids), path(visium_h5ads) ] from --spatial_input
-    spatial_strategy   // string: 'none', 'A', 'B', 'D', 'BD'
-    spatial_mode       // string: 'post' (2A), 'in_loop' (2B) or 'end' (route 2: spatial mapping after phuEGO)
-    has_spatial        // boolean: true when --spatial_input is provided
+    spatial_mode       // string: 'none', 'in_loop' (weights in script 00), 'end' (mapping after phuEGO) or 'both'
+    has_spatial        // boolean: true when --spatial_input is provided and spatial_mode != 'none'
     lr_db              // string: ligand-receptor table
     excluded_receptors // string: optional receptor exclusion list
     collectri          // string: CollecTRI CSV
@@ -81,7 +80,6 @@ workflow CELL2SEEDS {
         ch_modes,
         ch_lr_db,
         ch_spatial,
-        spatial_strategy,
         spatial_mode,
         has_spatial,
     )
@@ -128,9 +126,9 @@ workflow CELL2SEEDS {
         )
 
         //
-        // MODULE: route 2, the final networks and interactions mapped onto the Visium slides
+        // MODULE: the final networks and interactions mapped onto the Visium slides (end, both)
         //
-        if (has_spatial && spatial_mode == 'end') {
+        if (has_spatial && spatial_mode in [ 'end', 'both' ]) {
             def ch_mode_networks = PHUEGO_NETWORKS.out.networks
                 .map { _meta, mode, dirs -> [ mode, dirs ] }
                 .groupTuple()

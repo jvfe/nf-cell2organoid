@@ -39,9 +39,8 @@ workflow JVFE_CELL2SEEDS {
     CELL2SEEDS (
         samplesheet,
         spatial_samplesheet,
-        params.spatial_strategy,
         params.spatial_mode,
-        params.spatial_input != null,
+        params.spatial_input != null && params.spatial_mode != 'none',
         params.lr_db,
         params.excluded_receptors,
         params.collectri,

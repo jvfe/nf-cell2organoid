@@ -60,18 +60,24 @@ ischemia,IZ_P3,/data/visium/IZ_P3.h5ad
 ischemia,IZ_P10,/data/visium/IZ_P10.h5ad
 ```
 
-When `--spatial_input` is omitted, the pipeline runs the non-spatial model unchanged. When
-provided, choose the spatial strategy and entry point:
+By default the pipeline uses no spatial information, even when `--spatial_input` is given.
+`--spatial_mode` chooses where the slides enter:
 
-- `--spatial_strategy`:
-  - `A`: abundance-normalised cell-type co-localisation prior ($0\text{--}1$ spot hops)
-  - `B` (default): ligand-class distance decay using `annotation_primary_category` (`contact`/`ecm` $0\text{--}1$ hops, `secreted` $\exp(-d/\lambda)$ decay, `hormone`/`neurotransmitter` unconstrained)
-  - `D`: gene-level spot-neighbourhood $(L, R)$ co-expression permutation test across slides
-  - `BD`: combined class-specific cell-type prior (`B`) and spot-level LR support (`D`)
-  - `none`: disable spatial weighting even when `--spatial_input` is given
 - `--spatial_mode`:
-  - `post` (default, 2A): applies spatial weights/filters between script 00 and script 01, reusing cached script 00 permutation outputs via `-resume`
-  - `in_loop` (2B): applies spatial weights inside script 00's paracrine competition denominator, IPF receptor saturation, permutation null, and post-saturation reachability
+  - `none` (default): the slides are not used.
+  - `in_loop`: spatial weights inside script 00, in the paracrine competition denominator, IPF
+    receptor saturation, the permutation null and post-saturation reachability. They change the
+    receptor ranking, so the seeds and every network after them.
+  - `end`: no spatial weights; the final phuEGO networks and script 06 interactions are mapped onto
+    the slides (see below). Needs `--phuego_support`.
+  - `both`: the `in_loop` weights and the `end` mapping, of the spatially weighted networks. The
+    mapping's proximity and co-expression evidence then repeats what the weights already used, so
+    only its localisation, receiver response and condition swap are independent of them.
+- `--spatial_strategy` (`in_loop` and `both`):
+  - `A`: abundance-normalised cell-type co-localisation prior ($0\text{--}1$ spot hops)
+  - `B` (default): distance decay at the signalling range of each pair (`spatial_range`, see below: contact $0\text{--}1$ hops, secreted $\exp(-d/\lambda)$ decay, long range and intracellular unconstrained)
+  - `D`: gene-level spot-neighbourhood $(L, R)$ co-expression permutation test across slides
+  - `BD`: combined range-specific cell-type prior (`B`) and spot-level LR support (`D`)
 
 ## Reference tables
 
@@ -141,13 +147,12 @@ curated `annotation_primary_category` is not changed. Ranges: contact (`cell_cel
 intracellular (`intracellular_signaling`). Pairs without a curated category take the category of
 their ligand from its other pairs, collagen and laminin ligands are treated as ECM, and the rest
 keep an unknown range: in `in_loop` they get no proximity weight (only the co-expression weight of
-Strategy D), in `end` they are classed `range_unknown`. The `post` mode keeps the category-based
-ranges, with uncategorised pairs treated as secreted.
+Strategy D), in `end` they are classed `range_unknown`.
 
-## Spatial evidence after phuEGO (`--spatial_mode end`)
+## Spatial evidence after phuEGO (`--spatial_mode end` or `both`)
 
-With `--spatial_input` and `--spatial_mode end` the communication scoring runs without spatial
-weights, and after phuEGO and script 06 the final networks and interactions are mapped onto the
+With `--spatial_mode end` the communication scoring runs without spatial weights (with `both`, with
+the `in_loop` weights), and after phuEGO and script 06 the final networks and interactions are mapped onto the
 Visium slides of each condition (`bin/map_networks_to_space.py`, one task per abundance mode across
 all conditions; it needs `--phuego_support`):
 

@@ -25,7 +25,7 @@
 %%metro process: filterlrdb | CELL2ORGANOID_FILTERLRDB
 %%metro process: ccc | CELL2ORGANOID_CCC
 %%metro process: spatialprior | CELL2ORGANOID_SPATIALPRIOR
-%%metro process: spatialccc | CELL2ORGANOID_SPATIALCCC
+%%metro process: spatialccc | CELL2ORGANOID_CCCSPATIAL
 %%metro process: receptoractivity | CELL2ORGANOID_RECEPTORACTIVITY
 %%metro process: tfactivity | CELL2ORGANOID_TFACTIVITY
 %%metro process: degs | CELL2ORGANOID_DEGS
@@ -48,13 +48,13 @@ graph LR
         filterlrdb[Exclude receptors]
         spatialprior[Spatial priors A/B/D]
         ccc[CCC scoring 00]
-        spatialccc[Spatial weighting 2A/2B]
+        spatialccc[CCC scoring 00, spatial weights]
         receptoractivity[Receptor ranking 01]
-        filterlrdb -->|ccc,spatial| ccc
+        filterlrdb -->|ccc| ccc
         filterlrdb -->|spatial| spatialprior
-        ccc -->|ccc| spatialccc
         spatialprior -->|spatial| spatialccc
-        spatialccc -->|ccc,spatial| receptoractivity
+        ccc -->|ccc| receptoractivity
+        spatialccc -->|spatial| receptoractivity
     end
     subgraph priors_section [Cell-type priors]
         tfactivity[TF activity 02]
