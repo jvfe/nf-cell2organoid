@@ -4,6 +4,9 @@ include { CELL2ORGANOID_CELLPROPORTIONS     } from '../../../modules/local/cell2
 include { CELL2ORGANOID_CCCPLOTS            } from '../../../modules/local/cell2organoid/cccplots/main'
 include { CELL2ORGANOID_CCCPLOTSPARACRINE   } from '../../../modules/local/cell2organoid/cccplotsparacrine/main'
 include { CELL2ORGANOID_ENRICHREFERENCE     } from '../../../modules/local/cell2organoid/enrichreference/main'
+include { CELL2ORGANOID_CCCSANKEY           } from '../../../modules/local/cell2organoid/cccsankey/main'
+include { CELL2ORGANOID_MODULECOUPLING      } from '../../../modules/local/cell2organoid/modulecoupling/main'
+include { CELL2ORGANOID_RECEPTORTARGETS     } from '../../../modules/local/cell2organoid/receptortargets/main'
 
 workflow PHUEGO_NETWORKS {
 
@@ -39,8 +42,22 @@ workflow PHUEGO_NETWORKS {
         ch_lr_db
     )
 
+    // script 06 results of every condition, per mode, for the scripts that compare conditions
+    def ch_by_mode = CELL2ORGANOID_CCCAFTERPHUEGO.out.results
+        .map { meta, mode, dir -> [ mode, meta.id, dir ] }
+        .groupTuple(by: 0)
+        .map { mode, conditions, dirs ->
+            if (!conditions.contains(reference)) {
+                error("--reference_condition '${reference}' has no script 06 result for mode '${mode}'; conditions: ${conditions.join(', ')}")
+            }
+            // sorted as pairs, so each condition keeps its own folder
+            def pairs = [ conditions, dirs ].transpose().sort { pair -> pair[0] }
+            [ mode, pairs.collect { pair -> pair[0] }, pairs.collect { pair -> pair[1] } ]
+        }
+
     //
-    // MODULES: communication figures across conditions, all edges and paracrine only (scripts 07 and 08)
+    // MODULES: communication figures across conditions, all edges and paracrine only (scripts 07
+    // and 08), and the outgoing top-ligand Sankeys of every sender (script 11)
     //
     if (!skip_ccc_plots) {
         CELL2ORGANOID_CELLPROPORTIONS(ch_h5ad, celltype_col)
@@ -48,20 +65,9 @@ workflow PHUEGO_NETWORKS {
             .map { _meta, csv -> csv }
             .collectFile(name: 'cell_proportions.csv', keepHeader: true, skip: 1, sort: true)
 
-        def ch_by_mode = CELL2ORGANOID_CCCAFTERPHUEGO.out.results
-            .map { meta, mode, dir -> [ mode, meta.id, dir ] }
-            .groupTuple(by: 0)
-            .map { mode, conditions, dirs ->
-                if (!conditions.contains(reference)) {
-                    error("--reference_condition '${reference}' has no script 06 result for mode '${mode}'; conditions: ${conditions.join(', ')}")
-                }
-                // sorted as pairs, so each condition keeps its own folder
-                def pairs = [ conditions, dirs ].transpose().sort { pair -> pair[0] }
-                [ mode, pairs.collect { pair -> pair[0] }, pairs.collect { pair -> pair[1] } ]
-            }
-
         CELL2ORGANOID_CCCPLOTS(ch_by_mode, ch_proportions, reference)
         CELL2ORGANOID_CCCPLOTSPARACRINE(ch_by_mode, ch_proportions, reference)
+        CELL2ORGANOID_CCCSANKEY(ch_by_mode, ch_proportions)
     }
 
     //
@@ -81,8 +87,38 @@ workflow PHUEGO_NETWORKS {
         bioplanet_gmt
     )
 
+    //
+    // MODULES: receptors coupled to the intracellular modules they feed, and annotation of the
+    // modules gained and lost against the reference (script 12, analyses couple and annotate), and
+    // the receptor-guided target scoring (script 13); both read every condition's networks and
+    // script 06 edges of a mode
+    //
+    def ch_mode_networks = CELL2ORGANOID_PHUEGO.out.network
+        .map { _meta, mode, dir -> [ mode, dir ] }
+        .groupTuple()
+    def ch_compare_in = ch_by_mode.join(ch_mode_networks)   // [ mode, conditions, results, networks ]
+
+    // the gene and protein universe that script 09 builds from the support data
+    def ch_universe = CELL2ORGANOID_ENRICHREFERENCE.out.universe
+        .map { _meta, files -> files }
+        .first()
+
+    CELL2ORGANOID_MODULECOUPLING(
+        ch_compare_in,
+        support_dir,
+        uniprot_map,
+        ch_universe,
+        reactome_gmt,
+        gobp_gmt,
+        bioplanet_gmt,
+        reference
+    )
+    CELL2ORGANOID_RECEPTORTARGETS(ch_compare_in, reference)
+
     emit:
     networks   = ch_networks                                    // channel: [ val(meta), val(mode), [ path(dir) ] ]
     ccc_phuego = CELL2ORGANOID_CCCAFTERPHUEGO.out.results       // channel: [ val(meta), val(mode), path(dir) ]
     enrichment = CELL2ORGANOID_ENRICHREFERENCE.out.tables       // channel: [ val(meta), path(dir) ]
+    coupling   = CELL2ORGANOID_MODULECOUPLING.out.tables        // channel: [ val(mode), path(dir) ]
+    targets    = CELL2ORGANOID_RECEPTORTARGETS.out.tables       // channel: [ val(mode), path(dir) ]
 }

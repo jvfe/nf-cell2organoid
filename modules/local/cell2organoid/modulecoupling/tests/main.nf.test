@@ -1,0 +1,46 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_MODULECOUPLING"
+    script "../main.nf"
+    process "CELL2ORGANOID_MODULECOUPLING"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/modulecoupling"
+
+    test("kuppe subset - global - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    'global',
+                    [ 'control', 'ischemia' ],
+                    [
+                        file("${baseDir}/assets/test_data/ccc_after_phuego/control/custom_layers_top20_receptors", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/ccc_after_phuego/ischemia/custom_layers_top20_receptors", checkIfExists: true)
+                    ],
+                    [ file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true) ]
+                ]
+                input[1] = file("${baseDir}/assets/test_data", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
+                input[3] = [ file("${baseDir}/assets/test_data/excluded_receptors.txt", checkIfExists: true) ]
+                input[4] = file("${baseDir}/assets/test_data/Reactome_Pathways_2024.gmt", checkIfExists: true)
+                input[5] = file("${baseDir}/assets/test_data/GO_Biological_Process_stub.gmt", checkIfExists: true)
+                input[6] = file("${baseDir}/assets/test_data/BioPlanet_stub.gmt", checkIfExists: true)
+                input[7] = 'control'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.tables.collect { mode, d -> [ mode, file(d).name ] }).match() }
+            )
+        }
+    }
+}

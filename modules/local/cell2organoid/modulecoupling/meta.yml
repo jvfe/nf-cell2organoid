@@ -1,0 +1,120 @@
+name: cell2organoid_modulecoupling
+description: Couples each incoming CCC receptor to the phuEGO module it feeds, flagging modules that emerge in a disease condition, and annotates the emergent and lost modules by over-representation (cell2organoid script 12, analyses couple and annotate)
+keywords:
+  - cell-cell communication
+  - phuego
+  - network modules
+  - enrichment
+tools:
+  - cell2organoid:
+      description: "Script 12_Downstrean_scnetwork_analysis.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), with a --cond-folder option for the CCC folder map"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+input:
+  - - mode:
+        type: string
+        description: Abundance mode, global or within_ct
+    - conditions:
+        type: list
+        description: Condition names, in the order of the result folders
+    - results:
+        type: directory
+        description: Script 06 result folders (custom_layers_top20_receptors), one per condition
+        pattern: "*"
+        ontologies: []
+    - networks:
+        type: directory
+        description: phuEGO result folders of every condition of the mode, named <cell type>_..._seed_nodes_...__<condition>__<mode>
+        pattern: "*"
+        ontologies: []
+  - support_dir:
+      type: directory
+      description: phuEGO support data folder; resnikbma_sim/ must exist
+      pattern: "*"
+      ontologies: []
+  - uniprot_map:
+      type: file
+      description: Two-column UniProt accession to gene symbol map
+      pattern: "*.tab"
+      ontologies: []
+  - universe:
+      type: file
+      description: Gene and protein universe of script 09 (*_genes.txt, *_proteins.txt)
+      pattern: "*.txt"
+      ontologies: []
+  - reactome_gmt:
+      type: file
+      description: Reactome library (Enrichr Reactome_Pathways_2024) in GMT format
+      pattern: "*.{gmt,txt}"
+      ontologies:
+        - edam: http://edamontology.org/format_2330
+  - gobp_gmt:
+      type: file
+      description: GO Biological Process library (Enrichr GO_Biological_Process_2025) in GMT format
+      pattern: "*.{gmt,txt}"
+      ontologies:
+        - edam: http://edamontology.org/format_2330
+  - bioplanet_gmt:
+      type: file
+      description: BioPlanet library (Enrichr BioPlanet_2019) in GMT format
+      pattern: "*.{gmt,txt}"
+      ontologies:
+        - edam: http://edamontology.org/format_2330
+  - reference:
+      type: string
+      description: Condition the others are compared with
+output:
+  tables:
+    - - mode:
+          type: string
+          description: Abundance mode
+      - coupling/tables:
+          type: directory
+          description: couple/ (receptor-to-module tables, disease-gained receptors feeding emergent modules) and module_annotation/ (membership and ORA of emergent and lost modules)
+          pattern: "coupling/tables"
+          ontologies: []
+  figures:
+    - - mode:
+          type: string
+          description: Abundance mode
+      - coupling/figures:
+          type: directory
+          description: Coupling and module annotation figures
+          pattern: "coupling/figures"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_gseapy:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - gseapy:
+          type: string
+          description: Tool name
+      - "python3 -c 'import gseapy; print(gseapy.__version__)'":
+          type: string
+          description: gseapy version
+  versions_networkx:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - networkx:
+          type: string
+          description: Tool name
+      - "python3 -c 'import networkx; print(networkx.__version__)'":
+          type: string
+          description: networkx version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

@@ -17,14 +17,15 @@
   <img src="docs/images/cell2seeds_metro.svg" alt="jvfe/cell2seeds metro map" width="100%">
 </p>
 
-**jvfe/cell2seeds** is a bioinformatics pipeline that runs scripts 00 to 09 of the
+**jvfe/cell2seeds** is a bioinformatics pipeline that runs scripts 00 to 13 of the
 [cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI) on single-cell RNA-seq
 data split into conditions. For every condition and cell type it scores ligand-receptor
 communication, ranks the receptors each cell type receives through, scores transcription-factor
 activity, finds markers, and assembles seed sets. phuEGO then propagates each seed set over the
 protein network, and the resulting networks filter the communication edges, are drawn across
-conditions and are tested for pathway enrichment in the control. The analysis scripts are the
-authors' own files in `bin/`; the scripts that had no command line (06, 07, 08) received one
+conditions, are tested for pathway enrichment in the control, and are compared with the control
+for the modules incoming receptors feed and the targets they expose. The analysis scripts are the
+authors' own files in `bin/`; the scripts that had no command line (06, 07, 08, 11) received one
 whose defaults are the original settings, and every change is listed in
 [bin/PROVENANCE.md](bin/PROVENANCE.md). The pipeline adds the plumbing: one process per script,
 per-process conda environments and containers, parameters with the published defaults, a
@@ -40,7 +41,10 @@ samplesheet, a test profile and resume.
 8. Communication edges kept when ligand and receptor sit in the sender's and receiver's networks, with a ligand ranking for the cardiomyocyte receiver (script 06)
 9. Communication figures across conditions, all edges and paracrine only, against `--reference_condition` (scripts 07 and 08)
 10. Pathway enrichment of the control networks against Reactome, GO BP and BioPlanet (script 09)
-11. Software versions and the parameter summary in a MultiQC report
+11. Outgoing top-ligand Sankeys of every sending cell type across conditions (script 11)
+12. Receptors coupled to the phuEGO modules they feed, and pathway annotation of the modules gained and lost against the control (script 12, analyses couple and annotate)
+13. Receptor-guided target scoring in the networks of each disease condition (script 13)
+14. Software versions and the parameter summary in a MultiQC report
 
 The map above is drawn with [nf-metro](https://github.com/seqeralabs/nf-metro) from
 `docs/images/cell2seeds_metro.mmd`; its stations are mapped to the process names, so
@@ -50,10 +54,9 @@ on it. Regenerate it with
 
 ### Roadmap
 
-Scripts 10 to 13 (condition-versus-control pathway bands, the outgoing-ligand Sankeys, the
-module coupling analysis and the receptor-guided target scoring) come next. Script 10 and two of
-the four analyses of script 12 read files from producer scripts that are not in the authors'
-folder yet. phuEGO needs about 5 GB of its 30 GB support data, so the `test` profile stops at
+Script 10 (condition-versus-control pathway bands) and two of the four analyses of script 12
+(the cell type × condition target matrix and the backbone) read files from producer scripts that
+are not in the authors' folder yet, so they are not run. phuEGO needs about 5 GB of its 30 GB support data, so the `test` profile stops at
 the seed sets; the phuEGO stage is tested with stubs and on full data. A spatial
 term for the communication scoring is the other planned addition: the paired snRNA-seq and
 Visium data for it, where they sit, how they pair and the design options are in

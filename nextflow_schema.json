@@ -448,7 +448,7 @@
                 },
                 "ccc_kde_target": {
                     "type": "string",
-                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06).",
+                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 12 and 13 read.",
                     "fa_icon": "fas fa-font",
                     "default": "KDE_0.7"
                 },

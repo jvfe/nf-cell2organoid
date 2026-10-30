@@ -102,8 +102,14 @@ No task contacts Enrichr.
 Script 06 ranks ligands for a cardiomyocyte-like receiver chosen from the cell-type labels
 (`ventr_cm`, `ventricular_cm`, `atrial_cm`, `cardiomyocyte`, `myocyte`, `cm`, exact matches
 first). Data without such a label need `--ccc_target_override <cell type>`. Scripts 07 and 08
-size their nodes by the cell-type percentages of each condition, computed from the h5ad, and can
-be left out with `--skip_ccc_plots`.
+size their nodes by the cell-type percentages of each condition, computed from the h5ad, and
+script 11 weights ligand expression by them; the three can be left out with `--skip_ccc_plots`.
+
+Scripts 12 and 13 compare every condition with `--reference_condition` on the networks of the
+`--ccc_kde_target` folder. Script 12 runs its couple and annotate analyses (annotate uses the three
+GMT files and the universe that script 09 builds); its matrix and backbone analyses, and script 10,
+need tables from scripts that are not available. Script 13 runs with the settings of the authors'
+SLURM driver (`conf/modules.config`).
 
 ## Running the pipeline
 

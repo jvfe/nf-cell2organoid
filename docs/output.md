@@ -9,7 +9,7 @@ are created in the results directory after the pipeline has finished.
 
 The pipeline runs the cell2organoid scripts 00 to 04 once per condition (and, for 00, 01 and
 04, once per abundance mode). With `--phuego_support` it continues with phuEGO once per seed set
-(05), script 06 per condition and mode, scripts 07 and 08 per mode across conditions, and
+(05), script 06 per condition and mode, scripts 07, 08, 11, 12 and 13 per mode across conditions, and
 script 09 once on the control networks:
 
 - [Ligand-receptor table](#ligand-receptor-table) - the table used for scoring, when receptors were excluded
@@ -19,8 +19,10 @@ script 09 once on the control networks:
 - [Markers](#markers) - scripts 03 and 03b
 - [Seed nodes](#seed-nodes) - script 04
 - [phuEGO networks](#phuego-networks) - script 05
-- [Communication after phuEGO](#communication-after-phuego) - scripts 06, 07 and 08
+- [Communication after phuEGO](#communication-after-phuego) - scripts 06, 07, 08 and 11
 - [Reference enrichment](#reference-enrichment) - script 09
+- [Module coupling](#module-coupling) - script 12
+- [Receptor-guided targets](#receptor-guided-targets) - script 13
 - [MultiQC](#multiqc) - software versions and the parameter summary
 - [Pipeline information](#pipeline-information) - report metrics generated during the workflow execution
 
@@ -126,6 +128,7 @@ of rare cell types.
   - `allLR/` and `secretedLigand/`: ligand rankings, tables and plots for the cardiomyocyte-like receiver, all edges and non-intracellular edges; `*__edges.csv` holds the filtered edges for every receiver and feeds scripts 07 and 08.
 - `ccc_after_phuego/cell_proportions/`: cell-type percentages per condition, used to size the nodes of the figures.
 - `ccc_after_phuego/figures_all/<mode>/<cell type>/` (script 07) and `figures_paracrine/<mode>/<cell type>/` (script 08): dot plots, heatmaps, Sankeys, delta lollipops against `--reference_condition` and network diagrams, with the summary tables behind them.
+- `ccc_after_phuego/figures_sankey/<mode>/` (script 11): per sender (`<cell type>/`), the top secreted and ECM ligands it sends, the receivers and their receptors, per condition and side by side; `_tissue_top_ligands/` holds the tissue-wide top ligands with the share each sender contributes.
 
 </details>
 
@@ -138,7 +141,33 @@ of rare cell types.
   - `tables/new/<mode>/<KDE>/<library>/<cell type>/ORxFDR__NH__alpha<alpha>__{ALL,top20,plot_top20}.csv`: over-representation of the network genes of each control cell type in Reactome, GO BP and BioPlanet, scored as log2(odds ratio) × −log10(FDR). The `NH` in the file name is the authors' and stands for the reference condition.
   - `tables/decision_summary__NH_only.csv`: one row per network, library and cell type.
   - `figures/`: top-term bar plots.
-  - `universe/`: the protein and gene background, every protein of the phuEGO support data.
+  - `universe/`: the protein and gene background, every protein of the phuEGO support data; script 12 reuses it.
+
+</details>
+
+### Module coupling
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `module_coupling/<mode>/` (script 12, analyses couple and annotate, KDE folder `--ccc_kde_target`)
+  - `tables/couple/receptor_to_module_all_contexts.csv`: every receptor of the script 06 edges into a cell type, the phuEGO module of the disease network it falls in, and whether that module is shared with the reference network, emergent (no reference module with Jaccard ≥ 0.25), or `bridge` when the receptor is in no module; with the receptor's inflow in both conditions. Per cell type in `couple/<cell type>/<mode>/<KDE>/`.
+  - `tables/couple/gained_receptors_into_emergent_modules.csv`: receptors that gain inflow against the reference and feed an emergent module. Columns named `..._NH` refer to `--reference_condition`.
+  - `tables/module_annotation/`: membership of the emergent and lost modules (`module_membership.csv`), their over-representation in Reactome, GO BP and BioPlanet against the support-data universe (`module_enrichment_all.csv`) and the top terms per module (`module_top_term_summary.csv`).
+  - `figures/`: receptor-to-module and module annotation plots.
+
+</details>
+
+### Receptor-guided targets
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `receptor_targets/<mode>/` (script 13, KDE folder `--ccc_kde_target`)
+  - `tables/disease_enriched_receptors_all_contexts.csv`: receptors whose inflow rises against `--reference_condition`, per cell type and condition.
+  - `tables/receptor_module_summary_all_contexts.csv`: the modules those receptors reach.
+  - `tables/ccc_guided_module_gate_targets_all_contexts.csv` and `..._consensus.csv`: network nodes scored as targets (receptor exposure, receptor paths, module bridging, keystone value, penalties for genes central in the reference network and for a fixed list of promiscuous hubs such as SRC, AKT1 and MTOR), per context and as a consensus across contexts.
+  - `tables/<cell type>/`: the per-context tables; `figures/`: target scatter plots, receptor-module networks and the sender → ligand → receptor → target backbone.
 
 </details>
 
