@@ -69,7 +69,7 @@ output:
           description: Abundance mode
       - spatial_network/${mode}/module_localisation.csv:
           type: file
-          description: Localisation and specificity per network and module, for all, seed and propagated genes
+          description: Localisation and specificity per network and module, for all and seed genes
           pattern: "module_localisation.csv"
           ontologies:
             - edam: http://edamontology.org/format_3752

@@ -156,7 +156,8 @@ all conditions; it needs `--phuego_support`):
   phuEGO module is localised when the mean correlation of its genes with its own cell type beats
   `--spatial_network_n_null` random gene sets matched in size and expression bin, combined across
   slides (Stouffer) with BH correction, and positive on at least half of the slides. It is computed
-  on all genes, on seed genes and on propagated (non-seed) genes;
+  on all genes and on seed genes (propagated genes alone are not tested: they are mostly signalling
+  intermediates whose transcripts need not follow the cell type);
 - specificity: the same z-score against every cell type; own minus the highest other;
 - interaction support per script 06 edge: proximity (co-occurrence of sender and receiver
   abundances under the kernel of the ligand category, ranked against all cell-type pairs of the

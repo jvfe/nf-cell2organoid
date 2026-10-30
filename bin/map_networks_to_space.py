@@ -18,7 +18,9 @@ Analyses
      network or one of its phuEGO modules) is localised when the mean correlation of its genes
      with its own cell type exceeds that of random gene sets matched in size and expression bin.
      Abundances are smoothed with the same kernel as expression.
-     Computed on all genes, on seed genes and on propagated (non-seed) genes.
+     Computed on all genes and on seed genes. Propagated (non-seed) genes are not tested alone: they
+     are mostly signalling intermediates, often broadly expressed and regulated as proteins, so their
+     transcripts need not follow the cell type's abundance.
   B  Specificity. The same test against every cell type; specificity = own z minus the highest
      other z. Standardising against random gene sets removes the cell types that every gene set
      follows only because proportions sum to one per spot.
@@ -267,7 +269,7 @@ def localisation(units: pd.DataFrame, slides: list[Slide], args, rng) -> pd.Data
             if u.cell_type not in s.cts:
                 continue
             own = s.cts.index(u.cell_type)
-            variants = {"all": u.genes, "seed": u.seed_genes, "propagated": u.genes - u.seed_genes}
+            variants = {"all": u.genes, "seed": u.seed_genes}
             for variant, genes in variants.items():
                 idx = s.present(genes)
                 if idx.size < args.min_genes:

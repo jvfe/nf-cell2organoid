@@ -154,7 +154,7 @@ of rare cell types.
 <summary>Output files</summary>
 
 - `spatial_network/<mode>/` (only with `--spatial_mode end`)
-  - `module_localisation.csv`: per condition, cell type and unit (the whole network or a phuEGO module) and gene variant (all, seed, propagated): mean correlation with the own cell type, combined z, p, q, slides agreeing, the `localised` call, and the z-score against every cell type with the specificity derived from it. `module_localisation_per_slide.csv` holds the per-slide values.
+  - `module_localisation.csv`: per condition, cell type and unit (the whole network or a phuEGO module) and gene variant (all genes or seed genes): mean correlation with the own cell type, combined z, p, q, slides agreeing, the `localised` call, and the z-score against every cell type with the specificity derived from it. `module_localisation_per_slide.csv` holds the per-slide values.
   - `interaction_support.csv`: per script 06 interaction, the proximity percentile, co-expression z, receiver response correlation (and the module used), their q-values and the support class. The per-slide and per-module tables (`interaction_c*_per_slide.csv`, `interaction_response_per_module.csv`) hold the details.
   - `condition_swap.csv`: whole-network localisation of every condition's networks on every condition's slides.
   - `spatial_networks/<condition>/<cell type>/module_net_edgelist_spatial.csv`: the phuEGO edge list with the localised modules of each edge; edges in localised modules make up the spatially supported network.
