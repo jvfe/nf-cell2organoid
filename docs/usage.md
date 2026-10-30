@@ -1,17 +1,18 @@
-# jvfe/cell2seeds: Usage
+# jvfe/nf-cell2organoid: Usage
 
 ## Introduction
 
-cell2seeds runs scripts 00 to 09 of the cell2organoid method on one AnnData file per
-condition: ligand-receptor communication scoring with competition, receptor saturation and a
-permutation null (00), receptor ranking per receiving cell type (01), transcription-factor
-activity (02), one-versus-rest markers (03, optional blacklist 03b) and the assembly of
-phuEGO seed sets per cell type (04). With `--phuego_support` it continues with the phuEGO
-propagation of every seed set (05), the filtering of the communication edges by the networks
-(06), figures across conditions (07, 08) and pathway enrichment of the control networks (09).
-Scripts 00 to 05 treat conditions independently; 07 to 09 compare them with
-`--reference_condition`. Scripts 10 to 13 are not part of this version; see the roadmap in the
-README.
+nf-cell2organoid runs the cell2organoid method on one AnnData file per condition:
+ligand-receptor communication scoring with competition, receptor saturation and a permutation
+null (00), receptor ranking per receiving cell type (01), transcription-factor activity (02),
+one-versus-rest markers (03, optional blacklist 03b) and the assembly of phuEGO seed sets per
+cell type (04). With `--phuego_support` it continues with the phuEGO propagation of every seed
+set (05), the filtering of the communication edges by the networks (06), figures across
+conditions (07, 08, 11), pathway enrichment of the control networks (09), the coupling of
+receptors to network modules with the annotation of gained and lost modules (12) and the
+receptor-guided target scoring (13). Scripts 00 to 06 treat conditions independently; 07, 08,
+11, 12 and 13 compare them with `--reference_condition`, and 09 runs on it alone. Script 10 and
+two analyses of script 12 are not run; see the roadmap in the README.
 
 ## Samplesheet input
 
@@ -114,7 +115,7 @@ SLURM driver (`conf/modules.config`).
 ## Running the pipeline
 
 ```bash
-nextflow run jvfe/cell2seeds \
+nextflow run jvfe/nf-cell2organoid \
    -profile <docker/singularity/conda> \
    --input samplesheet.csv \
    --collectri collectri_human.csv \
@@ -123,7 +124,7 @@ nextflow run jvfe/cell2seeds \
 ```
 
 The defaults of every scientific parameter are the values of the published cardiac run of
-cell2organoid (`nextflow run jvfe/cell2seeds --help_full` lists them). Prefer a params file
+cell2organoid (`nextflow run jvfe/nf-cell2organoid --help_full` lists them). Prefer a params file
 over command-line flags: it keeps a run reproducible, and since Nextflow 26.04 every
 command-line value arrives as a string (the pipeline casts them against the schema, but a
 YAML file carries real booleans and numbers):
@@ -139,10 +140,12 @@ excluded_receptors: "excluded_receptors.txt"
 ```
 
 ```bash
-nextflow run jvfe/cell2seeds -profile singularity -params-file params.yaml
+nextflow run jvfe/nf-cell2organoid -profile singularity -params-file params.yaml
 ```
 
-Script 00 is the long step (hours per condition at 500 permutations). `--abundance_modes global`
+On the full Kuppe et al. (2022) data (35,000 to 41,000 nuclei per condition) script 00 took one to
+two minutes per condition at 500 permutations and phuEGO a few minutes per seed set; a whole run
+with both stages took a little over an hour on the NPAD cluster. `--abundance_modes global`
 halves the work when only one abundance mode is needed, and `--n_perm` can be lowered for
 calibration runs, but note that with `--n_perm 0` no high-confidence table is written and
 scripts 01 and 04 cannot run.
@@ -157,7 +160,7 @@ with it; they will move to a test-datasets repository if the pipeline is publish
 
 ### Updating the pipeline
 
-The pipeline is run from its local checkout (`nextflow run /path/to/cell2seeds`); update it
+The pipeline is run from its local checkout (`nextflow run /path/to/nf-cell2organoid`); update it
 with `git pull` in that folder.
 
 ### Reproducibility
@@ -165,7 +168,7 @@ with `git pull` in that folder.
 Pin the pipeline version with `-r` and keep the params file with the results:
 
 ```bash
-nextflow run /path/to/cell2seeds -r 1.0.0 -profile singularity -params-file params.yaml
+nextflow run /path/to/nf-cell2organoid -r 1.0.0 -profile singularity -params-file params.yaml
 ```
 
 Nextflow 26.04 or later is required (`nf-schema` 2.8 casts the command-line strings of the

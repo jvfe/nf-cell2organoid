@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/jvfe/cell2seeds/main/assets/schema_input.json",
-    "title": "jvfe/cell2seeds pipeline - params.input schema",
+    "$id": "https://raw.githubusercontent.com/jvfe/nf-cell2organoid/main/assets/schema_input.json",
+    "title": "jvfe/nf-cell2organoid pipeline - params.input schema",
     "description": "Schema for the file provided with params.input: one row per condition (or context), each with its own h5ad",
     "type": "array",
     "items": {

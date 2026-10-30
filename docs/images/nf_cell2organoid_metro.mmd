@@ -1,21 +1,33 @@
-%%metro title: jvfe/cell2seeds
-%%metro caption: cell2organoid scripts 00 to 04 as a Nextflow pipeline; phuEGO and the downstream comparison join later
+%%metro title: jvfe/nf-cell2organoid
+%%metro caption: The cell2organoid method as a Nextflow pipeline: scripts 00 to 09 and 11 to 13 (script 10 waits for a missing producer script)
 %%metro style: nfcore
 %%metro legend: bl
 %%metro line_order: definition
 %%metro line: ccc | Communication scoring (scripts 00, 01) | #2db572
 %%metro line: priors | Cell-type priors (scripts 02, 03, 03b) | #0570b0
-%%metro line: phuego | Propagation and comparison (scripts 05 to 13, planned) | #9e9e9e | dashed | inactive
+%%metro line: phuego | phuEGO networks and comparison (scripts 05 to 13, with --phuego_support) | #e6550d
 %%metro file: samplesheet | CSV | samplesheet
 %%metro files: h5ad | h5ad | one per condition
 %%metro file: lrdb | LR | ligand-receptor table
 %%metro file: collectri | TF | CollecTRI regulons
 %%metro file: reactome | GMT | Reactome library
+%%metro files: gmts | GMT | GO BP, BioPlanet
 %%metro files: seeds_out | seeds | per cell type
 %%metro file: report | HTML | MultiQC report
 %%metro marker: filterlrdb | circle, open
 %%metro marker: filtermarkers | circle, open
+%%metro marker: cellproportions | circle, open
+%%metro marker: cccplots | circle, open
+%%metro marker: cccsankey | circle, open
 %%metro marker_legend: circle, open | optional step
+%%metro grid: inputs | 0,0,2
+%%metro grid: scoring | 1,0
+%%metro grid: priors_section | 1,1
+%%metro grid: seeds_section | 2,0
+%%metro grid: networks_section | 3,0
+%%metro grid: comparison | 3,1
+%%metro grid: reporting | 4,1
+%%metro direction: comparison | LR
 %%metro group: once per condition x abundance mode | ccc, receptoractivity, seednodes | below
 %%metro process: filterlrdb | CELL2ORGANOID_FILTERLRDB
 %%metro process: ccc | CELL2ORGANOID_CCC
@@ -24,6 +36,14 @@
 %%metro process: degs | CELL2ORGANOID_DEGS
 %%metro process: filtermarkers | CELL2ORGANOID_FILTERMARKERS
 %%metro process: seednodes | CELL2ORGANOID_SEEDNODES
+%%metro process: phuego | CELL2ORGANOID_PHUEGO
+%%metro process: cccafterphuego | CELL2ORGANOID_CCCAFTERPHUEGO
+%%metro process: cellproportions | CELL2ORGANOID_CELLPROPORTIONS
+%%metro process: cccplots | CELL2ORGANOID_CCCPLOTS
+%%metro process: cccsankey | CELL2ORGANOID_CCCSANKEY
+%%metro process: enrichreference | CELL2ORGANOID_ENRICHREFERENCE
+%%metro process: modulecoupling | CELL2ORGANOID_MODULECOUPLING
+%%metro process: receptortargets | CELL2ORGANOID_RECEPTORTARGETS
 %%metro process: multiqc | MULTIQC
 graph LR
     subgraph inputs [Inputs]
@@ -32,12 +52,13 @@ graph LR
         lrdb[ ]
         collectri[ ]
         reactome[ ]
+        gmts[ ]
         samplesheet -->|ccc,priors| h5ad
     end
     subgraph scoring [Communication scoring]
         filterlrdb[Exclude receptors]
-        ccc[CCC scoring 00]
-        receptoractivity[Receptor ranking 01]
+        ccc[Scoring 00]
+        receptoractivity[Receptors 01]
         filterlrdb -->|ccc| ccc
         ccc -->|ccc| receptoractivity
     end
@@ -52,15 +73,26 @@ graph LR
         seeds_out[ ]
         seednodes -->|ccc,priors| seeds_out
     end
-    subgraph propagation [Propagation and comparison]
+    subgraph networks_section [phuEGO networks]
         phuego[phuEGO 05]
-        downstream[Network comparison 06 to 13]
-        phuego -->|phuego| downstream
+        cccafterphuego[CCC in networks 06]
+        phuego -->|phuego| cccafterphuego
+    end
+    subgraph comparison [Comparison across conditions]
+        cellproportions[Cell proportions]
+        cccplots[CCC figures 07, 08]
+        cccsankey[Ligand Sankeys 11]
+        enrichreference[Control enrichment 09]
+        modulecoupling[Module coupling 12]
+        receptortargets[Receptor targets 13]
+        cellproportions -->|phuego| cccplots
+        cccplots -->|phuego| cccsankey
+        enrichreference -->|phuego| modulecoupling
     end
     subgraph reporting [Reporting]
         multiqc[MultiQC]
         report[ ]
-        multiqc -->|ccc,priors| report
+        multiqc -->|ccc,priors,phuego| report
     end
     lrdb -->|ccc| filterlrdb
     h5ad -->|ccc| ccc
@@ -72,4 +104,10 @@ graph LR
     filtermarkers -->|priors| seednodes
     reactome -->|ccc| seednodes
     seeds_out -->|phuego| phuego
+    cccafterphuego -->|phuego| cellproportions
+    phuego -->|phuego| enrichreference
+    gmts -->|phuego| enrichreference
+    cccafterphuego -->|phuego| receptortargets
+    modulecoupling -->|phuego| receptortargets
+    receptortargets -->|phuego| multiqc
     seednodes -->|ccc,priors| multiqc

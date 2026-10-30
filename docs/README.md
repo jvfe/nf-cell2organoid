@@ -1,6 +1,6 @@
-# jvfe/cell2seeds: Documentation
+# jvfe/nf-cell2organoid: Documentation
 
-The jvfe/cell2seeds documentation is split into the following pages:
+The jvfe/nf-cell2organoid documentation is split into the following pages:
 
 - [Usage](usage.md)
   - An overview of how the pipeline works, how to run it and a description of all of the different command-line flags.

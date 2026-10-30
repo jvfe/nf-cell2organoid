@@ -5,10 +5,10 @@ keywords:
   - proportions
   - anndata
 tools:
-  - cell2seeds:
+  - nf-cell2organoid:
       description: "bin/cell_proportions.py of this pipeline; replaces the cardiac percentages hard-coded in scripts 07 and 08"
-      homepage: https://github.com/jvfe/cell2seeds
-      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      homepage: https://github.com/jvfe/nf-cell2organoid
+      documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]
       identifier: ""
 input:

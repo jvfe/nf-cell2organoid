@@ -1,9 +1,9 @@
 #!/usr/bin/env nextflow
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    jvfe/cell2seeds
+    jvfe/nf-cell2organoid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    Github : https://github.com/jvfe/cell2seeds
+    Github : https://github.com/jvfe/nf-cell2organoid
 ----------------------------------------------------------------------------------------
 */
 
@@ -13,9 +13,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { CELL2SEEDS  } from './workflows/cell2seeds'
-include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_cell2seeds_pipeline'
-include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_cell2seeds_pipeline'
+include { NF_CELL2ORGANOID  } from './workflows/nf_cell2organoid'
+include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_nf_cell2organoid_pipeline'
+include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_nf_cell2organoid_pipeline'
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     NAMED WORKFLOWS FOR PIPELINE
@@ -25,7 +25,7 @@ include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_cell
 //
 // WORKFLOW: Run main analysis pipeline depending on type of input
 //
-workflow JVFE_CELL2SEEDS {
+workflow JVFE_NF_CELL2ORGANOID {
 
     take:
     samplesheet // channel: samplesheet read in from --input
@@ -35,7 +35,7 @@ workflow JVFE_CELL2SEEDS {
     //
     // WORKFLOW: Run pipeline
     //
-    CELL2SEEDS (
+    NF_CELL2ORGANOID (
         samplesheet,
         params.lr_db,
         params.excluded_receptors,
@@ -57,7 +57,7 @@ workflow JVFE_CELL2SEEDS {
         params.outdir,
     )
     emit:
-    multiqc_report = CELL2SEEDS.out.multiqc_report // channel: /path/to/multiqc_report.html
+    multiqc_report = NF_CELL2ORGANOID.out.multiqc_report // channel: /path/to/multiqc_report.html
 }
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -86,7 +86,7 @@ workflow {
     //
     // WORKFLOW: Run main workflow
     //
-    JVFE_CELL2SEEDS (
+    JVFE_NF_CELL2ORGANOID (
         PIPELINE_INITIALISATION.out.samplesheet
     )
     //
@@ -98,7 +98,7 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        JVFE_CELL2SEEDS.out.multiqc_report
+        JVFE_NF_CELL2ORGANOID.out.multiqc_report
     )
 }
 

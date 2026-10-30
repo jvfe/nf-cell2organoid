@@ -7,8 +7,8 @@ keywords:
 tools:
   - cell2organoid:
       description: "Script 08_CCC_after_phuego_plots_v2_paracrine.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), with a command line added in place of its hard-coded settings"
-      homepage: https://github.com/jvfe/cell2seeds
-      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      homepage: https://github.com/jvfe/nf-cell2organoid
+      documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]
       identifier: ""
 input:

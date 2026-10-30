@@ -1,8 +1,8 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/jvfe/cell2seeds/main/nextflow_schema.json",
-    "title": "jvfe/cell2seeds pipeline parameters",
-    "description": "Ligand-receptor communication scoring, receptor and TF activity and phuEGO seed sets per cell type from single-cell h5ad files (the cell2organoid method, scripts 00 to 04)",
+    "$id": "https://raw.githubusercontent.com/jvfe/nf-cell2organoid/main/nextflow_schema.json",
+    "title": "jvfe/nf-cell2organoid pipeline parameters",
+    "description": "Cell-cell communication, phuEGO signalling networks per cell type and their comparison across conditions, from single-cell h5ad files (the cell2organoid method as a Nextflow pipeline)",
     "type": "object",
     "$defs": {
         "input_output_options": {

@@ -1,7 +1,7 @@
-# jvfe/cell2seeds
+# jvfe/nf-cell2organoid
 
-[![GitHub Actions CI Status](https://github.com/jvfe/cell2seeds/actions/workflows/nf-test.yml/badge.svg)](https://github.com/jvfe/cell2seeds/actions/workflows/nf-test.yml)
-[![GitHub Actions Linting Status](https://github.com/jvfe/cell2seeds/actions/workflows/linting.yml/badge.svg)](https://github.com/jvfe/cell2seeds/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![GitHub Actions CI Status](https://github.com/jvfe/nf-cell2organoid/actions/workflows/nf-test.yml/badge.svg)](https://github.com/jvfe/nf-cell2organoid/actions/workflows/nf-test.yml)
+[![GitHub Actions Linting Status](https://github.com/jvfe/nf-cell2organoid/actions/workflows/linting.yml/badge.svg)](https://github.com/jvfe/nf-cell2organoid/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
 [![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
 
 [![Nextflow](https://img.shields.io/badge/version-%E2%89%A526.04.0-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
@@ -9,25 +9,25 @@
 [![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
 [![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
 [![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
-[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/jvfe/cell2seeds)
+[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/jvfe/nf-cell2organoid)
 
 ## Introduction
 
 <p align="center">
-  <img src="docs/images/cell2seeds_metro.svg" alt="jvfe/cell2seeds metro map" width="100%">
+  <img src="docs/images/nf_cell2organoid_metro.svg" alt="jvfe/nf-cell2organoid metro map" width="100%">
 </p>
 
-**jvfe/cell2seeds** is a bioinformatics pipeline that runs scripts 00 to 13 of the
-[cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI) on single-cell RNA-seq
-data split into conditions. For every condition and cell type it scores ligand-receptor
+**jvfe/nf-cell2organoid** is a Nextflow implementation of the
+[cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI): it runs the method's
+scripts 00 to 09 and 11 to 13 on single-cell RNA-seq data split into conditions. For every condition and cell type it scores ligand-receptor
 communication, ranks the receptors each cell type receives through, scores transcription-factor
 activity, finds markers, and assembles seed sets. phuEGO then propagates each seed set over the
 protein network, and the resulting networks filter the communication edges, are drawn across
 conditions, are tested for pathway enrichment in the control, and are compared with the control
 for the modules incoming receptors feed and the targets they expose. The analysis scripts are the
 authors' own files in `bin/`; the scripts that had no command line (06, 07, 08, 11) received one
-whose defaults are the original settings, and every change is listed in
-[bin/PROVENANCE.md](bin/PROVENANCE.md). The pipeline adds the plumbing: one process per script,
+whose defaults are the original settings, a few others one or two options (02, 12, 13), and
+every change is listed in [bin/PROVENANCE.md](bin/PROVENANCE.md). The pipeline adds the plumbing: one process per script,
 per-process conda environments and containers, parameters with the published defaults, a
 samplesheet, a test profile and resume.
 
@@ -47,19 +47,20 @@ samplesheet, a test profile and resume.
 14. Software versions and the parameter summary in a MultiQC report
 
 The map above is drawn with [nf-metro](https://github.com/seqeralabs/nf-metro) from
-`docs/images/cell2seeds_metro.mmd`; its stations are mapped to the process names, so
-`nf-metro serve docs/images/cell2seeds_metro.mmd` together with `-with-weblog` shows a live run
+`docs/images/nf_cell2organoid_metro.mmd`; its stations are mapped to the process names, so
+`nf-metro serve docs/images/nf_cell2organoid_metro.mmd` together with `-with-weblog` shows a live run
 on it. Regenerate it with
-`nf-metro render docs/images/cell2seeds_metro.mmd -o docs/images/cell2seeds_metro.svg -o docs/images/cell2seeds_metro.png`.
+`nf-metro render docs/images/nf_cell2organoid_metro.mmd -o docs/images/nf_cell2organoid_metro.svg -o docs/images/nf_cell2organoid_metro.png`.
 
 ### Roadmap
 
 Script 10 (condition-versus-control pathway bands) and two of the four analyses of script 12
 (the cell type × condition target matrix and the backbone) read files from producer scripts that
-are not in the authors' folder yet, so they are not run. phuEGO needs about 5 GB of its 30 GB support data, so the `test` profile stops at
-the seed sets; the phuEGO stage is tested with stubs and on full data. A spatial
-term for the communication scoring is the other planned addition: the paired snRNA-seq and
-Visium data for it, where they sit, how they pair and the design options are in
+are not in the authors' folder yet, so they are not run. phuEGO needs about 5 GB of its 30 GB
+support data, so the `test` profile stops at the seed sets; the stages after it are tested with
+stubs and on the full Kuppe et al. (2022) data. Spatial evidence from Visium slides, in the
+communication scoring and as a check of the final networks, is being developed on the
+`feat/spatial-ccc` branch; the paired data and the design options are in
 [docs/spatial_data.md](docs/spatial_data.md) and [docs/spatial_strategies.md](docs/spatial_strategies.md).
 
 ## Usage
@@ -84,7 +85,7 @@ the CollecTRI regulons as CSV and the Reactome library as an Enrichr GMT file
 Now, you can run the pipeline using:
 
 ```bash
-nextflow run /path/to/cell2seeds \
+nextflow run /path/to/nf-cell2organoid \
    -profile <docker/singularity/.../institute> \
    -params-file params.yaml
 ```
@@ -99,9 +100,9 @@ else: the test data are in `assets/test_data/`.
 
 ## Credits
 
-jvfe/cell2seeds was written by João Vitor Cavalcante (NPAD and the Bioinformatics
+jvfe/nf-cell2organoid was written by João Vitor Cavalcante (NPAD and the Bioinformatics
 Multidisciplinary Environment, UFRN). The method and the analysis scripts are by Iguaracy
-Sousa (EMBL-EBI); see [bin/PROVENANCE.md](bin/PROVENANCE.md) for what was copied and the one
+Sousa (EMBL-EBI); see [bin/PROVENANCE.md](bin/PROVENANCE.md) for what was copied and every
 edit made. The scripts were shared without a licence file and their redistribution terms are
 being confirmed with the author, which is why this repository is private for now.
 
@@ -112,7 +113,7 @@ If you would like to contribute to this pipeline, please see the [contributing g
 ## Citations
 
 <!-- TODO nf-core: Add citation for pipeline after first release. Uncomment lines below and update Zenodo doi and badge at the top of this file. -->
-<!-- If you use jvfe/cell2seeds for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
+<!-- If you use jvfe/nf-cell2organoid for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
 
 <!-- TODO nf-core: Add bibliography of tools and data used in your pipeline -->
 

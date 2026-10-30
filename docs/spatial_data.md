@@ -175,4 +175,4 @@ limitation, because every zone has both nuclei and slides from the same samples.
 - Keep the authors' scripts unchanged where possible; `bin/PROVENANCE.md` records the only
   edit so far. A spatial weight that enters script 00 will need either a new flag in that
   script (documented there) or a wrapper that rewrites the ligand-receptor or abundance inputs.
-- Add the new stations to `docs/images/cell2seeds_metro.mmd` and re-render the map.
+- Add the new stations to `docs/images/nf_cell2organoid_metro.mmd` and re-render the map.

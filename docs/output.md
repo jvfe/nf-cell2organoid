@@ -1,4 +1,4 @@
-# jvfe/cell2seeds: Output
+# jvfe/nf-cell2organoid: Output
 
 ## Introduction
 

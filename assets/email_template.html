@@ -4,21 +4,21 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <meta name="description" content="jvfe/cell2seeds: Ligand-receptor communication scoring, receptor and TF activity and phuEGO seed sets per cell type from single-cell h5ad files (the cell2organoid method, scripts 00 to 04)">
-  <title>jvfe/cell2seeds Pipeline Report</title>
+  <meta name="description" content="jvfe/nf-cell2organoid: Cell-cell communication, phuEGO signalling networks per cell type and their comparison across conditions, from single-cell h5ad files (the cell2organoid method as a Nextflow pipeline)">
+  <title>jvfe/nf-cell2organoid Pipeline Report</title>
 </head>
 <body>
 <div style="font-family: Helvetica, Arial, sans-serif; padding: 30px; max-width: 800px; margin: 0 auto;">
 
 <img src="cid:nfcorepipelinelogo">
 
-<h1>jvfe/cell2seeds ${version}</h1>
+<h1>jvfe/nf-cell2organoid ${version}</h1>
 <h2>Run Name: $runName</h2>
 
 <% if (!success){
     out << """
     <div style="color: #a94442; background-color: #f2dede; border-color: #ebccd1; padding: 15px; margin-bottom: 20px; border: 1px solid transparent; border-radius: 4px;">
-        <h4 style="margin-top:0; color: inherit;">jvfe/cell2seeds execution completed unsuccessfully!</h4>
+        <h4 style="margin-top:0; color: inherit;">jvfe/nf-cell2organoid execution completed unsuccessfully!</h4>
         <p>The exit status of the task that caused the workflow execution to fail was: <code>$exitStatus</code>.</p>
         <p>The full error message was:</p>
         <pre style="white-space: pre-wrap; overflow: visible; margin-bottom: 0;">${errorReport}</pre>
@@ -27,7 +27,7 @@
 } else {
     out << """
     <div style="color: #3c763d; background-color: #dff0d8; border-color: #d6e9c6; padding: 15px; margin-bottom: 20px; border: 1px solid transparent; border-radius: 4px;">
-        jvfe/cell2seeds execution completed successfully!
+        jvfe/nf-cell2organoid execution completed successfully!
     </div>
     """
 }
@@ -44,8 +44,8 @@
     </tbody>
 </table>
 
-<p>jvfe/cell2seeds</p>
-<p><a href="https://github.com/jvfe/cell2seeds">https://github.com/jvfe/cell2seeds</a></p>
+<p>jvfe/nf-cell2organoid</p>
+<p><a href="https://github.com/jvfe/nf-cell2organoid">https://github.com/jvfe/nf-cell2organoid</a></p>
 
 </div>
 
