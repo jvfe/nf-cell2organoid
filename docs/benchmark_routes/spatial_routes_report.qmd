@@ -35,7 +35,7 @@ All arms use the full Kuppe et al. (2022) data with Kuppe's own cell-type labels
 2. **Route 2 keeps the baseline but says which parts are visible in tissue.** 21 of 27 networks are localised where their cell type is, and their seed genes alone in 26 of 27; over the phuEGO modules, 64 of 92 localise on all their genes and 79 of 89 on their seed genes. Of the final interactions, 219 of 799 (control), 253 of 605 (IZ) and 360 of 824 (FZ) are spatially supported; ischaemic and fibrotic tissue support more of their interactions than control, where the cardiomyocyte-dominated slides make proximity hard to show. A further 50–67 per condition have no known signalling range, mostly intracellular proteins listed as ligands (vinculin, talin).
 3. **The two routes agree only partly.** In the ischaemic zone, the interactions route 1 drops are much less supported by route 2 than the ones it keeps (24% vs 45% strong or supported); in control there is no difference (27% vs 27%), and in the fibrotic zone a small one (39% vs 45%). Putting spatial evidence into the seeds and checking the results in space after the fact mostly select different things, and route 2 cannot see most of what route 1 adds: the baseline networks contain only 16 of the 182 seeds that only route 1 uses (9%), none of them the niche receptors route 1 promotes (`NOTCH3`, `ITGA4`, `CD4`, `CDH2`).
 4. **Using both does not compound.** Mapping route 1's networks instead of the baseline's leaves the picture almost unchanged: the same 21 of 27 networks are localised, ischaemic networks localise slightly more strongly (median Δz +0.7, 7 of 9 higher) and control ones slightly less (−0.5), and 25%, 40% and 45% of the final interactions are supported, against 27%, 42% and 44% for the baseline. The interactions route 1 adds are supported as often as the shared ones in control and FZ, and much less often in IZ (8 of 56, 14%).
-5. **They answer different questions.** Route 1 produces a different, spatially informed set of networks, at no extra cost after the spatial priors; route 2 produces the same networks as the single-cell analysis with an evidence layer per network, module and interaction, which is easier to read but does not change what phuEGO builds.
+5. **They answer different questions** (see *Biological Interpretation*). Route 1 produces a different, spatially informed set of networks, at no extra cost after the spatial priors; route 2 produces the same networks as the single-cell analysis with an evidence layer per network, module and interaction, which is easier to read but does not change what phuEGO builds.
 :::
 
 ---
@@ -227,19 +227,6 @@ What the baseline reaches anyway are receptors of well-connected pathways: `KDR`
 
 **The condition-specific signal is real for disease tissue.** Ischaemic networks localise well on IZ slides (z 9.5) and poorly on control slides (2.7), and fibrotic networks localise best on FZ slides (@fig-compare C). Control networks localise on every condition's slides, best on FZ, which fits their programmes being the tissue's resident ones that persist after injury.
 
-| | Route 1: spatial evidence in the seeds | Route 2: spatial evidence at the end |
-|:---|:---|:---|
-| **What changes** | the receptor ranking, so the seeds, the phuEGO networks and every downstream result | nothing; the single-cell results get a spatial annotation |
-| **Main output** | a different set of networks and interactions | the baseline networks, with localised modules and supported interactions marked |
-| **Effect size here** | ~26% of top receptors, 10–14% of network genes, 21–36% of final interactions | 25–44% of final interactions supported; 21/27 networks localised |
-| **Interpretation** | indirect: a receptor's rank moves for many small reasons | direct: each module and interaction comes with the spots that support it |
-| **Sensitivity to the slides** | priors averaged over slides; a pair's proximity enters as a weight | needs enough spots and detected genes per module; small populations (pericytes, neurons) are rarely testable with confidence |
-| **Cost** | spatial prior per condition (2–4 min), no extra steps | one mapping step after the pipeline (about 10 min) |
-| **Combined (both)** | route 1's networks, with route 2's evidence | about as localised and supported as the baseline under route 2 |
-| **Keeps the single-cell analysis intact** | no | yes |
-
-: Qualitative comparison of the two routes. {#tbl-routes}
-
 ---
 
 ## Both Routes in One Run
@@ -253,6 +240,34 @@ They mostly do not (@fig-both). The networks localise as before: the same 21 of 
 The interactions show the same: 25% (control), 40% (IZ) and 45% (FZ) of route 1's final interactions are supported, against 27%, 42% and 44% for the baseline. The interactions both runs share keep their route 2 class in 95–97% of cases, the rest within the noise of the random draws. The interactions that only route 1 has are supported as often as the shared ones in control (24% vs 25%) and FZ (48% vs 45%), and much less often in IZ (8 of 56, 14%, against 43%): in the ischaemic zone, route 1 both drops and adds interactions that route 2 judges poorly supported. Their sender–receiver pairs are only slightly closer on the slides (mean proximity percentile 0.52, against 0.48 for the shared ones; `data/derived_both_support.csv`, `data/derived_both_network_z.csv`).
 
 The two layers measure overlapping things, and route 1's change to the networks (10–14% of their genes) is too small to move whole-network localisation. The both run is still the more complete output, since it gives route 1's networks the same per-module and per-interaction evidence as route 2, and it is what `--spatial_mode both` produces; but it should not be read as a stronger spatial result than route 2 alone.
+
+## Biological Interpretation
+
+**Most of the biology is already in the single-nucleus data.** Every arm finds the same main programmes, and the baseline networks are already where their cell types are on the slides (21 of 27). In control, the clearest signals are between stromal and immune cells: fibroblasts and vSMCs signalling to macrophages through `VIM`–`CD44` and `TIMP1`–`CD63`. In the ischaemic zone, fibroblasts are the main supported senders: TGF-β to proliferating stroma (`TGFB1`–`ENG`) and basement-membrane signals to vessels (`NID1`–`ITGB1`, `COL18A1`–`ITGA3`). In the fibrotic zone, endothelial and proliferating cells carry the supported interactions, with fibroblast `CXCL12` and `SERPINE1` signalling to proliferating and myeloid cells. The networks are also specific to their condition: ischaemic programmes are found on IZ tissue and hardly on control tissue, while control programmes persist in all three zones. None of this needs spatial data to be found; spatial data confirm it.
+
+**Spatial weights at the seeds (route 1) change which signals a cell listens to.** Route 1 penalises receptors whose ligand comes from cells that are not nearby, and favours those whose senders share their niche. In biological terms, it moves the networks from receptors that are broadly expressed or neuronal (`APP`, `CD36`, `UNC5C`, `NTRK3`, `ADGRL2/3`) towards receptors of each cell's own surroundings:
+
+- endothelial Notch and VEGF/TGF-β co-receptors (`NOTCH4`, `ROBO4`, `KDR`, `ENG`), the angiogenic response of injured vessels;
+- PDGF and collagen receptors (`PDGFRA/B`, `DDR2`) in the proliferating stroma of the ischaemic zone, typical of activated fibroblasts;
+- Notch receptors in mural cells (`NOTCH3`), which take the signal from adjacent endothelium;
+- the adhesion receptor VLA-4 (`ITGA4_ITGB1`) and `CD4` in macrophages.
+
+Several of these (`NOTCH3`, `ITGA4`, `CD4`, `CDH2`) never enter the single-cell networks, so only spatial data at the seeds can produce them. The cost is that the weights also favour some pairs because their cell types happen to co-occur. In the ischaemic zone, most of the 56 interactions route 1 adds are neuronal-type adhesion pairs (`PTPRD`–`IL1RAPL1`, `NTRK3`–`PTPRD/PTPRS`) or `CD44` taking up collagen and laminin. Only 8 of them are supported. 29 pass the proximity test alone: their cell types sit close together, but the ligand and receptor are not co-expressed and the receiving module does not respond.
+
+**Spatial checks at the end (route 2) say which conclusions the tissue supports.** Route 2 changes no result, but shows which signals the tissue backs: about a quarter of the interactions in control and over 40% in the injured zones. The difference is itself biological. Healthy myocardium is so dominated by cardiomyocytes that hardly any cell pair stands out as close, whereas injury creates distinct niches, such as surviving cardiomyocyte islands in the ischaemic zone and fibroblast-rich scar in the fibrotic zone, in which communication can be seen. Seed genes (the receptors, transcription factors and markers of a cell type) localise best. The genes phuEGO adds between them do so less, as expected of intermediates that may lie on the path to or from other cells. Rare populations (pericytes, neurons) cannot be judged on 55 µm spots.
+
+**Spatial evidence at both stages gives route 1's findings a check.** The both run does not localise or support more than the baseline. Its value is that route 1's networks, including the niche receptors only route 1 finds, come with per-module and per-interaction evidence. That separates the additions the tissue backs (in FZ, 48% of route 1's additions are supported, as often as the shared interactions) from those it does not (the IZ adhesion pairs above).
+
+| | Advantages | Disadvantages |
+|:---|:---|:---|
+| **Single-cell only (baseline)** | needs no spatial data; already recovers the main programmes, which are localised in tissue | cannot tell nearby from distant senders; some top receptors are driven by cells elsewhere in the tissue (neuronal, broadly expressed) |
+| **Spatial at the seeds (route 1)** | receptors of each cell's own niche; finds signals the single-cell networks never reach | changes every result, and indirectly; can promote pairs that merely co-occur; no evidence per interaction |
+| **Spatial at the end (route 2)** | keeps the single-cell results and adds evidence per network, module and interaction; easy to read | cannot add what single-cell data rank low; weak in control tissue and for rare cell types; random-draw noise near the threshold |
+| **Both** | route 1's niche-aware networks with route 2's evidence, so its additions can be checked | does not raise localisation or support overall; the two layers partly reuse the same proximity and co-expression |
+
+: Advantages and disadvantages of each way to use the slides. {#tbl-routes}
+
+In short: single-cell data alone are enough for the main programmes; spatial weights at the seeds are worth using when the question is which signals a cell actually receives in its niche; and the end mapping is worth adding to either, since it costs little and says how far the tissue supports the result. The both mode combines these, and should be read as route 1 plus evidence, not as stronger evidence.
 
 ---
 
