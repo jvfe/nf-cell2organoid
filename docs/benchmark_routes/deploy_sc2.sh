@@ -7,6 +7,9 @@
 #
 #   bash docs/benchmark_routes/deploy_sc2.sh [commit]   (default HEAD)
 set -euo pipefail
+# git archive run in a subdirectory archives only that subdirectory, and --delete would then
+# remove the rest of the pipeline on sc2
+cd "$(git rev-parse --show-toplevel)"
 rev=${1:-HEAD}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
