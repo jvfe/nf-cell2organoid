@@ -25,7 +25,7 @@ process CELL2ORGANOID_SPATIALPRIOR {
     def args = task.ext.args ?: ''
     def slides_str = [slide_ids].flatten().join(' ')
     """
-    export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONHASHSEED=0
+    export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 
     compute_spatial_prior.py \\
         --visium-h5ads ${visium_h5ads} \\

@@ -41,7 +41,7 @@ process CELL2ORGANOID_SPATIALNETWORK {
     ${link_edges}
     printf '${slide_csv}\\n' > slides.csv
 
-    export MPLBACKEND=Agg PYTHONHASHSEED=0 OMP_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus}
+    export MPLBACKEND=Agg OMP_NUM_THREADS=${task.cpus} OPENBLAS_NUM_THREADS=${task.cpus}
     map_networks_to_space.py \\
         --networks-root net \\
         --edges-root edges \\
