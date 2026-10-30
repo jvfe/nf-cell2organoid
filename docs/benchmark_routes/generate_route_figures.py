@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Figures of the three-run spatial benchmark report (baseline, route 1: spatial weights in the
-seeds, route 2: spatial mapping after phuEGO), from the tables in data/ written by
-collect_route_metrics.py."""
+seeds, route 2: spatial mapping after phuEGO, both: route 1 then the mapping), from the tables in
+data/ written by collect_route_metrics.py."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ os.makedirs(FIG, exist_ok=True)
 
 OI = {"blue": "#0072B2", "orange": "#E69F00", "green": "#009E73", "vermilion": "#D55E00",
       "purple": "#CC79A7", "skyblue": "#56B4E9", "yellow": "#F0E442", "black": "#000000", "grey": "#7F7F7F"}
-ARM_COLOR = {"baseline": OI["grey"], "route1": OI["blue"], "route2": OI["vermilion"]}
+ARM_COLOR = {"baseline": OI["grey"], "route1": OI["blue"], "route2": OI["vermilion"], "both": OI["purple"]}
 COND_ORDER = ["control", "ischemia", "fibrotic"]
 COND_LABEL = {"control": "Control", "ischemia": "Ischaemic zone (IZ)", "fibrotic": "Fibrotic zone (FZ)"}
 COND_COLOR = {"control": OI["blue"], "ischemia": OI["vermilion"], "fibrotic": OI["green"]}
@@ -192,9 +192,10 @@ def fig3_route2_localisation():
     net = loc[loc.unit == "network"]
     fig = plt.figure(figsize=(17, 10))
     gs = fig.add_gridspec(2, 3, height_ratios=[1, 1.1], hspace=0.45, wspace=0.35)
+    top = gs[0, :].subgridspec(1, 3, width_ratios=[1, 1, 0.5], wspace=0.5)
     lim = 25
-    for k, (variant, title) in enumerate([("all", "all network genes"), ("seed", "seed genes"), ("propagated", "propagated (non-seed) genes")]):
-        ax = fig.add_subplot(gs[0, k])
+    for k, (variant, title) in enumerate([("all", "all network genes"), ("seed", "seed genes")]):
+        ax = fig.add_subplot(top[0, k])
         d = net[net.variant == variant].pivot_table(index="cell_type", columns="condition", values="z_combined").reindex(index=CT_ORDER, columns=COND_ORDER)
         loc_flag = net[net.variant == variant].pivot_table(index="cell_type", columns="condition", values="localised", aggfunc="first").reindex(index=CT_ORDER, columns=COND_ORDER)
         im = ax.imshow(d.to_numpy(), cmap="RdBu_r", vmin=-lim, vmax=lim, aspect="auto")
@@ -203,8 +204,8 @@ def fig3_route2_localisation():
             ax.text(j, i, f"{v:.1f}{star}", ha="center", va="center", fontsize=8.5, color="white" if abs(v) > 15 else "black")
         ax.set_xticks(range(3), ["Control", "IZ", "FZ"])
         ax.set_yticks(range(len(CT_ORDER)), [c.replace("_", " ") for c in CT_ORDER])
-        ax.set_title(f"{'ABC'[k]}  Localisation z, {title}", loc="left", fontweight="bold", fontsize=10.5)
-    fig.colorbar(im, ax=fig.axes[:3], shrink=0.8, label="combined z (* localised)")
+        ax.set_title(f"{'AB'[k]}  Localisation z, {title}", loc="left", fontweight="bold", fontsize=10.5)
+    fig.colorbar(im, ax=fig.axes[:2], shrink=0.8, label="combined z (* localised)")
 
     zc = [f"z__{ct}" for ct in CT_ORDER]
     for k, c in enumerate(COND_ORDER):
@@ -219,8 +220,8 @@ def fig3_route2_localisation():
         ax.set_xlabel("abundance of (per slide)")
         if k == 0:
             ax.set_ylabel("phuEGO network of")
-        ax.set_title(f"{'DEF'[k]}  Specificity, {COND_LABEL[c]}", loc="left", fontweight="bold", fontsize=10.5)
-    fig.colorbar(im2, ax=fig.axes[4:], shrink=0.8, label="z against random gene sets")
+        ax.set_title(f"{'CDE'[k]}  Specificity, {COND_LABEL[c]}", loc="left", fontweight="bold", fontsize=10.5)
+    fig.colorbar(im2, ax=fig.axes[3:], shrink=0.8, label="z against random gene sets")
     save(fig, "fig3_route2_localisation.png")
 
 
@@ -346,6 +347,62 @@ def fig5_routes_compared():
     save(fig, "fig5_routes_compared.png")
 
 
+# ── Figure 6: both routes in one run ─────────────────────────────────────────
+def fig6_both():
+    ok = lambda d: d.support.isin(["strong", "supported"])
+    b = read("route2_interaction_support.csv").assign(ok=ok)
+    r = read("both_route2_interaction_support.csv").assign(ok=ok)
+    r = r.merge(b[KEY].assign(in_baseline=True), on=KEY, how="left")
+    r["in_baseline"] = r["in_baseline"].eq(True)
+    lb = read("route2_module_localisation.csv")
+    lr = read("both_route2_module_localisation.csv")
+    z = (lb[(lb.unit == "network") & (lb.variant == "all")].set_index(["condition", "cell_type"])["z_combined"].rename("baseline").to_frame()
+         .join(lr[(lr.unit == "network") & (lr.variant == "all")].set_index(["condition", "cell_type"])["z_combined"].rename("both"))
+         .reset_index())
+    z.to_csv(os.path.join(DATA, "derived_both_network_z.csv"), index=False)
+
+    fig, axes = plt.subplots(1, 2, figsize=(15, 5.6), gridspec_kw={"width_ratios": [1, 1.5]})
+    ax = axes[0]
+    for c in COND_ORDER:
+        d = z[z.condition == c]
+        ax.scatter(d["baseline"], d["both"], s=40, color=COND_COLOR[c], label=COND_LABEL[c], edgecolor="white", lw=0.5, zorder=3)
+    for _, row in z[(z["both"] - z["baseline"]).abs() >= 1.5].iterrows():
+        up = row["both"] > row["baseline"]
+        ax.annotate(f"{row.cell_type.replace('_', ' ')} ({ {'control': 'control', 'ischemia': 'IZ', 'fibrotic': 'FZ'}[row.condition]})", (row["baseline"], row["both"]), xytext=(-6, 6) if up else (6, -10),
+                    textcoords="offset points", fontsize=7.5, ha="right" if up else "left")
+    lo, hi = min(z["baseline"].min(), z["both"].min()) - 1, max(z["baseline"].max(), z["both"].max()) + 1
+    ax.plot([lo, hi], [lo, hi], color="#999999", lw=0.8, ls="--", zorder=1)
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ax.set_xlabel("baseline networks (route 2)")
+    ax.set_ylabel("route 1 networks (both)")
+    ax.legend(frameon=False, fontsize=8.5, loc="upper left")
+    ax.set_title("A  Network localisation z, all genes", loc="left", fontweight="bold")
+
+    ax = axes[1]
+    groups = [("Baseline\n(route 2)", lambda c: b[b.condition == c], ARM_COLOR["route2"]),
+              ("Both:\nall", lambda c: r[r.condition == c], ARM_COLOR["both"]),
+              ("Both: shared\nwith baseline", lambda c: r[(r.condition == c) & r.in_baseline], "#E3B5CF"),
+              ("Both: added\nby route 1", lambda c: r[(r.condition == c) & ~r.in_baseline], "#7A3A62")]
+    w = 0.2
+    rows = []
+    for k, (lab, sel, col) in enumerate(groups):
+        for i, c in enumerate(COND_ORDER):
+            d = sel(c)
+            v = d["ok"].mean()
+            rows.append(dict(condition=c, group=lab.replace("\n", " "), n=len(d), supported=int(d["ok"].sum()), share=v))
+            ax.bar(i + (k - 1.5) * w, v, w, color=col, label=lab.replace("\n", " ") if i == 0 else None)
+            ax.text(i + (k - 1.5) * w, v + 0.01, f"{int(d['ok'].sum())}/{len(d)}", ha="center", fontsize=7, rotation=90, va="bottom")
+    pd.DataFrame(rows).to_csv(os.path.join(DATA, "derived_both_support.csv"), index=False)
+    ax.set_xticks(range(3), [COND_LABEL[c].split(" (")[0] for c in COND_ORDER])
+    ax.set_ylim(0, 0.75)
+    ax.set_ylabel("share strong or supported")
+    ax.legend(frameon=False, fontsize=8.5, ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.1))
+    ax.set_title("B  Spatial support of the final interactions", loc="left", fontweight="bold")
+    fig.tight_layout()
+    save(fig, "fig6_both.png")
+
+
 def copy_maps():
     for f in glob.glob(os.path.join(DATA, "route2_maps", "*.png")):
         shutil.copy(f, os.path.join(FIG, os.path.basename(f)))
@@ -357,4 +414,5 @@ if __name__ == "__main__":
     fig3_route2_localisation()
     fig4_route2_interactions()
     fig5_routes_compared()
+    fig6_both()
     copy_maps()

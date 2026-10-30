@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Collect the tables of the three-run spatial benchmark into one folder for the report.
+"""Collect the tables of the spatial benchmark runs into one folder for the report.
 
 Arms
-  baseline  run_end      scripts 00-09 without spatial weights
+  baseline  run_end      scripts 00-13 without spatial weights
   route1    run_in_loop  B+D spatial weights inside script 00 (so in the seeds)
+  both      run_both     route 1, then its networks mapped onto the slides as in route 2
   route2    run_end      the baseline networks mapped onto the Visium slides after phuEGO
+
+Route 2 tables are written as route2_*.csv (baseline networks) and both_route2_*.csv (route 1
+networks of the both run).
 
     collect_route_metrics.py --runs ~/scratch/c2s_routes --data ~/scratch/c2s_routes/data --out report_data
 """
@@ -17,14 +21,14 @@ import shutil
 import pandas as pd
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--runs", required=True, help="folder holding run_end/ and run_in_loop/")
+ap.add_argument("--runs", required=True, help="folder holding run_end/, run_in_loop/ and run_both/")
 ap.add_argument("--data", required=True, help="folder holding the inputs (nuclei_per_celltype.csv)")
 ap.add_argument("--out", required=True)
 ap.add_argument("--kde", default="KDE_0.7")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 
-ARMS = {"baseline": "run_end", "route1": "run_in_loop"}
+ARMS = {"baseline": "run_end", "route1": "run_in_loop", "both": "run_both"}
 
 
 def res(arm):
@@ -132,11 +136,12 @@ for arm in ARMS:
 if frames:
     write(pd.concat(frames, ignore_index=True), "enrichment_top_control.csv")
 
-# route 2: the spatial mapping tables and its spot maps
-r2 = os.path.join(res("baseline"), "spatial_network", "global")
-for f in glob.glob(os.path.join(r2, "*.csv")):
-    shutil.copy(f, os.path.join(a.out, "route2_" + os.path.basename(f)))
-os.makedirs(os.path.join(a.out, "route2_maps"), exist_ok=True)
-for f in glob.glob(os.path.join(r2, "figures", "map_*.png")):
-    shutil.copy(f, os.path.join(a.out, "route2_maps", os.path.basename(f)))
-print("route2 tables and maps copied")
+# route 2: the spatial mapping tables and its spot maps, on the baseline and on the both run
+for arm, prefix in (("baseline", "route2_"), ("both", "both_route2_")):
+    r2 = os.path.join(res(arm), "spatial_network", "global")
+    for f in glob.glob(os.path.join(r2, "*.csv")):
+        shutil.copy(f, os.path.join(a.out, prefix + os.path.basename(f)))
+    os.makedirs(os.path.join(a.out, prefix + "maps"), exist_ok=True)
+    for f in glob.glob(os.path.join(r2, "figures", "map_*.png")):
+        shutil.copy(f, os.path.join(a.out, prefix + "maps", os.path.basename(f)))
+    print(f"{prefix} tables and maps copied")
