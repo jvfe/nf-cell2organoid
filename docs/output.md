@@ -23,6 +23,7 @@ script 09 once on the control networks:
 - [Reference enrichment](#reference-enrichment) - script 09
 - [Module coupling](#module-coupling) - script 12
 - [Receptor-guided targets](#receptor-guided-targets) - script 13
+- [Spatial mapping of the networks](#spatial-mapping-of-the-networks) - with `--spatial_mode end` or `both`
 - [MultiQC](#multiqc) - software versions and the parameter summary
 - [Pipeline information](#pipeline-information) - report metrics generated during the workflow execution
 
