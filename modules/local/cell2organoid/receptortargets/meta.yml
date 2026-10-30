@@ -1,0 +1,76 @@
+name: cell2organoid_receptortargets
+description: CCC-guided receptor-module target scoring; ranks nodes of the phuEGO networks by their exposure to disease-enriched receptors, module bridging and keystone value (cell2organoid script 13)
+keywords:
+  - cell-cell communication
+  - phuego
+  - target prioritisation
+tools:
+  - cell2organoid:
+      description: "Script 13_ccc_guided_receptor_module_targets.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), with a --cond-folder option for the CCC folder map"
+      homepage: https://github.com/jvfe/cell2seeds
+      documentation: https://github.com/jvfe/cell2seeds/blob/main/bin/PROVENANCE.md
+      licence: ["Pending; see bin/PROVENANCE.md"]
+      identifier: ""
+input:
+  - - mode:
+        type: string
+        description: Abundance mode, global or within_ct
+    - conditions:
+        type: list
+        description: Condition names, in the order of the result folders
+    - results:
+        type: directory
+        description: Script 06 result folders (custom_layers_top20_receptors), one per condition
+        pattern: "*"
+        ontologies: []
+    - networks:
+        type: directory
+        description: phuEGO result folders of every condition of the mode, named <cell type>_..._seed_nodes_...__<condition>__<mode>
+        pattern: "*"
+        ontologies: []
+  - reference:
+      type: string
+      description: Condition the others are compared with
+output:
+  tables:
+    - - mode:
+          type: string
+          description: Abundance mode
+      - targets/tables:
+          type: directory
+          description: Disease-enriched receptors, receptor-module summary and target tables per context, and the consensus across contexts
+          pattern: "targets/tables"
+          ontologies: []
+  figures:
+    - - mode:
+          type: string
+          description: Abundance mode
+      - targets/figures:
+          type: directory
+          description: Receptor-module, target and backbone figures per context
+          pattern: "targets/figures"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_networkx:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - networkx:
+          type: string
+          description: Tool name
+      - "python3 -c 'import networkx; print(networkx.__version__)'":
+          type: string
+          description: networkx version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

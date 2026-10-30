@@ -71,10 +71,10 @@ output:
     - - meta:
           type: map
           description: Groovy map with the reference condition
-      - enrichment/universe/*_genes.txt:
+      - enrichment/universe/*.txt:
           type: file
-          description: Background gene universe built from the support data
-          pattern: "*_genes.txt"
+          description: Background gene and protein universes built from the support data (*_genes.txt, *_proteins.txt), reused by script 12
+          pattern: "*.txt"
           ontologies: []
   versions_python:
     - - ${task.process}:

@@ -18,7 +18,7 @@ process CELL2ORGANOID_ENRICHREFERENCE {
     output:
     tuple val(meta), path("enrichment/tables") , emit: tables
     tuple val(meta), path("enrichment/figures"), emit: figures
-    tuple val(meta), path("enrichment/universe/*_genes.txt"), emit: universe
+    tuple val(meta), path("enrichment/universe/*.txt"), emit: universe
     tuple val("${task.process}"), val('python'), eval("python3 --version | sed 's/Python //'")                 , topic: versions, emit: versions_python
     tuple val("${task.process}"), val('gseapy'), eval("python3 -c 'import gseapy; print(gseapy.__version__)'"), topic: versions, emit: versions_gseapy
 
@@ -66,6 +66,6 @@ process CELL2ORGANOID_ENRICHREFERENCE {
     """
     mkdir -p enrichment/tables enrichment/figures enrichment/universe
     touch enrichment/tables/decision_summary__NH_only.csv
-    touch enrichment/universe/support_resnikbma_genes.txt
+    touch enrichment/universe/support_resnikbma_genes.txt enrichment/universe/support_resnikbma_proteins.txt
     """
 }

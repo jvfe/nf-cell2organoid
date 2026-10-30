@@ -1,0 +1,17 @@
+{
+    "kuppe subset - global - stub": {
+        "content": [
+            [
+                [
+                    "global",
+                    "tables"
+                ]
+            ]
+        ],
+        "timestamp": "2026-10-30T07:39:06.458032333",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}
