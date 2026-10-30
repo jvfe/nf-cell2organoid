@@ -31,7 +31,7 @@ process CELL2ORGANOID_CCCPLOTS {
     """
     ${link_tree}
 
-    export MPLBACKEND=Agg PYTHONHASHSEED=0
+    export MPLBACKEND=Agg
     07_CCC_after_phuego_plots_v2.py \\
         --results-dir ccc \\
         --figures-dir figures \\

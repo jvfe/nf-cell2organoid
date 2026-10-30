@@ -25,6 +25,7 @@ process CELL2ORGANOID_CCC {
     def args  = task.ext.args ?: ''
     def args2 = task.ext.args2 ?: ''
     """
+    # single-threaded maths and a fixed hash seed, as in the authors' SLURM driver of script 00
     export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONHASHSEED=0
     export JOBLIB_TEMP_FOLDER=\${TMPDIR:-\$PWD}
     [ "${h5ad}" = "${meta.id}.h5ad" ] || ln -s ${h5ad} ${meta.id}.h5ad

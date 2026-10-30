@@ -45,7 +45,7 @@ process CELL2ORGANOID_ENRICHREFERENCE {
     ln -s \$(readlink -f ${gobp_gmt}) gmt/gobp.gmt
     ln -s \$(readlink -f ${bioplanet_gmt}) gmt/bioplanet.gmt
 
-    export MPLBACKEND=Agg PYTHONHASHSEED=0
+    export MPLBACKEND=Agg
     09_summarize_enrichr_NH.py \\
         --old_net_dir /dev/null \\
         --new_net_dir net \\
