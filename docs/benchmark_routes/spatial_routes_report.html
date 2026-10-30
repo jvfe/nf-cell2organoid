@@ -2196,7 +2196,10 @@ vertical-align: -.125em;
   <li><a href="#are-the-interactions-there" id="toc-are-the-interactions-there" class="nav-link" data-scroll-target="#are-the-interactions-there"><span class="header-section-number">5.2</span> Are the interactions there?</a></li>
   <li><a href="#spot-maps" id="toc-spot-maps" class="nav-link" data-scroll-target="#spot-maps"><span class="header-section-number">5.3</span> Spot maps</a></li>
   </ul></li>
-  <li><a href="#the-two-routes-side-by-side" id="toc-the-two-routes-side-by-side" class="nav-link" data-scroll-target="#the-two-routes-side-by-side"><span class="header-section-number">6</span> The Two Routes Side by Side</a></li>
+  <li><a href="#the-two-routes-side-by-side" id="toc-the-two-routes-side-by-side" class="nav-link" data-scroll-target="#the-two-routes-side-by-side"><span class="header-section-number">6</span> The Two Routes Side by Side</a>
+  <ul class="collapse">
+  <li><a href="#can-route-2-see-route-1s-seeds" id="toc-can-route-2-see-route-1s-seeds" class="nav-link" data-scroll-target="#can-route-2-see-route-1s-seeds"><span class="header-section-number">6.1</span> Can route 2 see route 1’s seeds?</a></li>
+  </ul></li>
   <li><a href="#caveats" id="toc-caveats" class="nav-link" data-scroll-target="#caveats"><span class="header-section-number">7</span> Caveats</a></li>
   <li><a href="#reproducibility" id="toc-reproducibility" class="nav-link" data-scroll-target="#reproducibility"><span class="header-section-number">8</span> Reproducibility</a></li>
   </ul>
@@ -2295,7 +2298,7 @@ Table 1: The three runs.
 <ol type="1">
 <li><strong>Route 1 changes the receptors, and the change grows downstream.</strong> The communication scores of route 1 and the baseline agree on 97% of high-confidence edges, but about a quarter of the top receptors per cell type differ, the phuEGO networks share 86–90% of their genes, and the final interaction sets only 64–79%. The receptors route 1 promotes are mostly canonical for the receiving cell type (KDR and ENG in ischaemic endothelium, PDGFRA/B and DDR2 in ischaemic cycling cells, NOTCH3 and DDR2 in control pericytes, ITGA4–ITGB1 and CD4 in control myeloid cells), while it demotes broadly expressed or neuronal receptors (APP, CD36, UNC5C, ADGRL2/3, NTRK3).</li>
 <li><strong>Route 2 keeps the baseline but says which parts are visible in tissue.</strong> 21 of 27 networks are localised where their cell type is, but mostly through their seed genes: modules localise on seed genes in 79 of 89 cases and on propagated genes in 37 of 91. Of the final interactions, 203 of 799 (control), 253 of 605 (IZ) and 362 of 824 (FZ) are spatially supported; ischaemic and fibrotic tissue support more of their interactions than control, where the cardiomyocyte-dominated slides make proximity hard to show. A further 50–67 per condition have no known signalling range, mostly intracellular proteins listed as ligands (vinculin, talin).</li>
-<li><strong>The two routes agree only partly.</strong> In the ischaemic zone, the interactions route 1 drops are much less supported by route 2 than the ones it keeps (24% vs 45% strong or supported); in control there is no difference (26% vs 25%), and in the fibrotic zone a small one (39% vs 45%). Putting spatial evidence into the seeds and checking the results in space after the fact mostly select different things.</li>
+<li><strong>The two routes agree only partly.</strong> In the ischaemic zone, the interactions route 1 drops are much less supported by route 2 than the ones it keeps (24% vs 45% strong or supported); in control there is no difference (26% vs 25%), and in the fibrotic zone a small one (39% vs 45%). Putting spatial evidence into the seeds and checking the results in space after the fact mostly select different things, and route 2 cannot see most of what route 1 adds: the baseline networks contain only 16 of the 182 seeds that only route 1 uses (9%), none of them the niche receptors route 1 promotes (<code>NOTCH3</code>, <code>ITGA4</code>, <code>CD4</code>, <code>CDH2</code>).</li>
 <li><strong>They answer different questions.</strong> Route 1 produces a different, spatially informed set of networks, at no extra cost after the spatial priors; route 2 produces the same networks as the single-cell analysis with an evidence layer per network, module and interaction, which is easier to read but does not change what phuEGO builds.</li>
 </ol>
 </div>
@@ -2832,11 +2835,87 @@ Figure 5: <strong>The routes compared.</strong> <strong>A:</strong> Final inter
 </figure>
 </div>
 <p><strong>They mostly select different things.</strong> Route 1 drops 183 (control), 80 (IZ) and 152 (FZ) of the baseline’s final interactions (<a href="#fig-compare" class="quarto-xref">Figure 5</a> B). In control, route 2 supports those as often as the ones route 1 keeps (26% vs 25% strong or supported); in FZ slightly less often (39% vs 45%); only in IZ do the routes clearly agree (24% vs 45%). The IZ agreement is new with the signalling ranges: route 1 now keeps 15 well-supported IZ interactions it dropped when uncategorised pairs were all treated as secreted, and drops 12 unsupported ones it kept. The interactions route 1 adds involve sender–receiver pairs only slightly closer on the slides (mean proximity percentile at the pair’s range 0.52, against 0.48 for the interactions both runs keep). Route 1 acts at the level of receptors, whose ranking reflects which senders can reach the receiver; route 2 acts at the level of finished interactions and modules, which it can only keep or flag.</p>
+<section id="can-route-2-see-route-1s-seeds" class="level3" data-number="6.1">
+<h3 data-number="6.1" class="anchored" data-anchor-id="can-route-2-see-route-1s-seeds"><span class="header-section-number">6.1</span> Can route 2 see route 1’s seeds?</h3>
+<p>Route 2 can only check genes that are in the baseline networks, so the question is whether propagation from the baseline seeds reaches the seeds that only route 1 uses. Compared by gene symbol (<code>seed_recovery.py</code>), route 1 starts phuEGO from 182 seeds that the baseline does not use, out of about 230 per network: 89 in control, 29 in IZ and 64 in FZ.</p>
+<div id="tbl-seeds" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-seeds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table 7: Seeds that only route 1 uses, and whether the networks contain them (KDE 0.7; <code>data/derived_seed_recovery.csv</code>). “By chance” is the share of non-seed genes that a baseline network contains (1–4%) times the number of seeds.
+</figcaption>
+<div aria-describedby="tbl-seeds-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Control</th>
+<th style="text-align: right;">IZ</th>
+<th style="text-align: right;">FZ</th>
+<th style="text-align: right;">All</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Seeds only route 1 uses</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">182</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">… of them receptors (the rest are DEG fill)</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">72</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">… in route 1’s own network</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">70</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">… in the baseline network</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">… expected in the baseline network by chance</td>
+<td style="text-align: right;">2.5</td>
+<td style="text-align: right;">0.7</td>
+<td style="text-align: right;">1.8</td>
+<td style="text-align: right;">4.9</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Seeds only the baseline uses, in route 1’s network</td>
+<td style="text-align: right;">11 of 80</td>
+<td style="text-align: right;">4 of 28</td>
+<td style="text-align: right;">10 of 65</td>
+<td style="text-align: right;">25 of 173</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The baseline networks reach 16 of the 182 (9%): about three times chance, but few. All 16 are receptors, and all are also in route 1’s own network, so of the route 1-only seeds that survive into route 1’s networks (70), the baseline reaches 23%. The other 110 route 1-only seeds are DEGs that script 04 adds to fill the seed list; they change because the receptors do, and no baseline network contains one. The result holds at the other cutoffs: the baseline reaches 14% at KDE 0.5 and 8% at the optimal KDE.</p>
+<p>What the baseline reaches anyway are receptors of well-connected pathways: <code>KDR</code> and <code>FLT1</code> in ischaemic endothelium, <code>PDGFRA</code> and <code>PDGFRB</code> in ischaemic cycling cells, <code>IGF1R</code> and <code>ITGB1</code> in control fibroblasts, <code>IGF1R</code> and <code>AXL</code> in fibrotic fibroblasts, <code>FLT1</code> and <code>ITGAV</code> in fibrotic pericytes. What it does not reach are the niche receptors that route 1 promotes and keeps in its own networks: <code>NOTCH3</code> in control pericytes, <code>ITGA4</code> and <code>CD4</code> in control myeloid cells, <code>CDH2</code> in control vSMCs, <code>CXCR4</code> in control lymphoid cells, <code>JAG1</code> in fibrotic vSMCs (<code>data/derived_seed_recovery_genes.csv</code>). For those, route 2 has nothing to test.</p>
 <p><strong>The condition-specific signal is real for disease tissue.</strong> Ischaemic networks localise well on IZ slides (z 9.6) and poorly on control slides (2.8), and fibrotic networks localise best on FZ slides (<a href="#fig-compare" class="quarto-xref">Figure 5</a> C). Control networks localise on every condition’s slides, best on FZ, which fits their programmes being the tissue’s resident ones that persist after injury.</p>
 <div id="tbl-routes" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-routes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Table 7: Qualitative comparison of the two routes.
+Table 8: Qualitative comparison of the two routes.
 </figcaption>
 <div aria-describedby="tbl-routes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <table class="caption-top table">
@@ -2895,6 +2974,7 @@ Table 7: Qualitative comparison of the two routes.
 </div>
 <hr>
 </section>
+</section>
 <section id="caveats" class="level2" data-number="7">
 <h2 data-number="7" class="anchored" data-anchor-id="caveats"><span class="header-section-number">7</span> Caveats</h2>
 <ul>
@@ -2902,7 +2982,7 @@ Table 7: Qualitative comparison of the two routes.
 <li><strong>Few slides.</strong> Four, four and three slides per condition; the slides are the replicates of route 2, so its “positive on at least half of the slides” criterion rests on small numbers.</li>
 <li><strong>Optimistic p-values in route 2.</strong> Random gene sets ignore the correlation between genes of the same module, so localisation p-values are too small; the effect sizes, specificity ranks and slide agreement carry the result.</li>
 <li><strong>Co-expression favours abundant transcripts.</strong> The Strategy D test, used in route 1’s prior and in route 2’s C2, gives its largest scores to highly expressed genes (<code>CDH2</code> in cardiomyocyte-rich tissue).</li>
-<li><strong>Route 2 cannot add.</strong> It only judges what the single-cell pipeline produced; interactions or receptors that single-cell data alone rank low cannot be recovered at the end.</li>
+<li><strong>Route 2 cannot add.</strong> It only judges what the single-cell pipeline produced; interactions or receptors that single-cell data alone rank low cannot be recovered at the end (<a href="#tbl-seeds" class="quarto-xref">Table 7</a>).</li>
 </ul>
 </section>
 <section id="reproducibility" class="level2" data-number="8">
@@ -2910,7 +2990,7 @@ Table 7: Qualitative comparison of the two routes.
 <ul>
 <li>Pipeline: <code>jvfe/cell2seeds</code>, branch <code>feat/spatial-ccc</code>; <code>--spatial_mode end</code> (baseline and route 2) and <code>--spatial_mode in_loop --spatial_strategy BD</code> (route 1), with <code>docs/benchmark_routes/params_common.yaml</code> and <code>run_routes.sh</code>.</li>
 <li>Inputs: <code>docs/benchmark_routes/build_full_inputs.py</code> on the Kuppe et al. (2022) CELLxGENE single-nucleus object; Visium slides from the same collection.</li>
-<li>Tables: <code>docs/benchmark_routes/collect_route_metrics.py</code> (run on the cluster) → <code>data/</code>; figures: <code>generate_route_figures.py</code> → <code>figures/</code>.</li>
+<li>Tables: <code>docs/benchmark_routes/collect_route_metrics.py</code> (run on the cluster) → <code>data/</code>; figures: <code>generate_route_figures.py</code> → <code>figures/</code>; seed recovery: <code>seed_recovery.py</code> on the two runs’ result folders with <code>assets/uniprot_to_gene.tab</code> → <code>data/derived_seed_recovery*.csv</code>.</li>
 </ul>
 </section>
 
