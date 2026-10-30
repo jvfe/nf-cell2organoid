@@ -33,7 +33,7 @@ process CELL2ORGANOID_SEEDNODES {
     mkdir -p .cache/gseapy
     ln -s \$(readlink -f ${reactome_gmt}) .cache/gseapy/Enrichr.${reactome_lib}.gmt
     export HOME=\$PWD
-    # fixed hash seed, as in the other Python modules: the gene lists of the Reactome enrichment
+    # fixed hash seed: the gene lists of the Reactome enrichment
     # tables are joined from sets, whose order otherwise changes from run to run
     export PYTHONHASHSEED=0
 

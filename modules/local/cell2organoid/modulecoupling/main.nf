@@ -58,6 +58,7 @@ process CELL2ORGANOID_MODULECOUPLING {
     prefix=\$(ls universe/*_genes.txt | head -1)
     prefix=\${prefix%_genes.txt}
 
+    # fixed hash seed, as in the authors' SLURM driver of script 12
     export MPLBACKEND=Agg PYTHONHASHSEED=0
     12_Downstrean_scnetwork_analysis.py \\
         --net_dir net \\

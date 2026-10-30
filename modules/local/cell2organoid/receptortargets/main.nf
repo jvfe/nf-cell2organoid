@@ -42,6 +42,7 @@ process CELL2ORGANOID_RECEPTORTARGETS {
         cp -rs \$(readlink -f \$run) net/\$cond/${mode}/
     done
 
+    # fixed hash seed, as in the authors' SLURM driver of script 13
     export MPLBACKEND=Agg PYTHONHASHSEED=0
     13_ccc_guided_receptor_module_targets.py \\
         --net_dir net \\

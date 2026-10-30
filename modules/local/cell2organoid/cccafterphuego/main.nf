@@ -31,7 +31,7 @@ process CELL2ORGANOID_CCCAFTERPHUEGO {
         cp -rs \$(readlink -f \$run) phuego/${meta.id}/${mode}/
     done
 
-    export MPLBACKEND=Agg PYTHONHASHSEED=0
+    export MPLBACKEND=Agg
     06_CCC_after_phuego.py \\
         --results-dir ccc \\
         --phuego-root phuego \\

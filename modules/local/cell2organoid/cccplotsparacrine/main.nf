@@ -31,7 +31,7 @@ process CELL2ORGANOID_CCCPLOTSPARACRINE {
     """
     ${link_tree}
 
-    export MPLBACKEND=Agg PYTHONHASHSEED=0
+    export MPLBACKEND=Agg
     08_CCC_after_phuego_plots_v2_paracrine.py \\
         --results-dir ccc \\
         --figures-dir figures \\

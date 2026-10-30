@@ -30,7 +30,7 @@ process CELL2ORGANOID_CCCSANKEY {
     """
     ${link_tree}
 
-    export MPLBACKEND=Agg PYTHONHASHSEED=0
+    export MPLBACKEND=Agg
     11_CCC_outgoing_top_ligand_sankey.py \\
         --results-dir ccc \\
         --figures-dir figures \\
