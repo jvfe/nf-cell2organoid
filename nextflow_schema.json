@@ -463,9 +463,10 @@
                     "fa_icon": "fas fa-font",
                     "default": "KDE_0.7"
                 },
-                "ccc_target_override": {
+                "ccc_targets": {
                     "type": "string",
-                    "description": "Receiver cell type of the ligand ranking in script 06; by default the first cardiomyocyte-like label (ventr_cm, ventricular_cm, atrial_cm, cardiomyocyte, myocyte, cm).",
+                    "description": "Receiver cell types of the ligand ranking in script 06, comma-separated; one ranking per receiver. By default the first cardiomyocyte-like label (ventr_cm, ventricular_cm, atrial_cm, cardiomyocyte, myocyte, cm).",
+                    "pattern": "^[A-Za-z0-9_.+-]+(,[A-Za-z0-9_.+-]+)*$",
                     "fa_icon": "fas fa-font"
                 },
                 "skip_ccc_plots": {

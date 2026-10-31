@@ -54,6 +54,7 @@ workflow JVFE_NF_CELL2ORGANOID {
         params.reference_condition,
         params.gobp_gmt,
         params.bioplanet_gmt,
+        params.ccc_targets ? params.ccc_targets.toString().tokenize(',')*.trim() : [],
         params.skip_ccc_plots.toString().toBoolean(),
         params.multiqc_config,
         params.multiqc_logo,

@@ -42,6 +42,7 @@ workflow NF_CELL2ORGANOID {
     reference_condition // string: control condition the others are compared with (scripts 07 to 09)
     gobp_gmt           // string: GO Biological Process GMT (script 09)
     bioplanet_gmt      // string: BioPlanet GMT (script 09)
+    ccc_targets        // list: receiver cell types of script 06; empty picks the cardiomyocyte-like label
     skip_ccc_plots     // boolean: leave out the figures of scripts 07 and 08
     multiqc_config
     multiqc_logo
@@ -122,6 +123,7 @@ workflow NF_CELL2ORGANOID {
             file(bioplanet_gmt, checkIfExists: true),
             reference_condition,
             celltype_col,
+            ccc_targets,
             skip_ccc_plots,
         )
 

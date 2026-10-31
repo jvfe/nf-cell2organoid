@@ -130,9 +130,11 @@ of rare cell types.
 <details markdown="1">
 <summary>Output files</summary>
 
-- `ccc_after_phuego/<mode>/<condition>/custom_layers_top20_receptors/` (script 06)
+- `ccc_after_phuego/<mode>/<condition>/custom_layers_top20_receptors/` (script 06), or one
+  `ccc_after_phuego/<mode>/<condition>/<receiver>/` per receiver of `--ccc_targets`; the filtered
+  edges are the same in each, and scripts 07 to 13 read those of the first receiver
   - `<target>_<mode>_<cci>_CCI_after_phuego_net.csv`: the high-confidence CCI edges whose ligand is in the sender's network and receptor in the receiver's (KDE folder `--ccc_kde_target`).
-  - `allLR/` and `secretedLigand/`: ligand rankings, tables and plots for the cardiomyocyte-like receiver, all edges and non-intracellular edges; `*__edges.csv` holds the filtered edges for every receiver and feeds scripts 07 and 08.
+  - `allLR/` and `secretedLigand/`: ligand rankings, tables and plots for the receiver, all edges and non-intracellular edges; `*__edges.csv` holds the filtered edges for every receiver and feeds scripts 07 and 08.
 - `ccc_after_phuego/cell_proportions/`: cell-type percentages per condition, used to size the nodes of the figures.
 - `ccc_after_phuego/figures_all/<mode>/<cell type>/` (script 07) and `figures_paracrine/<mode>/<cell type>/` (script 08): dot plots, heatmaps, Sankeys, delta lollipops against `--reference_condition` and network diagrams, with the summary tables behind them.
 - `ccc_after_phuego/figures_sankey/<mode>/` (script 11): per sender (`<cell type>/`), the top secreted and ECM ligands it sends, the receivers and their receptors, per condition and side by side; `_tissue_top_ligands/` holds the tissue-wide top ligands with the share each sender contributes.

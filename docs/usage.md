@@ -134,7 +134,9 @@ No task contacts Enrichr.
 
 Script 06 ranks ligands for a cardiomyocyte-like receiver chosen from the cell-type labels
 (`ventr_cm`, `ventricular_cm`, `atrial_cm`, `cardiomyocyte`, `myocyte`, `cm`, exact matches
-first). Data without such a label need `--ccc_target_override <cell type>`. Scripts 07 and 08
+first). Data without such a label need `--ccc_targets <cell type>`, which also takes several
+receivers separated by commas (`--ccc_targets Ductal_cell,Endothelial_cell`): script 06 then runs
+once per receiver and condition, and the rest of the pipeline runs once. Scripts 07 and 08
 size their nodes by the cell-type percentages of each condition, computed from the h5ad, and
 script 11 weights ligand expression by them; the three can be left out with `--skip_ccc_plots`.
 

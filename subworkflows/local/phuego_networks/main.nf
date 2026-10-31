@@ -22,6 +22,7 @@ workflow PHUEGO_NETWORKS {
     bioplanet_gmt  // path: BioPlanet GMT
     reference      // string: control condition the others are compared with
     celltype_col   // string: cell-type column of obs
+    ccc_targets    // list: receiver cell types of script 06; empty picks the cardiomyocyte-like label
     skip_ccc_plots // boolean: leave out the figures of scripts 07 and 08
 
     main:
@@ -35,15 +36,23 @@ workflow PHUEGO_NETWORKS {
     def ch_networks = CELL2ORGANOID_PHUEGO.out.network.groupTuple(by: [0, 1])
 
     //
-    // MODULE: CCI edges kept when ligand and receptor sit in the phuEGO networks (script 06)
+    // MODULE: CCI edges kept when ligand and receptor sit in the phuEGO networks, and the ligand
+    // ranking towards each receiver (script 06), one task per condition, mode and receiver
     //
+    def receivers = ccc_targets ?: [ '' ]
     CELL2ORGANOID_CCCAFTERPHUEGO(
-        ch_highconf.join(ch_networks, by: [0, 1]),
+        ch_highconf.join(ch_networks, by: [0, 1]).combine(channel.fromList(receivers)),
         ch_lr_db
     )
 
+    // the network-filtered edges (allLR/*__edges.csv), which scripts 07 to 13 and the spatial
+    // mapping read, are the same for every receiver, so these take the first receiver's folder
+    def ch_ccc_phuego = CELL2ORGANOID_CCCAFTERPHUEGO.out.results
+        .filter { _meta, _mode, target, _dir -> target == receivers[0] }
+        .map { meta, mode, _target, dir -> [ meta, mode, dir ] }
+
     // script 06 results of every condition, per mode, for the scripts that compare conditions
-    def ch_by_mode = CELL2ORGANOID_CCCAFTERPHUEGO.out.results
+    def ch_by_mode = ch_ccc_phuego
         .map { meta, mode, dir -> [ mode, meta.id, dir ] }
         .groupTuple(by: 0)
         .map { mode, conditions, dirs ->
@@ -117,7 +126,7 @@ workflow PHUEGO_NETWORKS {
 
     emit:
     networks   = ch_networks                                    // channel: [ val(meta), val(mode), [ path(dir) ] ]
-    ccc_phuego = CELL2ORGANOID_CCCAFTERPHUEGO.out.results       // channel: [ val(meta), val(mode), path(dir) ]
+    ccc_phuego = ch_ccc_phuego                                  // channel: [ val(meta), val(mode), path(dir) ], first receiver
     enrichment = CELL2ORGANOID_ENRICHREFERENCE.out.tables       // channel: [ val(meta), path(dir) ]
     coupling   = CELL2ORGANOID_MODULECOUPLING.out.tables        // channel: [ val(mode), path(dir) ]
     targets    = CELL2ORGANOID_RECEPTORTARGETS.out.tables       // channel: [ val(mode), path(dir) ]
