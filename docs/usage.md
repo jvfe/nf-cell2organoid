@@ -198,8 +198,8 @@ it, cell types with few markers can come out short of `--seed_n_deg`, as the see
 With `--spatial_input`, the ligand-receptor table gets a `spatial_range` column
 (`bin/annotate_lr_range.py`, published as `lr_db/*.range.csv`) that every spatial step reads; the
 curated `annotation_primary_category` is not changed. Ranges: contact (`cell_cell_contact`,
-`ecm_receptor`, `other_nonclassical_protein_receptor`), secreted (`secreted_protein_signaling`,
-`metabolite_lipid_receptor`), long range (`hormone_receptor`, `neurotransmitter_receptor`),
+`ecm_receptor`, `other_nonclassical_protein_receptor`, `neurotransmitter_receptor`), secreted (`secreted_protein_signaling`,
+`metabolite_lipid_receptor`), long range (`hormone_receptor`),
 intracellular (`intracellular_signaling`). Pairs without a curated category take the category of
 their ligand from its other pairs, collagen and laminin ligands are treated as ECM, and the rest
 keep an unknown range: in `in_loop` they get no proximity weight (only the co-expression weight of

@@ -728,12 +728,12 @@
                 },
                 "spatial_lambda_secreted": {
                     "type": "number",
-                    "default": 1.5,
+                    "default": 1.0,
                     "description": "Distance decay scale (in spot spacings) for secreted signals in Strategy B."
                 },
                 "spatial_max_hops_secreted": {
                     "type": "number",
-                    "default": 3.5,
+                    "default": 2.5,
                     "description": "Maximum neighbourhood radius (in spot spacings) for secreted signals in Strategy B."
                 },
                 "spatial_contact_hop1_weight": {
