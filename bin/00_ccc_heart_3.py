@@ -102,10 +102,10 @@ CONTACT_LABELS = {
     "cell_cell_contact",
     "ecm_receptor",
     "other_nonclassical_protein_receptor",
+    "neurotransmitter_receptor",
 }
 LONGRANGE_LABELS = {
     "hormone_receptor",
-    "neurotransmitter_receptor",
 }
 
 # CHANGE 5: default tier weights. Override via --evidence-weights.

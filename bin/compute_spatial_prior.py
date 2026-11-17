@@ -76,10 +76,10 @@ CONTACT_CATEGORIES = {
     "cell_cell_contact",
     "ecm_receptor",
     "other_nonclassical_protein_receptor",
+    "neurotransmitter_receptor",
 }
 LONGRANGE_CATEGORIES = {
     "hormone_receptor",
-    "neurotransmitter_receptor",
 }
 INTRACELLULAR_CATEGORY = "intracellular_signaling"
 
@@ -117,8 +117,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--sc-h5ad", default=None, help="Optional single-cell .h5ad to harmonise cell-type names.")
     ap.add_argument("--sc-celltype-col", default="cell_type", help="Cell-type column in --sc-h5ad (default: cell_type).")
     ap.add_argument("--celltype-cols", default=None, help="Optional comma-separated list of abundance columns in Visium obs.")
-    ap.add_argument("--lambda-secreted", type=float, default=1.5, help="Decay length (in spot spacings) for secreted signals.")
-    ap.add_argument("--max-hops-secreted", type=float, default=3.5, help="Max radius (in spot spacings) for secreted kernel.")
+    ap.add_argument("--lambda-secreted", type=float, default=1.0, help="Decay length (in spot spacings) for secreted signals.")
+    ap.add_argument("--max-hops-secreted", type=float, default=2.5, help="Max radius (in spot spacings) for secreted kernel.")
     ap.add_argument("--contact-hop1-weight", type=float, default=0.5, help="1-hop neighbour weight for contact kernel.")
     ap.add_argument("--prior-floor", type=float, default=0.05, help="Minimum spatial prior in (0, 1].")
     ap.add_argument("--n-perm", type=int, default=200, help="Number of spot permutations per slide for Strategy D.")

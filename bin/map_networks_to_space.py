@@ -83,8 +83,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--min-detect", type=float, default=0.01, help="Fraction of spots a gene must be detected in")
     ap.add_argument("--n-bins", type=int, default=20, help="Expression bins for matching random gene sets")
     ap.add_argument("--q-threshold", type=float, default=0.05)
-    ap.add_argument("--lambda-secreted", type=float, default=1.5)
-    ap.add_argument("--max-hops-secreted", type=float, default=3.5)
+    ap.add_argument("--lambda-secreted", type=float, default=1.0)
+    ap.add_argument("--max-hops-secreted", type=float, default=2.5)
     ap.add_argument("--contact-hop1-weight", type=float, default=0.5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-maps", type=int, default=3, help="Spot maps per condition for the best-localised modules")
@@ -152,7 +152,7 @@ def load_edges(root: str) -> pd.DataFrame:
 RANGE_OF_CATEGORY = {
     "cell_cell_contact": "contact", "ecm_receptor": "contact", "other_nonclassical_protein_receptor": "contact",
     "secreted_protein_signaling": "secreted", "metabolite_lipid_receptor": "secreted",
-    "hormone_receptor": "longrange", "neurotransmitter_receptor": "longrange",
+    "hormone_receptor": "longrange", "neurotransmitter_receptor": "contact",
     "intracellular_signaling": "intracellular",
 }
 

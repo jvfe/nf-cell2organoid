@@ -13,10 +13,12 @@ Columns added
                         none        no evidence; the range stays unknown
 
 Range of each category
-  contact        cell_cell_contact, ecm_receptor, other_nonclassical_protein_receptor
-                 (the latter are mostly membrane-bound ADAMs and immune surface proteins)
+  contact        cell_cell_contact, ecm_receptor, other_nonclassical_protein_receptor,
+                 neurotransmitter_receptor
+                 (nonclassical are mostly membrane-bound ADAMs and immune surface proteins;
+                 neurotransmitters act across synaptic clefts / <= 100 um immediate neighbours)
   secreted       secreted_protein_signaling, metabolite_lipid_receptor
-  longrange      hormone_receptor, neurotransmitter_receptor
+  longrange      hormone_receptor
   intracellular  intracellular_signaling (curated only; a ligand's intracellular pairs do not make
                  an uncategorised pair intracellular, because script 00 scores it as paracrine)
 
@@ -34,7 +36,7 @@ RANGE = {
     "secreted_protein_signaling": "secreted",
     "metabolite_lipid_receptor": "secreted",
     "hormone_receptor": "longrange",
-    "neurotransmitter_receptor": "longrange",
+    "neurotransmitter_receptor": "contact",
     "intracellular_signaling": "intracellular",
 }
 FAMILY_RULES = [(re.compile(r"^(COL\d|LAM[ABC]\d)"), "contact")]
