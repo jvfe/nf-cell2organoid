@@ -346,6 +346,16 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
     `process { queue = 'long'; clusterOptions = '--account=mylab'; resourceLimits = [ cpus: 32, memory: 256.GB, time: 48.h ] }`.
     Combine with a container profile: `-profile slurm,singularity -c cluster.config`.
 
+### Cloud batch services
+
+The pipeline runs on AWS Batch, Google Batch or Azure Batch with Nextflow's own executors: give
+the executor, queue and region in a config passed with `-c`, a remote work directory
+(`-work-dir s3://bucket/work`), and put the inputs, reference tables and the phuEGO support folder
+on object storage. Use `-profile docker,wave`: the phuEGO module ships its package as module
+binaries, which reach cloud tasks only through Wave. Each phuEGO task links the support folder and
+reads about 5 GB of its 30 GB, so enable Fusion (`fusion.enabled = true`) to avoid every task
+downloading the whole folder.
+
 ### `-resume`
 
 Specify this when restarting a pipeline. Nextflow will use cached results from any pipeline steps where the inputs are the same, continuing from where it got to previously. For input to be considered the same, not only the names must be identical but the files' contents as well. For more info about this parameter, see [this blog post](https://www.nextflow.io/blog/2019/demystifying-nextflow-resume.html).
