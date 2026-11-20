@@ -61,6 +61,18 @@ ischemia,IZ_P3,/data/visium/IZ_P3.h5ad
 ischemia,IZ_P10,/data/visium/IZ_P10.h5ad
 ```
 
+Each slide needs spot coordinates (`obsm['spatial']`, or `obs['array_row']` and
+`obs['array_col']`), optionally `obs['in_tissue']`, gene symbols (as `var_names` or in
+`var['feature_name']`) and one numeric column per cell type with its abundance (for example the
+cell2location q05 values), named as the single-cell labels. When the slide carries other numeric
+columns, name the abundance columns with `--spatial_celltype_cols`: without it, columns whose names
+match no label are kept only if they look like proportions (all values within 0 to 1), so stray
+columns such as `q05_<type>` duplicates of rare types can enter as extra cell types. At the start
+of a spatial run, `bin/check_spatial.py` checks every slide against the single-cell file of its
+condition and stops the run when a slide has no coordinates, no in-tissue spot, no abundance column
+matching a label, or few genes in common with the single-cell data (for example Ensembl IDs); the
+other findings are warnings in `spatial_check/`.
+
 By default the pipeline uses no spatial information, even when `--spatial_input` is given.
 `--spatial_mode` chooses where the slides enter:
 

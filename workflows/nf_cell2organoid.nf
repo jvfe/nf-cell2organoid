@@ -10,6 +10,7 @@ include { CCC_RECEPTOR_ACTIVITY    } from '../subworkflows/local/ccc_receptor_ac
 include { CELLTYPE_PRIORS          } from '../subworkflows/local/celltype_priors/main'
 include { PHUEGO_NETWORKS          } from '../subworkflows/local/phuego_networks/main'
 include { CELL2ORGANOID_SPATIALNETWORK } from '../modules/local/cell2organoid/spatialnetwork/main'
+include { CELL2ORGANOID_CHECKSPATIAL   } from '../modules/local/cell2organoid/checkspatial/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -70,6 +71,12 @@ workflow NF_CELL2ORGANOID {
     if (has_spatial) {
         CELL2ORGANOID_LRRANGE(ch_lr_db)
         ch_lr_db = CELL2ORGANOID_LRRANGE.out.lr_db
+
+        //
+        // MODULE: preflight of the slides of each condition, so that a slide the spatial steps
+        // cannot read fails at the start rather than after phuEGO; nothing waits on it
+        //
+        CELL2ORGANOID_CHECKSPATIAL(ch_samplesheet.join(ch_spatial, by: 0))
     }
 
     //

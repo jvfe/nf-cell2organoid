@@ -1,0 +1,32 @@
+nextflow_pipeline {
+
+    name "Test pipeline with Visium slides"
+    script "../main.nf"
+    tag "pipeline"
+    tag "spatial"
+
+    test("-profile test --spatial_mode in_loop") {
+
+        when {
+            params {
+                outdir        = "$outputDir"
+                spatial_input = "${projectDir}/assets/test_data/spatial_samplesheet.csv"
+                spatial_mode  = 'in_loop'
+            }
+        }
+
+        then {
+            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+            assert workflow.success
+            assertAll(
+                { assert path("$outputDir/spatial_check/control_spatial_check.csv").readLines()[1].contains(',ok,') },
+                { assert path("$outputDir/spatial_check/ischemia_spatial_check.csv").readLines()[1].contains(',ok,') },
+                { assert path("$outputDir/spatial_prior/control_spatial_prior_ct.csv").exists() },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/nf_cell2organoid_software_mqc_versions.yml"),
+                    stable_path
+                ).match() }
+            )
+        }
+    }
+}

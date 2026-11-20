@@ -1,0 +1,41 @@
+name: cell2organoid_checkspatial
+description: Preflight of the Visium slides of one condition against its single-cell h5ad (coordinates, in-tissue spots, abundance columns matching the cell-type labels, shared gene symbols), run at the start of a spatial run
+keywords:
+  - spatial transcriptomics
+  - visium
+  - validation
+tools:
+  - cell2organoid:
+      description: "check_spatial.py of jvfe/nf-cell2organoid"
+      homepage: https://github.com/jvfe/nf-cell2organoid
+      documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/docs/usage.md
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy map with the condition, e.g. [ id:'control' ]
+    - sc_h5ad:
+        type: file
+        description: Single-cell AnnData file of the condition
+        pattern: "*.h5ad"
+    - slide_ids:
+        type: list
+        description: List of slide identifiers
+    - visium_h5ads:
+        type: file
+        description: One or more Visium AnnData files for the condition
+        pattern: "*.h5ad"
+output:
+  report:
+    - - meta:
+          type: map
+          description: Groovy map with the condition
+      - ${meta.id}_spatial_check.csv:
+          type: file
+          description: One row per slide with spot counts, coordinate source, matched and missing cell types, shared genes, status (ok, warning, error) and messages
+          pattern: "*_spatial_check.csv"
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

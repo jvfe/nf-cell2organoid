@@ -1,0 +1,86 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_CHECKSPATIAL"
+    script "../main.nf"
+    process "CELL2ORGANOID_CHECKSPATIAL"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/checkspatial"
+
+    test("kuppe subset - matching labels") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'control' ],
+                    file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true),
+                    [ 'control_P17' ],
+                    [ file("${baseDir}/assets/test_data/kuppe_control_visium.h5ad", checkIfExists: true) ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.report[0][1]).readLines()[1].contains(',ok,') },
+                { assert snapshot(process.out.report).match() }
+            )
+        }
+    }
+
+    test("kuppe subset - abundance columns that do not exist") {
+
+        // --celltype-cols names columns the slide does not have, so no abundance is found
+        config "./nextflow.config"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'control' ],
+                    file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true),
+                    [ 'control_P17' ],
+                    [ file("${baseDir}/assets/test_data/kuppe_control_visium.h5ad", checkIfExists: true) ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).any { it.contains('cannot be used by the spatial steps') } }
+            )
+        }
+    }
+
+    test("kuppe subset - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'control' ],
+                    file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true),
+                    [ 'control_P17' ],
+                    [ file("${baseDir}/assets/test_data/kuppe_control_visium.h5ad", checkIfExists: true) ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.report.collect { meta, f -> [ meta, file(f).name ] }).match() }
+            )
+        }
+    }
+}

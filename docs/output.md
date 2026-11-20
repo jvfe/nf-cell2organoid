@@ -47,6 +47,8 @@ script 09 once on the control networks:
   - `CCI_significant_no_spatial_zscore_<z>.csv`: edges above the z-score threshold.
   - `CCI_significant_no_spatial_permNorm_q_<q>.csv`: edges with permutation p and BH q below the threshold (needs `--n_perm > 0`).
   - `CCI_highconf_permNorm_q_<q>__rankpct_<r>.csv`: the high-confidence table that scripts 01 and 04 read.
+- `spatial_check/` (whenever `--spatial_mode` is not `none`)
+  - `<condition>_spatial_check.csv`: one row per slide from the preflight (`bin/check_spatial.py`): spots in tissue, where the coordinates came from, the cell types matched and missing, abundance columns that match no label, genes shared with the single-cell data, `status` (`ok`, `warning`, `error`) and the messages.
 - `spatial_prior/` (only with `--spatial_mode in_loop` or `both`)
   - `<condition>_spatial_prior_ct.csv`: cell-type pair spatial priors (`prior_A`, `prior_contact`, `prior_secreted`, `prior_longrange`) and observed-over-expected spatial enrichment ratios aggregated across slides (median and IQR).
   - `<condition>_spatial_support_lr.csv`: spot-level bivariate $(L, R)$ co-expression permutation statistics (`spatial_lr_support_frac`, `spatial_lr_median_z`, `spatial_lr_weight`) across slides.

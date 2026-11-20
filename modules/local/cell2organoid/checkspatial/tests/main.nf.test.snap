@@ -1,0 +1,36 @@
+{
+    "kuppe subset - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "control_spatial_check.csv"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-20T09:57:02.771859199",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
+    "kuppe subset - matching labels": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "control_spatial_check.csv:md5,74d6a62059b45994622dd14e3329556a"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-20T09:56:46.284105057",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}
