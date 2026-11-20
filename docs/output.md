@@ -7,22 +7,22 @@ are created in the results directory after the pipeline has finished.
 
 ## Pipeline overview
 
-The pipeline runs the cell2organoid scripts 00 to 04 once per condition (and, for 00, 01 and
-04, once per abundance mode). With `--phuego_support` it continues with phuEGO once per seed set
-(05), script 06 per condition and mode, scripts 07, 08, 11, 12 and 13 per mode across conditions, and
-script 09 once on the control networks:
+The pipeline runs the cell2organoid scripts 00 to 03 and the seed step 07b once per condition
+(and, for 00, 01 and 07b, once per abundance mode). With `--phuego_support` it continues with
+phuEGO once per seed set (05), script 06 per condition and mode, script 09 once on the reference
+networks, and steps 11, 11b and 12 per mode across conditions:
 
 - [Ligand-receptor table](#ligand-receptor-table) - the table used for scoring, when receptors were excluded
 - [Communication scoring](#communication-scoring) - script 00
 - [Receptor activity](#receptor-activity) - script 01
 - [TF activity](#tf-activity) - script 02
 - [Markers](#markers) - scripts 03 and 03b
-- [Seed nodes](#seed-nodes) - script 04
+- [Seed nodes](#seed-nodes) - step 07b
 - [phuEGO networks](#phuego-networks) - script 05
-- [Communication after phuEGO](#communication-after-phuego) - scripts 06, 07, 08 and 11
+- [Communication after phuEGO](#communication-after-phuego) - script 06
 - [Reference enrichment](#reference-enrichment) - script 09
-- [Module coupling](#module-coupling) - script 12
-- [Receptor-guided targets](#receptor-guided-targets) - script 13
+- [Enrichment against the reference](#enrichment-against-the-reference) - steps 11 and 11b
+- [Pathway bands](#pathway-bands) - step 12
 - [Spatial mapping of the networks](#spatial-mapping-of-the-networks) - with `--spatial_mode end` or `both`
 - [MultiQC](#multiqc) - software versions and the parameter summary
 - [Pipeline information](#pipeline-information) - report metrics generated during the workflow execution
@@ -79,8 +79,12 @@ of rare cell types.
 <summary>Output files</summary>
 
 - `tf_activity/<condition>/`
-  - `TF_activity_by_celltype.csv`: ULM activity of every CollecTRI regulon averaged per cell type.
-  - `<cell_type>_TF_activity_top20.csv`: the 20 most active TFs of each cell type with their score.
+  - `TF_activity_by_celltype.csv`: ULM activity of every CollecTRI regulon on the log-normalised layer, averaged per cell type.
+  - `TF_activity_by_celltype_zscore.csv`: the same, z-scored per TF across the cell types of the condition.
+  - `TF_activity_by_celltype_group_t.csv`: Welch t of per-cell activity, each cell type against all other cells (with `--tf_rank_by group_t`).
+  - `TF_gene_expression_fraction_by_celltype.csv`: fraction of each cell type's cells in which the TF's own gene is detected.
+  - `<cell_type>_TF_activity_top20.csv`: the top 20 TFs of each cell type as ranked by `--tf_rank_by` (`SYMBOL`, `RWRS` = ranking score), with mean activity, z-score, expression fraction and the group t-statistic.
+  - `TF_activity_run_info.csv`: the layer and its value range, the decoupler call used, the ranking settings and the cells per type.
 
 </details>
 
@@ -103,12 +107,9 @@ of rare cell types.
 <summary>Output files</summary>
 
 - `seeds/<condition>/<mode>/`
-  - `<cell_type>_no_ST_seed_nodes_phuego_activity_cci__<condition>__<mode>.csv`: the seed set of the cell type with a `seed_source` column (receptor, TF or marker layer) and the weight; this is the phuEGO input.
+  - `<cell_type>_no_ST_seed_nodes_phuego_activity_cci__<condition>__<mode>.csv`: the seed set of the cell type (`Protein`, `SYMBOL`, `RWRS` weight, `seed_source`: `receptor_activity`, `tf_activity` or `deg_fill`); this is the phuEGO input.
   - `<cell_type>_no_ST_seed_nodes_phuego_activity_cci__<condition>__<mode>.txt`: the same seeds in phuEGO's two-column format.
-  - `background_universe_stats__<condition>__<mode>.csv`: size of the background gene universe per cell type.
-  - combined-input and markers-added tables used to build the seeds.
-- `rec_tf_pathways/<condition>__<mode>/`
-  - Reactome over-representation tables of the top receptors plus TFs per cell type, which gate the TF seeds.
+  - `seed_summary__<condition>__<mode>.tsv`: per cell type, how many receptors, TFs and DEGs became seeds (against `--seed_n_rec`, `--seed_n_tf`, `--seed_n_deg`), which ones, the stress TFs removed and the input tables used.
 
 </details>
 
@@ -119,7 +120,7 @@ of rare cell types.
 
 - `phuego/<condition>/<mode>/<seed file stem>/`: one phuEGO result per seed set, as the `phuego2` CLI writes it.
   - `rwr_scores.txt`, `pvalues.txt`, `start_seeds.txt`: propagation scores and empirical p-values against the 1,000 random networks.
-  - `increased/`: the network of the positively weighted seeds (all seeds of script 04 are positive, so `decreased/` stays empty).
+  - `increased/`: the network of the positively weighted seeds (all seeds of step 07b are positive, so `decreased/` stays empty).
     - `rwr_net.graphml`, `seed_fisher/`, `rwr_fisher/`: the propagated network and enrichment of the seeds and of the network.
     - `KDE_<cutoff>/networks/`: `module_net_edgelist.csv`, `module_net_nodes_attribute.csv`, `KDE.graphml`, `module_net.graphml`, `supernodes_net.txt`; one folder per `--phuego_kde_cutoff` value.
     - `KDE_<cutoff>/modules/module_<n>/`: the nodes and enrichment of each module.
@@ -134,12 +135,9 @@ of rare cell types.
 
 - `ccc_after_phuego/<mode>/<condition>/custom_layers_top20_receptors/` (script 06), or one
   `ccc_after_phuego/<mode>/<condition>/<receiver>/` per receiver of `--ccc_targets`; the filtered
-  edges are the same in each, and scripts 07 to 13 read those of the first receiver
+  edges are the same in each, and the spatial mapping reads those of the first receiver
   - `<target>_<mode>_<cci>_CCI_after_phuego_net.csv`: the high-confidence CCI edges whose ligand is in the sender's network and receptor in the receiver's (KDE folder `--ccc_kde_target`).
-  - `allLR/` and `secretedLigand/`: ligand rankings, tables and plots for the receiver, all edges and non-intracellular edges; `*__edges.csv` holds the filtered edges for every receiver and feeds scripts 07 and 08.
-- `ccc_after_phuego/cell_proportions/`: cell-type percentages per condition, used to size the nodes of the figures.
-- `ccc_after_phuego/figures_all/<mode>/<cell type>/` (script 07) and `figures_paracrine/<mode>/<cell type>/` (script 08): dot plots, heatmaps, Sankeys, delta lollipops against `--reference_condition` and network diagrams, with the summary tables behind them.
-- `ccc_after_phuego/figures_sankey/<mode>/` (script 11): per sender (`<cell type>/`), the top secreted and ECM ligands it sends, the receivers and their receptors, per condition and side by side; `_tissue_top_ligands/` holds the tissue-wide top ligands with the share each sender contributes.
+  - `allLR/` and `secretedLigand/`: ligand rankings, tables and plots for the receiver, all edges and non-intracellular edges; `*__edges.csv` holds the filtered edges for every receiver, the input of the spatial mapping and of downstream analyses.
 
 </details>
 
@@ -152,33 +150,32 @@ of rare cell types.
   - `tables/new/<mode>/<KDE>/<library>/<cell type>/ORxFDR__NH__alpha<alpha>__{ALL,top20,plot_top20}.csv`: over-representation of the network genes of each control cell type in Reactome, GO BP and BioPlanet, scored as log2(odds ratio) × −log10(FDR). The `NH` in the file name is the authors' and stands for the reference condition.
   - `tables/decision_summary__NH_only.csv`: one row per network, library and cell type.
   - `figures/`: top-term bar plots.
-  - `universe/`: the protein and gene background, every protein of the phuEGO support data; script 12 reuses it.
+  - `universe/`: the protein and gene background, every protein of the phuEGO support data; step 11 reuses the gene universe.
 
 </details>
 
-### Module coupling
+### Enrichment against the reference
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `module_coupling/<mode>/` (script 12, analyses couple and annotate, KDE folder `--ccc_kde_target`)
-  - `tables/couple/receptor_to_module_all_contexts.csv`: every receptor of the script 06 edges into a cell type, the phuEGO module of the disease network it falls in, and whether that module is shared with the reference network, emergent (no reference module with Jaccard ≥ 0.25), or `bridge` when the receptor is in no module; with the receptor's inflow in both conditions. Per cell type in `couple/<cell type>/<mode>/<KDE>/`.
-  - `tables/couple/gained_receptors_into_emergent_modules.csv`: receptors that gain inflow against the reference and feed an emergent module. Columns named `..._NH` refer to `--reference_condition`.
-  - `tables/module_annotation/`: membership of the emergent and lost modules (`module_membership.csv`), their over-representation in Reactome, GO BP and BioPlanet against the support-data universe (`module_enrichment_all.csv`) and the top terms per module (`module_top_term_summary.csv`).
-  - `figures/`: receptor-to-module and module annotation plots.
+- `enrichment_diff/` (step 11, one run per mode, KDE folder `--ccc_kde_target`)
+  - `<mode>/<KDE>/<library>/<cell type>/ORxFDR__<reference>_vs_<condition>__alpha<alpha>__ALL.csv`: every term enriched (FDR ≤ `--enrich_alpha`) in the reference's or the condition's network of the cell type, with both enrichment scores (log2 odds ratio × −log10 FDR), their difference `delta_NH_minus_dis` (reference minus condition; the `NH` in the column name is the authors'), the Fisher test on the genes found in only one network (`a_hits` … `d_rest`, `diff_OR`, `p_diff`, `q_diff`) and `sig_diff`. Libraries: `Reactome`, `GO_BP`, `BioPlanet`.
+  - `decision_summary__<reference>_vs_diseases_fisher.csv`: one row per cell type, condition and library with the network sizes, the genes unique to each network, the terms tested and the differential terms in each direction.
+- `enrichment_diff/plots/` (step 11b)
+  - `figures/<mode>/<KDE>/<library>/<cell type>/`: mirror plots of the reference against each condition (`mirror__…__top<n>.png`, and split by direction), against all conditions together, and a heatmap of the score differences; stars mark `sig_diff`.
+  - `tables/…`: the step 11 tables with the rows of each plot next to them.
 
 </details>
 
-### Receptor-guided targets
+### Pathway bands
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `receptor_targets/<mode>/` (script 13, KDE folder `--ccc_kde_target`)
-  - `tables/disease_enriched_receptors_all_contexts.csv`: receptors whose inflow rises against `--reference_condition`, per cell type and condition.
-  - `tables/receptor_module_summary_all_contexts.csv`: the modules those receptors reach.
-  - `tables/ccc_guided_module_gate_targets_all_contexts.csv` and `..._consensus.csv`: network nodes scored as targets (receptor exposure, receptor paths, module bridging, keystone value, penalties for genes central in the reference network and for a fixed list of promiscuous hubs such as SRC, AKT1 and MTOR), per context and as a consensus across contexts.
-  - `tables/<cell type>/`: the per-context tables; `figures/`: target scatter plots, receptor-module networks and the sender → ligand → receptor → target backbone.
+- `enrichment_bands/<mode>/` (step 12, Reactome; only with two or more conditions besides the reference)
+  - `tables/<cell type>/<cell type>__organized_long.csv` and `tables/ALL_celltypes__organized_long.csv`: the terms of each band (more enriched in the reference, common or condition-specific; more enriched in the conditions, common or per condition) with the score difference per condition and its significance.
+  - `figures/<cell type>__delta_heatmap_organized.png`: the bands as a heatmap of score differences per condition.
 
 </details>
 

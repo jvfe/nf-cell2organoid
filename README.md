@@ -18,34 +18,34 @@
 </p>
 
 **jvfe/nf-cell2organoid** is a Nextflow implementation of the
-[cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI): it runs the method's
-scripts 00 to 09 and 11 to 13 on single-cell RNA-seq data split into conditions. For every condition and cell type it scores ligand-receptor
-communication, ranks the receptors each cell type receives through, scores transcription-factor
-activity, finds markers, and assembles seed sets. phuEGO then propagates each seed set over the
-protein network, and the resulting networks filter the communication edges, are drawn across
-conditions, are tested for pathway enrichment in the control, and are compared with the control
-for the modules incoming receptors feed and the targets they expose. The analysis scripts are the
-authors' own files in `bin/`; the scripts that had no command line (06, 07, 08, 11) received one
-whose defaults are the original settings, a few others one or two options (02, 12, 13), and
-every change is listed in [bin/PROVENANCE.md](bin/PROVENANCE.md). The pipeline adds the plumbing: one process per script,
-per-process conda environments and containers, parameters with the published defaults, a
-samplesheet, a test profile and resume.
+[cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI) on single-cell RNA-seq data
+split into conditions. For every condition and cell type it scores ligand-receptor communication,
+ranks the receptors each cell type receives through, scores transcription-factor activity, finds
+markers, and assembles seed sets. phuEGO then propagates each seed set over the protein network;
+the resulting networks filter the communication edges, are tested for pathway enrichment in the
+reference condition, and each other condition's networks are compared with the reference's for the
+pathways they gain and lose. The analysis scripts are the authors' own files in `bin/` (the
+version of 2026-11-20, under the file names the pipeline already used); script 06 received a
+command line whose defaults are the original settings, scripts 00 and 02 one or a few options, and
+every change is listed in [bin/PROVENANCE.md](bin/PROVENANCE.md). The pipeline adds the plumbing:
+one process per script, per-process conda environments and containers, parameters with the
+published defaults, a samplesheet, a test profile and resume. The authors' downstream analyses of
+the networks (communication figures, Sankeys, module coupling and dynamics, target scoring) are
+kept apart from this pipeline.
 
 1. Optional: drop excluded receptors from the ligand-receptor table (`filter_lr_db.py`)
 2. Communication scoring with competition, receptor saturation and a permutation null (script 00), once per condition and abundance mode
 3. Receptor ranking per receiving cell type (script 01)
-4. Transcription-factor activity with decoupler and CollecTRI (script 02)
+4. Transcription-factor activity with decoupler ULM and CollecTRI on the log-normalised layer, TFs ranked per cell type against all other cells (script 02)
 5. One-versus-rest markers (script 03), optionally without depth-artefact gene families (`filter_markers.py`)
-6. phuEGO seed sets per cell type: top receptors, Reactome-gated top TFs, marker fill, UniProt expansion (script 04)
+6. phuEGO seed sets per cell type with the simple seed rule: top receptors, identity TFs without dissociation-stress TFs, top DEGs, UniProt expansion (step 07b)
 7. With `--phuego_support`: phuEGO network propagation of every seed set (script 05)
 8. Communication edges kept when ligand and receptor sit in the sender's and receiver's networks, with a ligand ranking for the cardiomyocyte receiver (script 06)
-9. Communication figures across conditions, all edges and paracrine only, against `--reference_condition` (scripts 07 and 08)
-10. Pathway enrichment of the control networks against Reactome, GO BP and BioPlanet (script 09)
-11. Outgoing top-ligand Sankeys of every sending cell type across conditions (script 11)
-12. Receptors coupled to the phuEGO modules they feed, and pathway annotation of the modules gained and lost against the control (script 12, analyses couple and annotate)
-13. Receptor-guided target scoring in the networks of each disease condition (script 13)
-14. Optional, with `--spatial_input` and `--spatial_mode`: Visium evidence as spatial weights inside the communication scoring (`in_loop`), as a mapping of the final networks and interactions onto the slides (`end`), or both (`both`); see [docs/usage.md](docs/usage.md)
-15. Software versions and the parameter summary in a MultiQC report
+9. Pathway enrichment of the reference networks against Reactome, GO BP and BioPlanet (script 09)
+10. Pathway enrichment of each condition's networks against the reference's, per cell type, with a Fisher test on the genes found in only one of the two networks, and its plots (steps 11 and 11b)
+11. With two or more conditions besides the reference: the Reactome terms of step 11 in common and condition-specific bands, per cell type (step 12)
+12. Optional, with `--spatial_input` and `--spatial_mode`: Visium evidence as spatial weights inside the communication scoring (`in_loop`), as a mapping of the final networks and interactions onto the slides (`end`), or both (`both`); see [docs/usage.md](docs/usage.md)
+13. Software versions and the parameter summary in a MultiQC report
 
 The map above is drawn with [nf-metro](https://github.com/seqeralabs/nf-metro) from
 `docs/images/nf_cell2organoid_metro.mmd`; its stations are mapped to the process names, so
@@ -55,11 +55,9 @@ on it. Regenerate it with
 
 ### Roadmap
 
-Script 10 (condition-versus-control pathway bands) and two of the four analyses of script 12
-(the cell type × condition target matrix and the backbone) read files from producer scripts that
-are not in the authors' folder yet, so they are not run. phuEGO needs about 5 GB of its 30 GB
-support data, so the `test` profile stops at the seed sets; the stages after it are tested with
-stubs and on the full Kuppe et al. (2022) data. Spatial evidence from Visium slides (`--spatial_mode`)
+phuEGO needs about 5 GB of its 30 GB support data, so the `test` profile stops at the seed sets;
+the stages after phuEGO are tested on trimmed real phuEGO networks of the Kuppe et al. (2022) data
+in `assets/test_data/phuego/` and on the full data. Spatial evidence from Visium slides (`--spatial_mode`)
 is under development on this branch and benchmarked in
 [docs/benchmark_routes/](docs/benchmark_routes/spatial_routes_report.qmd); the paired data and the design options are in
 [docs/spatial_data.md](docs/spatial_data.md) and [docs/spatial_strategies.md](docs/spatial_strategies.md).

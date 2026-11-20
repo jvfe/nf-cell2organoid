@@ -6,13 +6,14 @@ nf-cell2organoid runs the cell2organoid method on one AnnData file per condition
 ligand-receptor communication scoring with competition, receptor saturation and a permutation
 null (00), receptor ranking per receiving cell type (01), transcription-factor activity (02),
 one-versus-rest markers (03, optional blacklist 03b) and the assembly of phuEGO seed sets per
-cell type (04). With `--phuego_support` it continues with the phuEGO propagation of every seed
-set (05), the filtering of the communication edges by the networks (06), figures across
-conditions (07, 08, 11), pathway enrichment of the control networks (09), the coupling of
-receptors to network modules with the annotation of gained and lost modules (12) and the
-receptor-guided target scoring (13). Scripts 00 to 06 treat conditions independently; 07, 08,
-11, 12 and 13 compare them with `--reference_condition`, and 09 runs on it alone. Script 10 and
-two analyses of script 12 are not run; see the roadmap in the README.
+cell type with the simple seed rule (07b). With `--phuego_support` it continues with the phuEGO
+propagation of every seed set (05), the filtering of the communication edges by the networks
+(06), pathway enrichment of the reference networks (09), and the pathway enrichment of every
+other condition's networks against the reference's (11, with plots 11b and, with two or more
+conditions besides the reference, the pathway bands 12). Scripts 00 to 06 treat conditions
+independently; 09 runs on `--reference_condition` alone, and 11, 11b and 12 compare the other
+conditions with it. The step numbers follow the authors' version of 2026-11-20 (see
+`bin/PROVENANCE.md`); their downstream analyses of the networks are not part of the pipeline.
 
 ## Samplesheet input
 
@@ -41,7 +42,7 @@ SjD,/data/SjD.h5ad
 - `layers[counts_layer]` (default `counts`): raw counts.
 - `layers[layer]` (default `lognorm`): log1p of counts per 10,000. Script 00 reads the layers
   `counts` and `lognorm` by those names and builds `lognorm` from `counts` when it is missing,
-  so renaming the layers only affects scripts 02 to 04.
+  so renaming the layers only affects scripts 02 and 03.
 - `var_names` as HGNC gene symbols (the ligand-receptor table, CollecTRI and the Reactome
   library are symbol-based).
 
@@ -141,7 +142,7 @@ The same stage also needs:
 | Parameter               | What it is                                                                                         |
 | ----------------------- | -------------------------------------------------------------------------------------------------- |
 | `--reference_condition` | the samplesheet condition used as control (the authors' `NH`)                                      |
-| `--reactome_gmt`        | the Reactome GMT already used by script 04                                                         |
+| `--reactome_gmt`        | Enrichr `Reactome_Pathways_2024` as a GMT file                                                     |
 | `--gobp_gmt`            | Enrichr `GO_Biological_Process_2025` as a GMT file                                                 |
 | `--bioplanet_gmt`       | Enrichr `BioPlanet_2019` as a GMT file                                                             |
 
@@ -153,15 +154,44 @@ Script 06 ranks ligands for a cardiomyocyte-like receiver chosen from the cell-t
 (`ventr_cm`, `ventricular_cm`, `atrial_cm`, `cardiomyocyte`, `myocyte`, `cm`, exact matches
 first). Data without such a label need `--ccc_targets <cell type>`, which also takes several
 receivers separated by commas (`--ccc_targets Ductal_cell,Endothelial_cell`): script 06 then runs
-once per receiver and condition, and the rest of the pipeline runs once. Scripts 07 and 08
-size their nodes by the cell-type percentages of each condition, computed from the h5ad, and
-script 11 weights ligand expression by them; the three can be left out with `--skip_ccc_plots`.
+once per receiver and condition, and the rest of the pipeline runs once. `--ccc_complex_rule`
+sets how multi-subunit ligands and receptors (e.g. `TGFBR1_TGFBR2`) are checked against the
+networks: `exact` (default, the authors' earlier behaviour: the whole string must be a network
+gene, so no multi-subunit pair passes), `all` (every subunit in the network) or `any` (at least
+one); with `all` and `any`, cell types are also matched to their networks exactly, which avoids
+the substring match that can give a cell type another's network (`mast_cell` contains `t_cell`).
 
-Scripts 12 and 13 compare every condition with `--reference_condition` on the networks of the
-`--ccc_kde_target` folder. Script 12 runs its couple and annotate analyses (annotate uses the three
-GMT files and the universe that script 09 builds); its matrix and backbone analyses, and script 10,
-need tables from scripts that are not available. Script 13 runs with the settings of the authors'
-SLURM driver (`conf/modules.config`).
+Step 11 compares every other condition with `--reference_condition`, per cell type and library
+(Reactome, GO BP, BioPlanet), on the networks of the `--ccc_kde_target` folder. Each network is
+enriched against the gene universe of script 09 (FDR `--enrich_alpha`), and a term counts as
+differential when a two-sided Fisher test on the genes found in only one of the two networks gives
+BH q below `--enrich_diff_q`, a differential odds ratio of at least `--enrich_diff_min_or` (or at
+most its inverse) with at least `--enrich_diff_min_hits` such genes, in the same direction as the
+difference of the enrichment scores. Network genes are connected by construction, so the p-value
+ranks terms rather than giving an exact error rate. Step 11b draws the mirror, split and heatmap
+plots of these tables (`--enrich_top_terms` terms). Step 12 organises the Reactome terms of each
+cell type into four bands, common and condition-specific, more enriched in the reference or in the
+conditions; the condition-specific bands compare each condition with the mean of the others, so
+step 12 runs only with at least two conditions besides the reference.
+
+## TF activity and seed sets
+
+Script 02 scores TF activity with decoupler ULM on CollecTRI on the log-normalised layer
+(`--layer`) and averages it per cell type. `--tf_rank_by` sets how the top TFs of each cell type
+are ranked: `group_t` (default; Welch t of per-cell activity, cell type against all other cells,
+which gives marker TFs such as SPI1 in myeloid cells), `specific`, `zscore`, or `mean` (mean
+activity, which ranks hub TFs with large regulons first in every cell type). TFs whose own gene is
+detected in fewer than `--tf_min_expr_frac` of the cell type's cells are dropped, and
+`--tf_exclude_tfs` removes named TFs.
+
+The seed set of each cell type (step 07b) is the top `--seed_n_rec` receptors of the receptor
+activity table, the top `--seed_n_tf` TFs of the TF table without the dissociation-stress TFs
+(JUN, JUNB, FOS, FOSB, EGR1, ATF3, NR4A1-3; kept with `--seed_keep_stress_tfs`) and the top
+`--seed_n_deg` markers after removing every receptor, ligand-receptor database receptor and TF,
+each mapped to its UniProt accessions. With `--phuego_support`, every layer is counted over the
+proteins phuEGO can propagate from, so the networks start from exactly that many seeds; without
+it, cell types with few markers can come out short of `--seed_n_deg`, as the seed summary in
+`seeds/<condition>/<mode>/` reports.
 
 ## Signalling ranges in the spatial modes
 
@@ -234,7 +264,7 @@ two minutes per condition at 500 permutations and phuEGO a few minutes per seed 
 with both stages took a little over an hour on the NPAD cluster. `--abundance_modes global`
 halves the work when only one abundance mode is needed, and `--n_perm` can be lowered for
 calibration runs, but note that with `--n_perm 0` no high-confidence table is written and
-scripts 01 and 04 cannot run.
+scripts 01 and 07b cannot run.
 
 ### Test data
 
