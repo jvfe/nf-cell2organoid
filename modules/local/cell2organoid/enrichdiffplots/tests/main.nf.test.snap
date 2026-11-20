@@ -1,0 +1,32 @@
+{
+    "kuppe networks - control vs ischemia": {
+        "content": [
+            [
+                [
+                    "global",
+                    "figures"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-20T17:05:32.14385252",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
+    "kuppe networks - stub": {
+        "content": [
+            [
+                [
+                    "global",
+                    "figures"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-20T17:05:42.353091875",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

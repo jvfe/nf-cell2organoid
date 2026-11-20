@@ -1,0 +1,32 @@
+{
+    "kuppe networks - control vs ischemia": {
+        "content": [
+            [
+                [
+                    "global",
+                    "decision_summary__control_vs_diseases_fisher.csv:md5,f701d4f78524740ad6cd08fadc42bd19"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-20T17:04:49.943538446",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
+    "kuppe networks - stub": {
+        "content": [
+            [
+                [
+                    "global",
+                    "decision_summary__control_vs_diseases_fisher.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-20T17:04:59.355368679",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

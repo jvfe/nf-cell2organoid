@@ -48,13 +48,11 @@ workflow JVFE_NF_CELL2ORGANOID {
         params.uniprot_map,
         params.abundance_modes,
         params.filter_markers.toString().toBoolean(),   // Nextflow 26 passes CLI params as strings
-        params.celltype_col,
         params.phuego_support,
         params.reference_condition,
         params.gobp_gmt,
         params.bioplanet_gmt,
         params.ccc_targets ? params.ccc_targets.toString().tokenize(',')*.trim() : [],
-        params.skip_ccc_plots.toString().toBoolean(),
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,

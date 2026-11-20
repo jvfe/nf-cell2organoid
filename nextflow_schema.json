@@ -97,7 +97,7 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "Reactome gene-set library in Enrichr GMT format, matching `--reactome_lib`.",
+                    "description": "Reactome gene-set library (Enrichr Reactome_Pathways_2024) in GMT format, for the enrichment analyses after phuEGO (scripts 09, 11 and 12). Required with --phuego_support.",
                     "fa_icon": "fas fa-file",
                     "help_text": "Download once with `curl 'https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=Reactome_Pathways_2024'`; a URL also works because Nextflow stages it. Script 04 reads it from a task-local gseapy cache so no network is needed."
                 },
@@ -455,7 +455,7 @@
                 },
                 "ccc_kde_target": {
                     "type": "string",
-                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 12 and 13 read.",
+                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 11, 12 and 13 read.",
                     "fa_icon": "fas fa-font",
                     "default": "KDE_0.7"
                 },
@@ -476,12 +476,6 @@
                     "description": "How script 06 treats multi-subunit ligands and receptors (e.g. TGFBR1_TGFBR2) when checking them against the networks.",
                     "fa_icon": "fas fa-project-diagram",
                     "help_text": "exact: the whole string must be a network gene, so no multi-subunit pair can pass (the authors' earlier behaviour). all: every subunit must be in the network. any: at least one subunit must be. With all and any, cell types are matched to their networks exactly."
-                },
-                "skip_ccc_plots": {
-                    "type": "boolean",
-                    "description": "Leave out the communication figures of scripts 07 and 08.",
-                    "fa_icon": "fas fa-forward",
-                    "default": false
                 },
                 "gobp_gmt": {
                     "type": "string",
@@ -507,7 +501,7 @@
                 },
                 "enrich_alpha": {
                     "type": "number",
-                    "description": "FDR cutoff of the enrichment (script 09).",
+                    "description": "FDR cutoff of the over-representation analyses (scripts 09 and 11).",
                     "fa_icon": "fas fa-sliders-h",
                     "default": 0.01,
                     "minimum": 0,
@@ -515,10 +509,32 @@
                 },
                 "enrich_top_terms": {
                     "type": "integer",
-                    "description": "Terms per cell type in the script 09 plots.",
+                    "description": "Terms per cell type in the plots of scripts 09 and 11b.",
                     "fa_icon": "fas fa-sort-numeric-up",
                     "default": 20,
                     "minimum": 1
+                },
+                "enrich_diff_q": {
+                    "type": "number",
+                    "default": 0.05,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "BH threshold of the differential enrichment test of each condition against the reference (script 11).",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "enrich_diff_min_or": {
+                    "type": "number",
+                    "default": 2.0,
+                    "minimum": 1,
+                    "description": "Minimum differential odds ratio (or its inverse) for a term to count as differential (script 11).",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "enrich_diff_min_hits": {
+                    "type": "integer",
+                    "default": 3,
+                    "minimum": 0,
+                    "description": "Minimum number of network-specific genes in a term for it to count as differential (script 11).",
+                    "fa_icon": "fas fa-sliders-h"
                 }
             }
         },
