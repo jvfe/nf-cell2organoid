@@ -9,6 +9,70 @@ nextflow_process {
     tag "cell2organoid"
     tag "cell2organoid/cccafterphuego"
 
+    test("kuppe subset - global - real networks") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    'global',
+                    file("${baseDir}/assets/test_data/ccc/global/control_CCC_no_spatial/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true),
+                    [
+                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Fibroblast_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true)
+                    ],
+                    ''
+                ]
+                input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def net = { process.out.results[0][3].toString() + '/Cardiomyocyte_global_CCI_highconf_permNorm_q_0.05__rankpct_0.0_CCI_after_phuego_net.csv' }
+            assertAll(
+                { assert process.success },
+                // the cardiomyocyte receiver is picked from the labels; every kept edge has both ends in a network
+                { assert path(net()).exists() },
+                { assert path(net()).readLines().size() > 1 },
+                { assert snapshot(process.out.results.collect { meta, mode, target, f -> [ meta, mode, target, file(f).name ] }, process.out.edges).match() }
+            )
+        }
+    }
+
+    test("kuppe subset - global - complex rule all") {
+
+        config "./complex_all.config"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    'global',
+                    file("${baseDir}/assets/test_data/ccc/global/control_CCC_no_spatial/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true),
+                    [
+                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Fibroblast_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true)
+                    ],
+                    ''
+                ]
+                input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.edges).match() }
+            )
+        }
+    }
+
     test("kuppe subset - global - stub") {
 
         options "-stub"

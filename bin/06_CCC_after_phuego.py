@@ -86,9 +86,11 @@ MODES   = ["global", "within_ct"]
 KEEP_FILE = "CCI_highconf_permNorm_q_0.01__rankpct_0.0.csv"
 
 # New phuego networks root (KDE_0.7 only)
-NEW_PHUEGO_ROOT = (
-    "/nfs/research/petsalaki/users/iguaracy/scRNA_seq_analysis/R/Cardiac_organoid/"
-    "project/results/scphuego_networks/custom_layers"
+# RUN_TAG / PHUEGO_NET_DIR / CCC_SUBDIR can be set from the environment (run_paper_pipeline.sh does this)
+RUN_TAG = os.environ.get("RUN_TAG", "simple_idTF_275DEG_withStress")
+NEW_PHUEGO_ROOT = os.environ.get(
+    "PHUEGO_NET_DIR",
+    os.path.join(BASE, "results", "scphuego_networks", f"custom_layers_{RUN_TAG}"),
 )
 
 # Full LIANA LR database (ligand + receptor columns)
@@ -102,9 +104,13 @@ LR_DB_PATH = (
 # that we use directly to split secreted vs intracellular interactions.
 
 # Known cardiac conditions (must match folder names under NEW_PHUEGO_ROOT)
-KNOWN_CONDS  = {"DCM", "HCM", "MI_fibrotic", "MI_ischaemic", "NH"}
+KNOWN_CONDS  = {"DCM", "HCM", "MI_fibrotic", "MI_ischaemic", "NH", "control", "NF"}
+# run_config.sh exports CCC_FOLDER_MAP (cond=folder;...): conditions of the data version and their exact folders
+_FOLDER_TO_COND = {kv.split("=", 1)[1]: kv.split("=", 1)[0]
+                   for kv in os.environ.get("CCC_FOLDER_MAP", "").split(";") if "=" in kv}
+KNOWN_CONDS |= set(_FOLDER_TO_COND.values())
 SCOPE_TOKENS = {"global", "within_ct"}
-KDE_TARGET   = "KDE_0.7"          # only this KDE is used
+KDE_TARGET   = os.environ.get("KDE", "KDE_0.7")   # only this KDE is used (env KDE)
 NODE_FILE    = "module_net_nodes_attribute.csv"
 
 # CM target priority (same as cardiac script v2)
@@ -119,7 +125,17 @@ TITLE_PAD         = 6
 EPS               = 1e-9
 
 # Output folder name created inside each dataset run directory
-OUT_SUBDIR_NAME = "custom_layers_top20_receptors_lognorm"
+OUT_SUBDIR_NAME = os.environ.get("CCC_SUBDIR", f"custom_layers_{RUN_TAG}")
+
+# Multi-subunit ligands / receptors (e.g. TGFBR1_TGFBR2), env COMPLEX_RULE:
+#   exact  old behaviour: the whole string must be a network gene, so no multi-subunit pair can pass
+#   all    every subunit must be in the network
+#   any    at least one subunit must be in the network
+# exact keeps the old cell-type substring fallback; all / any match cell types exactly.
+COMPLEX_RULE = os.environ.get("COMPLEX_RULE", "exact")
+if COMPLEX_RULE not in ("exact", "all", "any"):
+    raise ValueError(f"COMPLEX_RULE must be exact, all or any, got {COMPLEX_RULE}")
+DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"   # compare the three rules, write one table, change nothing else
 
 # Tags (mirror liver script)
 ALL_TAG = "allLR"
@@ -161,7 +177,7 @@ def dataset_folder_from_path(path: str) -> str:
 
 def infer_cond_from_dataset(dataset_folder: str) -> str:
     """
-    Extract condition (DCM, HCM, MI_fibrotic, MI_ischaemic, NH) from
+    Extract condition (DCM, HCM, MI_fibrotic, MI_ischaemic, NH, control) from
     the dataset folder name, e.g.:
         'sn_Heart_MI_fibrotic_CCC_no_spatial' -> 'MI_fibrotic'
         'sn_Heart_MI_ischaemic_CCC_no_spatial'  -> 'MI_ischaemic'
@@ -171,7 +187,14 @@ def infer_cond_from_dataset(dataset_folder: str) -> str:
     tested before a shorter token like 'MI' would ever be, preventing
     any partial mis-match.
     """
+    name = os.path.basename(dataset_folder.rstrip("/"))
+    if name in _FOLDER_TO_COND:          # exact folder from run_config.sh
+        return _FOLDER_TO_COND[name]
     for cond in sorted(KNOWN_CONDS, key=len, reverse=True):
+        if cond in ("NF",):              # too short for a substring match; only via CCC_FOLDER_MAP or a _NF_ token
+            if f"_{cond}_" in f"_{name}_":
+                return cond
+            continue
         if cond in dataset_folder:
             return cond
     return "unknown"
@@ -394,6 +417,51 @@ def load_lr_db(db_path: str):
 
 
 # ── network-based CCI filter ─────────────────────────────────────────────────
+_SUBUNIT_SEP = re.compile(r"[_+&:]")
+
+def subunits(name: str) -> list:
+    return [x for x in _SUBUNIT_SEP.split(_canon(name)) if x]
+
+
+def in_lr_set(name: str, lr_set: frozenset) -> bool:
+    """Whole name in the database, or every subunit in it."""
+    c = _canon(name)
+    return c in lr_set or all(x in lr_set for x in subunits(name))
+
+
+def in_network(name: str, genes_upper: set, rule: str) -> bool:
+    if rule == "exact":
+        return _canon(name) in genes_upper
+    parts = subunits(name)
+    if not parts:
+        return False
+    hits = [x in genes_upper for x in parts]
+    return all(hits) if rule == "all" else any(hits)
+
+
+def network_mask(df, scope_map, ligand_set, receptor_set, rule, missing=None):
+    """Boolean mask: LR pair known, ligand in the sender network, receptor in the receiver network."""
+    upper = {}
+
+    def genes_of(ct):
+        key = _norm_ct(ct)
+        if key not in upper:
+            g = _get_ct_genes(scope_map, key, strict=rule != "exact")
+            upper[key] = {x.upper() for x in g}
+            if not g and missing is not None:
+                missing.add(str(ct))
+        return upper[key]
+
+    out = []
+    for src, tgt, lig, rec in zip(df["source"], df["target"], df["ligand"], df["receptor"]):
+        if rule == "exact":
+            known = _canon(lig) in ligand_set and _canon(rec) in receptor_set
+        else:
+            known = in_lr_set(lig, ligand_set) and in_lr_set(rec, receptor_set)
+        out.append(known and in_network(lig, genes_of(src), rule) and in_network(rec, genes_of(tgt), rule))
+    return np.array(out, dtype=bool)
+
+
 def filter_cci_by_networks(
     df: pd.DataFrame,
     cond: str,
@@ -403,9 +471,9 @@ def filter_cci_by_networks(
     receptor_set: frozenset,
 ) -> pd.DataFrame:
     """
-    Strict filter: keep edge (source, ligand, receptor, target) only if
-      - _canon(ligand)   ∈ ligand_set   AND ligand   gene is in source CT network
-      - _canon(receptor) ∈ receptor_set AND receptor gene is in target CT network
+    Strict filter: keep edge (source, ligand, receptor, target) only if the LR pair is in the database,
+    the ligand is in the source CT network and the receptor in the target CT network.
+    Multi-subunit names follow COMPLEX_RULE.
 
     network_genes: {cond: {scope: {ct_norm: set(genes)}}}
     """
@@ -418,50 +486,59 @@ def filter_cci_by_networks(
         )
         return df.iloc[0:0].copy()
 
-    keep_mask = []
-    for _, row in df.iterrows():
-        src_norm = _norm_ct(str(row["source"]))
-        tgt_norm = _norm_ct(str(row["target"]))
-        lig_canon = _canon(str(row["ligand"]))
-        rec_canon = _canon(str(row["receptor"]))
-
-        # check ligand is a known ligand gene
-        if lig_canon not in ligand_set:
-            keep_mask.append(False)
-            continue
-        # check receptor is a known receptor gene
-        if rec_canon not in receptor_set:
-            keep_mask.append(False)
-            continue
-
-        # find best-matching CT key for source and target
-        src_genes = _get_ct_genes(scope_map, src_norm)
-        tgt_genes = _get_ct_genes(scope_map, tgt_norm)
-
-        lig_in_src = str(row["ligand"]).strip().upper() in {g.upper() for g in src_genes}
-        rec_in_tgt = str(row["receptor"]).strip().upper() in {g.upper() for g in tgt_genes}
-
-        keep_mask.append(lig_in_src and rec_in_tgt)
-
+    missing = set()
+    keep_mask = network_mask(df, scope_map, ligand_set, receptor_set, COMPLEX_RULE, missing)
     n_before = len(df)
-    n_after  = sum(keep_mask)
-    print(f"    [network filter] {n_before:,} → {n_after:,} edges retained "
+    n_after  = int(keep_mask.sum())
+    print(f"    [network filter, COMPLEX_RULE={COMPLEX_RULE}] {n_before:,} → {n_after:,} edges retained "
           f"({100*n_after/n_before if n_before else 0:.1f}%)")
+    if missing:
+        print(f"    [network filter] cell types with no network, their edges are dropped: {sorted(missing)}")
     return df.loc[keep_mask].copy()
 
 
-def _get_ct_genes(scope_map: dict, ct_norm: str) -> set:
+def _get_ct_genes(scope_map: dict, ct_norm: str, strict: bool = False) -> set:
     """
-    Return gene set for a cell type, trying exact normalised key first,
-    then substring fallback.
+    Gene set of a cell type by exact normalised key. strict=False also tries the old substring
+    fallback, which can give the wrong network: mast_cell has no network in MI and contains t_cell.
     """
     if ct_norm in scope_map:
         return scope_map[ct_norm]
-    # substring fallback
+    if strict:
+        return set()
     for key, genes in scope_map.items():
         if ct_norm in key or key in ct_norm:
             return genes
     return set()
+
+
+def compare_rules(csv_files, network_genes, ligand_set, receptor_set, out_tsv):
+    """DRY_RUN: edges kept by each rule, in total and for the pairs of interest. Writes one table only."""
+    rows = []
+    groups = {"all_edges": lambda d: pd.Series(True, index=d.index),
+              "multi_subunit": lambda d: d.receptor.str.contains(_SUBUNIT_SEP) | d.ligand.str.contains(_SUBUNIT_SEP),
+              "TGFBR": lambda d: d.receptor.str.contains("TGFBR"),
+              "TGFBR1_or_2": lambda d: d.receptor.str.contains("TGFBR1|TGFBR2"),
+              "integrin": lambda d: d.receptor.str.contains("ITG"),
+              "into_FB": lambda d: d.target == "FB", "into_Act_FB": lambda d: d.target == "Act_FB",
+              "into_Ventr_CM": lambda d: d.target == "Ventr_CM"}
+    for fp in csv_files:
+        if infer_mode_from_path(fp) != "global":
+            continue
+        cond = infer_cond_from_dataset(dataset_folder_from_path(fp))
+        df = harmonize_columns(pd.read_csv(fp))
+        scope_map = network_genes.get(cond, {}).get("global", {})
+        masks = {r: network_mask(df, scope_map, ligand_set, receptor_set, r) for r in ("exact", "all", "any")}
+        for g, fn in groups.items():
+            sel = fn(df).values
+            rows.append(dict(condition=cond, group=g, raw=int(sel.sum()), raw_score=float(df.score[sel].sum()),
+                             **{f"kept_{r}": int((m & sel).sum()) for r, m in masks.items()},
+                             **{f"score_{r}": float(df.score[m & sel].sum()) for r, m in masks.items()}))
+    t = pd.DataFrame(rows)
+    t.to_csv(out_tsv, sep="\t", index=False)
+    print(t.round(3).to_string())
+    print(f"[dry run] {out_tsv}")
+    return t
 
 
 # ── secreted (= non-intracellular) filter ────────────────────────────────────
@@ -1227,6 +1304,30 @@ def main():
             csv_files.append(p)
     csv_files = sorted(csv_files)
 
+    # DCM/HCM: use only the rebuilt full-gene CCC when it exists (skip the superseded 14k-gene folders)
+    def _has_fullgenes_sibling(p):
+        d = os.path.dirname(p)
+        if "_fullgenes_" in os.path.basename(d):
+            return False
+        sib = os.path.join(os.path.dirname(d), os.path.basename(d).replace("_lognorm_CCC", "_lognorm_fullgenes_CCC"))
+        return sib != d and os.path.isdir(sib)
+    skipped = [p for p in csv_files if _has_fullgenes_sibling(p)]
+    csv_files = [p for p in csv_files if p not in skipped]
+    for p in skipped:
+        print(f"  [skip] superseded by _fullgenes_ folder: {p}")
+
+    # run_config.sh exports CCC_FOLDER_MAP: process exactly one CCC folder per condition
+    _ccc_map = os.environ.get("CCC_FOLDER_MAP", "")
+    if _ccc_map:
+        wanted = {kv.split("=", 1)[1] for kv in _ccc_map.split(";") if "=" in kv}
+        keep = [p for p in csv_files if os.path.basename(os.path.dirname(p)) in wanted]
+        for p in sorted(set(csv_files) - set(keep)):
+            print(f"  [skip] not in CCC_FOLDER_MAP: {p}")
+        csv_files = keep
+        found = {os.path.basename(os.path.dirname(p)) for p in csv_files}
+        for w in sorted(wanted - found):
+            print(f"  [warn] CCC_FOLDER_MAP folder has no {KEEP_FILE}: {w}")
+
     if not csv_files:
         raise FileNotFoundError(
             f"No '{KEEP_FILE}' found under {RESULTS}/{{global,within_ct}}/**"
@@ -1235,6 +1336,11 @@ def main():
     print(f"\nFound {len(csv_files)} CCI file(s):")
     for p in csv_files:
         print(f"  - {p}")
+
+    if DRY_RUN:
+        compare_rules(csv_files, network_genes, ligand_set, receptor_set,
+                      os.path.join(RESULTS, f"complex_rule_comparison__{RUN_TAG}.tsv"))
+        return
 
     # ── 4. Process each file ──────────────────────────────────────────────
     print(f"\n{'='*60}")
@@ -1250,7 +1356,7 @@ def main():
         )
 
     # ── 5. Write manifest ─────────────────────────────────────────────────
-    manifest_csv = os.path.join(RESULTS, "cardiac_phuego_validated_cci__manifest.csv")
+    manifest_csv = os.path.join(RESULTS, f"cardiac_phuego_validated_cci__manifest__{OUT_SUBDIR_NAME}.csv")
     mdf = pd.DataFrame(manifest_rows)
     mdf.to_csv(manifest_csv, index=False)
 

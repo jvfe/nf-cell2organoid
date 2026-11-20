@@ -465,6 +465,18 @@
                     "pattern": "^[A-Za-z0-9_.+-]+(,[A-Za-z0-9_.+-]+)*$",
                     "fa_icon": "fas fa-font"
                 },
+                "ccc_complex_rule": {
+                    "type": "string",
+                    "default": "exact",
+                    "enum": [
+                        "exact",
+                        "all",
+                        "any"
+                    ],
+                    "description": "How script 06 treats multi-subunit ligands and receptors (e.g. TGFBR1_TGFBR2) when checking them against the networks.",
+                    "fa_icon": "fas fa-project-diagram",
+                    "help_text": "exact: the whole string must be a network gene, so no multi-subunit pair can pass (the authors' earlier behaviour). all: every subunit must be in the network. any: at least one subunit must be. With all and any, cell types are matched to their networks exactly."
+                },
                 "skip_ccc_plots": {
                     "type": "boolean",
                     "description": "Leave out the communication figures of scripts 07 and 08.",

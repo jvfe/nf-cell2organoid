@@ -24,6 +24,7 @@ process CELL2ORGANOID_CCCAFTERPHUEGO {
     def args   = task.ext.args ?: ''
     // empty: script 06 picks the cardiomyocyte-like label
     def target_arg = target ? "--target-override ${target}" : ''
+    def complex_rule = task.ext.complex_rule ?: 'exact'
     """
     # script 06 walks <root>/<condition>/<scope>/<run>/increased/<kde>/networks and writes next to the
     # CCI file, so both trees are rebuilt here as real folders (pathlib does not descend directory links)
@@ -34,6 +35,8 @@ process CELL2ORGANOID_CCCAFTERPHUEGO {
     done
 
     export MPLBACKEND=Agg
+    # multi-subunit ligands and receptors: exact, all or any (read from the environment by the script)
+    export COMPLEX_RULE=${complex_rule}
     06_CCC_after_phuego.py \\
         --results-dir ccc \\
         --phuego-root phuego \\
