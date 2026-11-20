@@ -287,6 +287,11 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
   - The SLURM profile of the NPAD cluster (UFRN) this pipeline was first run on: `amd-512`
     partition, Singularity, resource limits of the partition. Run the head job itself under
     `sbatch`, the login node allows one CPU.
+- `slurm`
+  - Any other SLURM cluster: every task is submitted to SLURM, and the partition, account and
+    resource ceiling come from a config passed with `-c`, e.g.
+    `process { queue = 'long'; clusterOptions = '--account=mylab'; resourceLimits = [ cpus: 32, memory: 256.GB, time: 48.h ] }`.
+    Combine with a container profile: `-profile slurm,singularity -c cluster.config`.
 
 ### `-resume`
 
