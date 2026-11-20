@@ -36,6 +36,8 @@ lint:
     - .github/workflows/awsfulltest.yml
     - conf/igenomes.config
     - conf/igenomes_ignored.config
+    # no public full-size dataset yet; the full Kuppe run is described in docs/benchmark_routes/
+    - conf/test_full.config
 
 template:
   org: jvfe
