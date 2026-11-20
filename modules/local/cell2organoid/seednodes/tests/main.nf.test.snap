@@ -8,19 +8,19 @@
                     },
                     "global",
                     [
-                        "Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global.csv",
-                        "Endothelial_no_ST_seed_nodes_phuego_activity_cci__control__global.csv",
-                        "Fibroblast_no_ST_seed_nodes_phuego_activity_cci__control__global.csv",
-                        "Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global.csv",
-                        "Pericyte_no_ST_seed_nodes_phuego_activity_cci__control__global.csv"
+                        "Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,f17a82dbeea70e2a8a3a3c6150eaae57",
+                        "Endothelial_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,21dca4ec032af25b13dfac7afea80df5",
+                        "Fibroblast_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,9cc9e2892a09b2b3659e4f8ccddcee4b",
+                        "Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,aa7749baa4c7ff1b14bc99de0b151713",
+                        "Pericyte_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,629a62d407e162bbf344fd2e4bbda0d3"
                     ]
                 ]
             ]
         ],
-        "timestamp": "2026-10-26T11:27:22.543552563",
+        "timestamp": "2026-11-20T15:43:15.782892682",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.3"
+            "nextflow": "26.04.6"
         }
     },
     "kuppe subset - global - stub": {
@@ -32,7 +32,7 @@
                     },
                     "global",
                     [
-                        "background_universe_stats__control__global.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
+                        "seed_summary__control__global.tsv:md5,d41d8cd98f00b204e9800998ecf8427e",
                         "stub_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,d41d8cd98f00b204e9800998ecf8427e",
                         "stub_no_ST_seed_nodes_phuego_activity_cci__control__global.txt:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
@@ -46,23 +46,12 @@
                     "global",
                     "stub_no_ST_seed_nodes_phuego_activity_cci__control__global.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
                 ]
-            ],
-            [
-                [
-                    {
-                        "id": "control"
-                    },
-                    "global",
-                    [
-                        "stub.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
-                    ]
-                ]
             ]
         ],
-        "timestamp": "2026-10-26T11:27:44.878431544",
+        "timestamp": "2026-11-20T15:43:22.719600545",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.3"
+            "nextflow": "26.04.6"
         }
     }
 }

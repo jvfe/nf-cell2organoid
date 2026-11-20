@@ -63,8 +63,7 @@
             "fa_icon": "fas fa-table",
             "description": "Ligand-receptor, transcription-factor, pathway and identifier tables. Nothing is fetched from the network at run time.",
             "required": [
-                "collectri",
-                "reactome_gmt"
+                "collectri"
             ],
             "properties": {
                 "lr_db": {
@@ -101,12 +100,6 @@
                     "description": "Reactome gene-set library in Enrichr GMT format, matching `--reactome_lib`.",
                     "fa_icon": "fas fa-file",
                     "help_text": "Download once with `curl 'https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=Reactome_Pathways_2024'`; a URL also works because Nextflow stages it. Script 04 reads it from a task-local gseapy cache so no network is needed."
-                },
-                "reactome_lib": {
-                    "type": "string",
-                    "description": "Name of the Enrichr library that `--reactome_gmt` holds, as script 04 expects it.",
-                    "fa_icon": "fas fa-font",
-                    "default": "Reactome_Pathways_2024"
                 },
                 "uniprot_map": {
                     "type": "string",
@@ -364,73 +357,41 @@
             }
         },
         "seed_nodes": {
-            "title": "Seed nodes (script 04)",
+            "title": "Seed nodes (step 07b)",
             "type": "object",
             "fa_icon": "fas fa-seedling",
-            "description": "Assembly of the phuEGO seed sets: top receptors, top TFs gated by Reactome over-representation, markers to fill, UniProt expansion.",
+            "description": "Assembly of the phuEGO seed sets with the simple seed rule: the top receptors, the identity TFs and the top DEGs of each cell type, mapped to UniProt. With --phuego_support, each layer is counted over the proteins phuEGO can propagate from.",
             "properties": {
-                "top_receptors": {
-                    "type": "integer",
-                    "default": 30,
-                    "description": "Receptors taken from the TOP table into the Reactome enrichment.",
-                    "fa_icon": "fas fa-sliders-h",
-                    "minimum": 1
-                },
-                "top_receptor_seeds": {
+                "seed_n_rec": {
                     "type": "integer",
                     "default": 20,
-                    "description": "Receptors that are always seeds.",
+                    "description": "Receptors per seed set, from the top of the receptor activity table.",
                     "fa_icon": "fas fa-sliders-h",
-                    "minimum": 1
+                    "minimum": 0
                 },
-                "top_tfs": {
+                "seed_n_tf": {
                     "type": "integer",
-                    "default": 10,
-                    "description": "Transcription factors taken from the activity table.",
+                    "default": 5,
+                    "description": "Identity TFs per seed set, from the top of the TF activity table (ranked as --tf_rank_by).",
                     "fa_icon": "fas fa-sliders-h",
-                    "minimum": 1
+                    "minimum": 0
                 },
-                "top_n": {
+                "seed_n_deg": {
                     "type": "integer",
-                    "default": 300,
-                    "description": "Target size of each seed set after the marker fill.",
+                    "default": 100,
+                    "description": "DEGs per seed set, from the top of the marker table, after removing every receptor, ligand-receptor database receptor and TF.",
                     "fa_icon": "fas fa-sliders-h",
-                    "minimum": 1
+                    "minimum": 0
                 },
-                "alpha": {
-                    "type": "number",
-                    "default": 0.05,
-                    "description": "Adjusted p-value threshold of the Reactome enrichment.",
-                    "fa_icon": "fas fa-sliders-h",
-                    "minimum": 0,
-                    "maximum": 1
-                },
-                "expr_frac_min": {
-                    "type": "number",
-                    "default": 0.05,
-                    "description": "Fraction of cells of a type in which a gene must be detected to enter the background universe.",
-                    "fa_icon": "fas fa-sliders-h",
-                    "minimum": 0,
-                    "maximum": 1
-                },
-                "target_min_genes": {
-                    "type": "integer",
-                    "default": 5000,
-                    "description": "Lower bound of the background universe size.",
-                    "fa_icon": "fas fa-sliders-h",
-                    "minimum": 1
-                },
-                "target_max_genes": {
-                    "type": "integer",
-                    "default": 7000,
-                    "description": "Upper bound of the background universe size.",
-                    "fa_icon": "fas fa-sliders-h",
-                    "minimum": 1
+                "seed_keep_stress_tfs": {
+                    "type": "boolean",
+                    "description": "Keep the dissociation-stress TFs (JUN, JUNB, FOS, FOSB, EGR1, ATF3, NR4A1-3) as TF seed candidates; by default they are removed.",
+                    "fa_icon": "fas fa-toggle-on"
                 },
                 "keep_complex": {
                     "type": "boolean",
                     "default": true,
-                    "description": "Keep receptor complexes (subunits joined by '_') as seeds after splitting them into their subunits.",
+                    "description": "Read receptor complexes (subunits joined by '_') from the receptor table and split them into their subunits; complex strings themselves never become seeds.",
                     "fa_icon": "fas fa-toggle-on"
                 }
             }

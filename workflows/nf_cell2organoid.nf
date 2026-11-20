@@ -34,7 +34,6 @@ workflow NF_CELL2ORGANOID {
     excluded_receptors // string: optional receptor exclusion list
     collectri          // string: CollecTRI CSV
     reactome_gmt       // string: Reactome GMT
-    reactome_lib       // string: name of the Enrichr library the GMT holds
     uniprot_map        // string: UniProt accession to symbol map
     abundance_modes    // string: comma-separated abundance modes
     filter_markers     // boolean: apply the marker blacklist
@@ -103,15 +102,14 @@ workflow NF_CELL2ORGANOID {
     def ch_seed_input = CCC_RECEPTOR_ACTIVITY.out.rec_dir
         .combine(CELLTYPE_PRIORS.out.deg_dir, by: 0)
         .combine(CELLTYPE_PRIORS.out.tf_dir, by: 0)
-        .combine(ch_samplesheet, by: 0)
-        .map { meta, mode, rec_dir, deg_dir, tf_dir, h5ad -> [ meta, mode, h5ad, deg_dir, rec_dir, tf_dir ] }
+        .map { meta, mode, rec_dir, deg_dir, tf_dir -> [ meta, mode, deg_dir, rec_dir, tf_dir ] }
 
+    // with phuEGO, the seed layers are counted over the proteins it can propagate from
     CELL2ORGANOID_SEEDNODES(
         ch_seed_input,
         ch_lr_db,
         channel.value(file(uniprot_map, checkIfExists: true)),
-        channel.value(file(reactome_gmt, checkIfExists: true)),
-        channel.value(reactome_lib),
+        phuego_support ? channel.value(file(phuego_support, checkIfExists: true, type: 'dir')) : channel.value([]),
     )
 
     //

@@ -19,15 +19,13 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true),
                     file("${baseDir}/assets/test_data/degs/control", checkIfExists: true),
                     file("${baseDir}/assets/test_data/receptor_activity/control/global", checkIfExists: true),
                     file("${baseDir}/assets/test_data/tf_activity/control", checkIfExists: true)
                 ]
                 input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
                 input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
-                input[3] = file("${baseDir}/assets/test_data/Reactome_Pathways_2024.gmt", checkIfExists: true)
-                input[4] = 'Reactome_Pathways_2024'
+                input[3] = []
                 """
             }
         }
@@ -35,7 +33,10 @@ nextflow_process {
         then {
             assertAll(
                 { assert process.success },
-                { assert snapshot(process.out.seeds.collect { meta, mode, files -> [ meta, mode, files.collect { f -> file(f).name }.sort() ] }).match() }
+                // five cell types, 20 receptors and 5 TFs each; the DEG layer is short on 400 cells
+                { assert process.out.seeds[0][2].size() == 5 },
+                { assert path(process.out.seeds[0][2].find { it.toString().contains('Myeloid') }).text.contains('P17947,SPI1') },
+                { assert snapshot(process.out.seeds).match() }
             )
         }
     }
@@ -50,15 +51,13 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true),
                     file("${baseDir}/assets/test_data/degs/control", checkIfExists: true),
                     file("${baseDir}/assets/test_data/receptor_activity/control/global", checkIfExists: true),
                     file("${baseDir}/assets/test_data/tf_activity/control", checkIfExists: true)
                 ]
                 input[1] = file("${projectDir}/assets/lr_db_curated.csv", checkIfExists: true)
                 input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
-                input[3] = file("${baseDir}/assets/test_data/Reactome_Pathways_2024.gmt", checkIfExists: true)
-                input[4] = 'Reactome_Pathways_2024'
+                input[3] = []
                 """
             }
         }
@@ -66,7 +65,7 @@ nextflow_process {
         then {
             assertAll(
                 { assert process.success },
-                { assert snapshot(process.out.seed_dir, process.out.seeds, process.out.pathways).match() }
+                { assert snapshot(process.out.seed_dir, process.out.seeds).match() }
             )
         }
     }

@@ -45,7 +45,6 @@ workflow JVFE_NF_CELL2ORGANOID {
         params.excluded_receptors,
         params.collectri,
         params.reactome_gmt,
-        params.reactome_lib,
         params.uniprot_map,
         params.abundance_modes,
         params.filter_markers.toString().toBoolean(),   // Nextflow 26 passes CLI params as strings
