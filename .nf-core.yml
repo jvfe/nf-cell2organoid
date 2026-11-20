@@ -21,6 +21,9 @@ lint:
         - params.lr_db
         - params.uniprot_map
         - params.pipelines_testdata_base_path
+  # escaped braces in an f-string of the authors' script 06, not a template string
+  template_strings:
+    - bin/06_CCC_after_phuego.py
   multiqc_config:
     - report_comment
   files_exist:
