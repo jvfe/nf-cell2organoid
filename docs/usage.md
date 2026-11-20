@@ -73,6 +73,11 @@ condition and stops the run when a slide has no coordinates, no in-tissue spot, 
 matching a label, or few genes in common with the single-cell data (for example Ensembl IDs); the
 other findings are warnings in `spatial_check/`.
 
+Every condition of `--spatial_input` must be a condition of `--input`. With `--spatial_mode in_loop`
+or `both`, every condition of `--input` also needs at least one slide, since script 00 scores each
+condition with its slides; the run stops at the start otherwise. With `end`, conditions without
+slides are scored and only left out of the mapping, with a warning.
+
 By default the pipeline uses no spatial information, even when `--spatial_input` is given.
 `--spatial_mode` chooses where the slides enter:
 

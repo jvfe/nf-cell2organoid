@@ -1,0 +1,4 @@
+condition,slide_id,visium_h5ad
+control,control_P17,kuppe_control_visium.h5ad
+ischemia,IZ_P16,kuppe_ischemia_visium.h5ad
+healthy,H1,kuppe_control_visium.h5ad

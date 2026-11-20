@@ -29,4 +29,63 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("--spatial_mode in_loop with a condition without slides") {
+
+        when {
+            params {
+                outdir        = "$outputDir"
+                spatial_input = "${projectDir}/assets/test_data/spatial_samplesheet_control_only.csv"
+                spatial_mode  = 'in_loop'
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains('these conditions have none in --spatial_input: ischemia') }
+        }
+    }
+
+    test("--spatial_mode end with a condition without slides") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir         = "$outputDir"
+                spatial_input  = "${projectDir}/assets/test_data/spatial_samplesheet_control_only.csv"
+                spatial_mode   = 'end'
+                phuego_support = "${projectDir}/assets/test_data"
+                reference_condition = 'control'
+                gobp_gmt       = "${projectDir}/assets/test_data/GO_Biological_Process_stub.gmt"
+                bioplanet_gmt  = "${projectDir}/assets/test_data/BioPlanet_stub.gmt"
+            }
+        }
+
+        then {
+            assert workflow.success
+            // WARN lines reach the run log, not nf-test's captured stdout
+            assert path("${outputDir}/../meta/nextflow.log").text.contains('are not mapped onto the tissue: ischemia')
+        }
+    }
+
+    test("slides of a condition that is not in the samplesheet") {
+
+        when {
+            params {
+                outdir         = "$outputDir"
+                spatial_input  = "${projectDir}/assets/test_data/spatial_samplesheet_unknown_condition.csv"
+                spatial_mode   = 'end'
+                phuego_support = "${projectDir}/assets/test_data"
+                reference_condition = 'control'
+                gobp_gmt       = "${projectDir}/assets/test_data/GO_Biological_Process_stub.gmt"
+                bioplanet_gmt  = "${projectDir}/assets/test_data/BioPlanet_stub.gmt"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert workflow.stdout.any { it.contains('slides for conditions that are not in --input: healthy') }
+        }
+    }
 }

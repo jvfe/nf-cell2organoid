@@ -107,8 +107,34 @@ workflow PIPELINE_INITIALISATION {
 
     // h5ad paths may be absolute, URLs, or relative to the samplesheet's own folder
     def samplesheet_dir = file(input).parent
+    def input_rows = samplesheetToList(input, "${projectDir}/assets/schema_input.json")
+    def spatial_rows = params.spatial_input
+        ? samplesheetToList(params.spatial_input, "${projectDir}/assets/schema_spatial_input.json")
+        : []
+
+    //
+    // Conditions and slides must pair up: the spatial steps join on the condition, so a
+    // condition without slides would drop out of in_loop and both runs, and slides of an
+    // unknown condition would be ignored, both without a message
+    //
+    if (params.spatial_input && params.spatial_mode != 'none') {
+        def conditions       = input_rows.collect { row -> row[0].id }.unique()
+        def slide_conditions = spatial_rows.collect { row -> row[0].id }.unique()
+        def unknown = slide_conditions - conditions
+        if (unknown) {
+            error("--spatial_input has slides for conditions that are not in --input: ${unknown.join(', ')}")
+        }
+        def without = conditions - slide_conditions
+        if (without && params.spatial_mode in [ 'in_loop', 'both' ]) {
+            error("--spatial_mode ${params.spatial_mode} scores every condition with its slides, but these conditions have none in --spatial_input: ${without.join(', ')}. Add their slides, or use --spatial_mode end")
+        }
+        if (without) {
+            log.warn("Conditions without slides in --spatial_input are not mapped onto the tissue: ${without.join(', ')}")
+        }
+    }
+
     channel
-        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+        .fromList(input_rows)
         .map { meta, h5ad ->
             def h5ad_path = file(h5ad)
             if (!h5ad_path.exists() && samplesheet_dir) {
@@ -128,7 +154,7 @@ workflow PIPELINE_INITIALISATION {
     if (params.spatial_input) {
         def spatial_dir = file(params.spatial_input).parent
         ch_spatial_samplesheet = channel
-            .fromList(samplesheetToList(params.spatial_input, "${projectDir}/assets/schema_spatial_input.json"))
+            .fromList(spatial_rows)
             .map { meta, visium_h5ad ->
                 def vis_path = file(visium_h5ad)
                 if (!vis_path.exists() && spatial_dir) {
