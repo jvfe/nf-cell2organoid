@@ -28,8 +28,9 @@ process CELL2ORGANOID_ENRICHDIFFPLOTS {
     # rather than the staged links into the upstream task
     mkdir -p enrichment_diff_plots
     cp -rL tables_in enrichment_diff_plots/tables
-    # the FDR cutoff exactly as step 11 spelled it in its file names (ORxFDR__..._alpha<a>__ALL.csv)
-    f=\$(find enrichment_diff_plots/tables -name 'ORxFDR__*__ALL.csv' | head -1)
+    # the FDR cutoff exactly as step 11 spelled it in its file names (ORxFDR__..._alpha<a>__ALL.csv);
+    # -print -quit rather than a pipe into head, which ends find with SIGPIPE under pipefail
+    f=\$(find enrichment_diff_plots/tables -name 'ORxFDR__*__ALL.csv' -print -quit)
     alpha=\${f##*__alpha}
     alpha=\${alpha%__ALL.csv}
 
