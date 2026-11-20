@@ -9,6 +9,37 @@ nextflow_process {
     tag "cell2organoid"
     tag "cell2organoid/enrichreference"
 
+    test("kuppe networks - libraries without hits") {
+
+        // GO BP and BioPlanet replaced by one set of olfactory receptors, which no network
+        // holds: gseapy then returns an empty list, which script 09 must treat as no enrichment
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    [
+                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true)
+                    ]
+                ]
+                input[1] = file("${baseDir}/assets/test_data/phuego_support", checkIfExists: true)
+                input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
+                input[3] = file("${baseDir}/assets/test_data/Reactome_Pathways_2024.gmt", checkIfExists: true)
+                input[4] = file("${moduleTestDir}/no_hits.gmt", checkIfExists: true)
+                input[5] = file("${moduleTestDir}/no_hits.gmt", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path("${process.out.tables[0][1]}/decision_summary__NH_only.csv").readLines().size() > 1 }
+            )
+        }
+    }
+
     test("kuppe subset - global - stub") {
 
         options "-stub"

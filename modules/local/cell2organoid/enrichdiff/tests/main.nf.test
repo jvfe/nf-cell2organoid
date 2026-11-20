@@ -50,6 +50,43 @@ nextflow_process {
         }
     }
 
+    test("kuppe networks - libraries without hits") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    'global',
+                    [ 'control', 'ischemia' ],
+                    [
+                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Fibroblast_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__ischemia__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Fibroblast_no_ST_seed_nodes_phuego_activity_cci__ischemia__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__ischemia__global", checkIfExists: true)
+                    ]
+                ]
+                input[1] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
+                input[2] = file("${baseDir}/assets/test_data/enrichment_universe/support_resnikbma_genes.txt", checkIfExists: true)
+                input[3] = file("${baseDir}/assets/test_data/Reactome_Pathways_2024.gmt", checkIfExists: true)
+                input[4] = file("${moduleTestDir}/no_hits.gmt", checkIfExists: true)
+                input[5] = file("${moduleTestDir}/no_hits.gmt", checkIfExists: true)
+                input[6] = 'control'
+                """
+            }
+        }
+
+        then {
+            // GO BP and BioPlanet hold one set of olfactory receptors, which no network holds:
+            // gseapy returns an empty list, which step 11 must treat as no enrichment
+            assertAll(
+                { assert process.success },
+                { assert path("${process.out.summary[0][1]}").readLines().size() > 1 }
+            )
+        }
+    }
+
     test("kuppe networks - stub") {
 
         options "-stub"

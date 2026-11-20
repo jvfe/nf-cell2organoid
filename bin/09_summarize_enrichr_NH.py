@@ -389,7 +389,8 @@ def run_ora(gene_list: list, gene_sets: dict, background: list) -> pd.DataFrame:
     )
 
     res = getattr(enr, "results", None)
-    return res if res is not None else pd.DataFrame()
+    # Local change: gseapy returns an empty list, not a DataFrame, when no term overlaps the list
+    return res if isinstance(res, pd.DataFrame) else pd.DataFrame()
 
 
 # ============================================================

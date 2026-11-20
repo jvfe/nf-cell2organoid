@@ -108,7 +108,8 @@ def run_ora(genes: List[str], gene_sets: dict, background: List[str]) -> pd.Data
     enr = gp.enrich(gene_list=genes, gene_sets=gene_sets, background=background,
                     outdir=None, cutoff=1.0, verbose=False)
     res = getattr(enr, "results", None)
-    return res if res is not None else pd.DataFrame()
+    # Local change: gseapy returns an empty list, not a DataFrame, when no term overlaps the list
+    return res if isinstance(res, pd.DataFrame) else pd.DataFrame()
 
 
 def normalize(res: pd.DataFrame) -> pd.DataFrame:
