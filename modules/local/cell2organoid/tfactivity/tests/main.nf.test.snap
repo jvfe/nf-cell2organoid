@@ -13,10 +13,10 @@
                 ]
             ]
         ],
-        "timestamp": "2026-10-26T11:28:55.122559488",
+        "timestamp": "2026-11-20T15:46:57.588082878",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.3"
+            "nextflow": "26.04.6"
         }
     },
     "kuppe subset": {
@@ -32,15 +32,28 @@
                         "Fibroblast_TF_activity_top20.csv",
                         "Myeloid_TF_activity_top20.csv",
                         "Pericyte_TF_activity_top20.csv",
-                        "TF_activity_by_celltype.csv"
+                        "TF_activity_by_celltype.csv",
+                        "TF_activity_by_celltype_group_t.csv",
+                        "TF_activity_by_celltype_zscore.csv",
+                        "TF_activity_run_info.csv",
+                        "TF_gene_expression_fraction_by_celltype.csv"
                     ]
+                ]
+            ],
+            [
+                [
+                    "Cardiomyocyte_TF_activity_top20.csv:md5,3d5107c4d00b7781de3528031abb9e81",
+                    "Endothelial_TF_activity_top20.csv:md5,f2e446fdb47e4cff1f4bff39a27dfdfd",
+                    "Fibroblast_TF_activity_top20.csv:md5,db71ed49ec65526c606d9b1f6f6ac6cb",
+                    "Myeloid_TF_activity_top20.csv:md5,500a8767158a49727988f5059a3b49e1",
+                    "Pericyte_TF_activity_top20.csv:md5,d8069c3392794601967893a978845728"
                 ]
             ]
         ],
-        "timestamp": "2026-10-26T11:28:27.715970456",
+        "timestamp": "2026-11-20T15:46:30.578455365",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.3"
+            "nextflow": "26.04.6"
         }
     }
 }

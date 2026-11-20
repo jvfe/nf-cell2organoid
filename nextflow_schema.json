@@ -328,6 +328,41 @@
                 }
             }
         },
+        "tf_activity": {
+            "title": "TF activity (script 02)",
+            "type": "object",
+            "fa_icon": "fas fa-dna",
+            "description": "Transcription-factor activity with decoupler ULM on CollecTRI, computed on the log-normalised layer and ranked per cell type.",
+            "properties": {
+                "tf_rank_by": {
+                    "type": "string",
+                    "default": "group_t",
+                    "enum": [
+                        "group_t",
+                        "specific",
+                        "zscore",
+                        "mean"
+                    ],
+                    "description": "How the top TFs of a cell type are ranked.",
+                    "fa_icon": "fas fa-sort-amount-down",
+                    "help_text": "group_t: Welch t of per-cell activity, cell type against all other cells (marker TFs). specific: TFs with a cell-type z-score of at least 1, ranked by mean activity. zscore: by z-score alone. mean: mean activity, the behaviour of the earlier script, which puts hub TFs first in every cell type."
+                },
+                "tf_min_expr_frac": {
+                    "type": "number",
+                    "default": 0.05,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Keep only TFs whose own gene is detected in at least this fraction of the cell type's cells (0 turns it off).",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "tf_exclude_tfs": {
+                    "type": "string",
+                    "description": "TFs never reported among the top TFs, comma-separated (e.g. MYOD1,MYOG,MYF5,MYF6).",
+                    "fa_icon": "fas fa-ban",
+                    "pattern": "^[A-Za-z0-9_.-]+(,[A-Za-z0-9_.-]+)*$"
+                }
+            }
+        },
         "seed_nodes": {
             "title": "Seed nodes (script 04)",
             "type": "object",
@@ -798,6 +833,9 @@
         },
         {
             "$ref": "#/$defs/markers"
+        },
+        {
+            "$ref": "#/$defs/tf_activity"
         },
         {
             "$ref": "#/$defs/seed_nodes"

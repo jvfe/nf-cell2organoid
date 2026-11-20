@@ -5,11 +5,18 @@ cell2organoid pipeline by Iguaracy Sousa (EMBL-EBI), copied here so that each Ne
 module calls one of them by name. They are listed with the MD5 of the copy so that any later
 edit is visible.
 
+On 2026-11-20 the author sent a renumbered version of the scripts (steps 03 to 12). Scripts it
+leaves unchanged keep their earlier copy here (00 = `03_ccc_v3_3.py`, 01.01 = `06_receptor_activity.py`,
+03.00 = `04_degs.py`, 09 = `10_enrichment_NH_baseline.py`; identical apart from trailing
+whitespace). Changed scripts replace the earlier copy under the file name the pipeline already
+uses, and new scripts keep their own names; the table gives the author's new name of each.
+Scripts 07, 08, 11, 12 and 13 are not in that version and stay as they were.
+
 | File | Origin | Changes in this copy | MD5 |
 |---|---|---|---|
 | `00_ccc_heart_3.py` | cell2organoid script 00 (CCC v3.3: competition, saturation, evidence weighting, permutation null) | one optional addition (`CHANGE 6`): `--spatial-strategy` (`none` default), `--spatial-prior-ct`, `--spatial-support-lr`, `--spatial-prior-power`, `--spatial-prior-floor`, `--spatial-min-support` for in-loop spatial competition & reachability weighting (2B); the range of each pair comes from the `spatial_range` column of the ligand-receptor table when present (pairs of unknown range get no proximity weight, only the co-expression weight). With default `--spatial-strategy none`, behaves identically to the original (`5ef9a511f269f6048529b2f824cb4422`). | `11cde263597c105a15cee0a214cba5a9` |
 | `01.01_receptors_activity.py` | cell2organoid script 01 (receptor rank score per receiving cell type) | none | `da82da20cb7692e027da35b48bf16023` |
-| `02_tf_activity.py` | cell2organoid script 02 (decoupler ULM on CollecTRI) | one addition: `--collectri-csv` reads the CollecTRI table from a CSV (source, target, mor, weight) instead of fetching it from OmniPath at run time, so that tasks need no network. Without the flag the script behaves as the original. | `88e91cd83b01b9c116f0905f1015fc04` |
+| `02_tf_activity.py` | cell2organoid step 05, `05_tf_activity.py` of 2026-11-20 (decoupler ULM on CollecTRI on the requested layer; replaces script 02, which ignored `--layer` and scored `X`), TF ranking per cell type by a Welch t-test against all other cells (`--rank-by group_t`), TFs whose gene is detected in fewer than 5% of the cell type dropped | one addition, as in the earlier copy: `--collectri-csv` reads the CollecTRI table from a CSV (source, target, mor, weight) instead of fetching it from OmniPath at run time, so that tasks need no network. Without the flag the script behaves as the original (original `51f6b03f69561c248653f89a74482d76`) | `2e42b7cb016e10db15dd5bb803ce2452` |
 | `03.00_DEGs.py` | cell2organoid script 03 (one-versus-rest Wilcoxon markers) | none | `f2cc6f48f29728ee1bdbf9a24c709f04` |
 | `04_bp_seed_nodes_rc_activity_top20.py` | cell2organoid script 04 (three-layer phuEGO seeds with Reactome ORA gating) | none | `63d25747c3ef7f9f38f64e91cd096434` |
 | `05_prepare_phuego_input.sh` | cell2organoid script 05 (`05_scphuego_net_filtered_re_activity_custom_layers.slurm`), steps 0 to 2 | the seed parsing, resnikbma support filter and shadow support folder of the SLURM driver, unchanged, with the paths as arguments instead of array-index arithmetic and a `skipped.txt` marker where the driver exited early. The `phuego2` call itself is in the module. | `1d29d312f9bc9526c4c7ebc002af0cef` |

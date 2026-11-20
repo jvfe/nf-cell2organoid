@@ -22,6 +22,9 @@ process CELL2ORGANOID_TFACTIVITY {
     script:
     def args = task.ext.args ?: ''
     """
+    # single-threaded maths: threaded BLAS sums in a varying order and changes the last digits
+    export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+
     02_tf_activity.py \\
         --adata ${h5ad} \\
         --tf-dir ${meta.id} \\

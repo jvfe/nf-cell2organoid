@@ -28,7 +28,15 @@ nextflow_process {
         then {
             assertAll(
                 { assert process.success },
-                { assert snapshot(process.out.tf_dir.collect { meta, dir -> [ meta, path(dir).list().collect { f -> f.getFileName().toString() }.sort() ] }).match() }
+                // ULM ran on the requested layer, not on X (the bug of the earlier script 02)
+                { assert path("${process.out.tf_dir[0][1]}/TF_activity_run_info.csv").text.contains('layer=layer') },
+                { assert path("${process.out.tf_dir[0][1]}/TF_activity_run_info.csv").text.contains('lognorm') },
+                // marker TFs: SPI1 leads the myeloid cells
+                { assert path("${process.out.tf_dir[0][1]}/Myeloid_TF_activity_top20.csv").readLines()[1].startsWith('SPI1,') },
+                { assert snapshot(
+                    process.out.tf_dir.collect { meta, dir -> [ meta, path(dir).list().collect { f -> f.getFileName().toString() }.sort() ] },
+                    process.out.tf_dir.collect { meta, dir -> path(dir).list().findAll { it.getFileName().toString().endsWith('_top20.csv') }.sort() }
+                ).match() }
             )
         }
     }

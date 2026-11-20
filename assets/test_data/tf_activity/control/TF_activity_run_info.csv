@@ -1,0 +1,2 @@
+adata,n_cells,n_genes,decoupler_call,rank_by,min_activity,min_z,exclude_tfs,min_tf_expr_frac,decoupler_version,n_tfs,layer_layer,layer_min,layer_max,layer_nonzero_median,layer_frac_integer,n_Myeloid,n_Cardiomyocyte,n_Endothelial,n_Fibroblast,n_Pericyte
+assets/test_data/kuppe_control.h5ad,400,2000,"dc.mt.ulm(data=adata, net=net, layer=layer)",group_t,0.0,1.0,,0.05,2.1.6,382,lognorm,0.0,8.215461730957031,3.5264575481414795,0.0,80,80,80,80,80
