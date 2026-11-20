@@ -55,9 +55,11 @@ on it. Regenerate it with
 
 ### Roadmap
 
-phuEGO needs about 5 GB of its 30 GB support data, so the `test` profile stops at the seed sets;
-the stages after phuEGO are tested on trimmed real phuEGO networks of the Kuppe et al. (2022) data
-in `assets/test_data/phuego/` and on the full data. Spatial evidence from Visium slides (`--spatial_mode`)
+The `test` profile runs the whole pipeline, phuEGO and the comparison against the reference
+included, on a 4.6 MB phuEGO support folder cut around its seeds (`bin/make_test_phuego_support.py`);
+its networks are small and statistically meaningless, so the stages after phuEGO are also tested on
+trimmed real phuEGO networks of the Kuppe et al. (2022) data in `assets/test_data/phuego/` and on
+the full data. Spatial evidence from Visium slides (`--spatial_mode`)
 is under development on this branch and benchmarked in
 [docs/benchmark_routes/](docs/benchmark_routes/spatial_routes_report.qmd); the paired data and the design options are in
 [docs/spatial_data.md](docs/spatial_data.md) and [docs/spatial_strategies.md](docs/spatial_strategies.md).

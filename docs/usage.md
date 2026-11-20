@@ -271,8 +271,14 @@ scripts 01 and 07b cannot run.
 `-profile test` runs on two 400-cell subsets of the human myocardial infarction snRNA-seq atlas
 of Kuppe et al. 2022 (CELLxGENE, CC BY 4.0), shipped in `assets/test_data/` together with the
 CollecTRI and Reactome tables and the intermediate outputs the module tests use. They were cut
-with `bin/make_test_data.py`. The pipeline is a local repository for now, so the data travel
-with it; they will move to a test-datasets repository if the pipeline is published.
+with `bin/make_test_data.py`. The profile runs the whole pipeline: phuEGO uses
+`assets/test_data/phuego_support/`, a folder cut from `support_data_045` around the test seeds
+(`bin/make_test_phuego_support.py --neighbours 10`: 775 proteins and their network, the seeds'
+similarity files, and 10 degree-preserving rewirings of the network linked as phuEGO's 1,000
+random networks), with smaller seed sets (`--seed_n_rec 5 --seed_n_tf 2 --seed_n_deg 10`) and the
+GO BP and BioPlanet sets that touch those proteins. The networks it produces only exercise the
+code; they carry no biological meaning. The pipeline is a local repository for now, so the data
+travel with it; they will move to a test-datasets repository if the pipeline is published.
 
 ### Updating the pipeline
 
