@@ -100,11 +100,13 @@ for i, f in enumerate(traces):
     frames.append(d)
 tr = pd.concat(frames, ignore_index=True)
 tr = tr[tr["status"] != "CACHED"].copy()
-if "process" not in tr.columns:
-    tr["process"] = tr["name"].str.replace(r"\s*\(.*\)$", "", regex=True)
+# launches can differ in trace fields (e.g. a config change between resumes): fill row by row
+for col in ("process", "tag", "start", "complete", "cpus", "memory"):
+    if col not in tr.columns:
+        tr[col] = pd.NA
+tr["process"] = tr["process"].fillna(tr["name"].str.replace(r"\s*\(.*\)$", "", regex=True))
 tr["process"] = tr["process"].str.split(":").str[-1]
-if "tag" not in tr.columns:
-    tr["tag"] = tr["name"].str.extract(r"\((.*)\)$", expand=False)
+tr["tag"] = tr["tag"].fillna(tr["name"].str.extract(r"\((.*)\)$", expand=False))
 tr["realtime_s"] = tr["realtime"].map(duration_s)
 tr["duration_s"] = tr["duration"].map(duration_s)
 tr["pct_cpu"] = pd.to_numeric(tr["%cpu"].str.rstrip("%"), errors="coerce")
@@ -112,16 +114,12 @@ tr["peak_rss_gb"] = tr["peak_rss"].map(size_gb)
 tr["read_gb"] = tr["rchar"].map(size_gb) if "rchar" in tr else float("nan")
 tr["written_gb"] = tr["wchar"].map(size_gb) if "wchar" in tr else float("nan")
 tr["submit"] = pd.to_datetime(tr["submit"], errors="coerce")
-if "complete" in tr.columns:
-    tr["end"] = pd.to_datetime(tr["complete"], errors="coerce")
-else:
-    tr["end"] = tr["submit"] + pd.to_timedelta(tr["duration_s"], unit="s")
-if "start" in tr.columns:
-    tr["start"] = pd.to_datetime(tr["start"], errors="coerce")
-else:
-    tr["start"] = tr["end"] - pd.to_timedelta(tr["realtime_s"], unit="s")
-tr["req_cpus"] = pd.to_numeric(tr["cpus"], errors="coerce") if "cpus" in tr else float("nan")
-tr["req_mem_gb"] = tr["memory"].map(size_gb) if "memory" in tr else float("nan")
+tr["end"] = pd.to_datetime(tr["complete"], errors="coerce").fillna(
+    tr["submit"] + pd.to_timedelta(tr["duration_s"], unit="s"))
+tr["start"] = pd.to_datetime(tr["start"], errors="coerce").fillna(
+    tr["end"] - pd.to_timedelta(tr["realtime_s"], unit="s"))
+tr["req_cpus"] = pd.to_numeric(tr["cpus"], errors="coerce")
+tr["req_mem_gb"] = tr["memory"].map(size_gb)
 
 # ---- SLURM accounting of the task jobs and the head job
 use_sacct = not a.no_sacct and shutil.which("sacct") is not None
@@ -212,6 +210,11 @@ ts.round(3).to_csv(os.path.join(out, "timeseries.csv"))
 
 # ---- the run in one record
 first_submit = tr["submit"].min()
+# each launch separately: an interrupted launch and the gap before a resume are not compute time
+per_launch = [dict(launch=int(k), first_task_submitted=str(d["submit"].min()), last_task_finished=str(d["end"].max()),
+                   wall_clock_h=round((d["end"].max() - d["submit"].min()).total_seconds() / 3600, 2),
+                   tasks_executed=int(len(d)), cpu_h_used=round(d["cpu_s"].sum() / 3600, 2))
+              for k, d in tasks.groupby("launch")]
 summary = dict(
     label=label, results=os.path.abspath(a.results), launches=len(traces),
     first_task_submitted=str(first_submit), last_task_finished=str(t1),
@@ -227,6 +230,8 @@ summary = dict(
     longest_task_h=round(float(tasks["realtime_s"].max()) / 3600, 2),
     longest_task_process=str(tasks.loc[tasks["realtime_s"].idxmax(), "process"]),
     data_read_gb=round(float(tasks["read_gb"].sum()), 1), data_written_gb=round(float(tasks["written_gb"].sum()), 1),
+    wall_clock_h_sum_of_launches=round(sum(x["wall_clock_h"] for x in per_launch), 2),
+    per_launch=per_launch,
     nodes=sorted(x for x in tasks["node"].dropna().unique() if x) if "node" in tasks else [],
     **head,
 )
