@@ -5,16 +5,16 @@
 #   both:    route 1 plus the route 2 mapping of its networks
 # The pipeline copy comes from deploy_sc2.sh (~/scratch/nf-cell2organoid). Container images go to
 # scratch: conf/npad.config points singularity.cacheDir at $HOME, which is kept for results.
-# The preempt QOS caps a user at 100 submitted jobs, so each run queues at most 12 tasks (three runs
-# here plus other work fit) and retries a refused submission; the head job resumes a failed run up
-# to twice more.
+# The preempt QOS runs at most 10 jobs per user (100 submitted), shared with other projects, so each
+# run queues at most 5 tasks and retries a refused submission; the head job resumes a failed run up
+# to twice more. Submit one or two modes at a time (e.g. `run_routes.sh end`), not all at once.
 set -euo pipefail
 cd ~/scratch/c2s_routes
 cache_dir=/mnt/beegfs/scratch/jvfcavalcante/NXF_SINGULARITY_CACHEDIR
 cat > run.config <<EOF
 singularity.cacheDir = '$cache_dir'
 executor {
-    \$slurm { queueSize = 12 }
+    \$slurm { queueSize = 5 }
     retry.reason      = 'Socket timed out|QOSMaxSubmitJobPerUserLimit'
     retry.maxAttempts = 30
     retry.delay       = '1min'
