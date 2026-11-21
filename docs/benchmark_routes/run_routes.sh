@@ -5,11 +5,23 @@
 #   both:    route 1 plus the route 2 mapping of its networks
 # The pipeline copy comes from deploy_sc2.sh (~/scratch/nf-cell2organoid). Container images go to
 # scratch: conf/npad.config points singularity.cacheDir at $HOME, which is kept for results.
+# The preempt QOS caps a user at 100 submitted jobs, so each run queues at most 12 tasks (three runs
+# here plus other work fit) and retries a refused submission; the head job resumes a failed run up
+# to twice more.
 set -euo pipefail
 cd ~/scratch/c2s_routes
 cache_dir=/mnt/beegfs/scratch/jvfcavalcante/NXF_SINGULARITY_CACHEDIR
-echo "singularity.cacheDir = '$cache_dir'" > scratch_cache.config
+cat > run.config <<EOF
+singularity.cacheDir = '$cache_dir'
+executor {
+    \$slurm { queueSize = 12 }
+    retry.reason      = 'Socket timed out|QOSMaxSubmitJobPerUserLimit'
+    retry.maxAttempts = 30
+    retry.delay       = '1min'
+    retry.maxDelay    = '10min'
+}
+EOF
 for mode in ${@:-end in_loop both}; do
   mkdir -p run_$mode
-  sbatch -J c2s_$mode -p amd-512 -c 2 --mem=8G -t 48:00:00 -o run_$mode/head_%j.log --wrap "module load compilers/java/23.0.1; export NXF_VER=26.10.3 NXF_OPTS='-Xms512m -Xmx4g' NXF_SINGULARITY_CACHEDIR=$cache_dir NXF_OFFLINE=true; cd \$HOME/scratch/c2s_routes/run_$mode && \$HOME/.local/bin/nextflow run \$HOME/scratch/nf-cell2organoid -profile npad,singularity -c \$HOME/scratch/c2s_routes/scratch_cache.config -params-file \$HOME/scratch/c2s_routes/params_common.yaml --spatial_mode $mode --outdir results -work-dir \$HOME/scratch/c2s_routes/work_$mode -resume"
+  sbatch -J c2s_$mode -p amd-512 -c 2 --mem=8G -t 48:00:00 -o run_$mode/head_%j.log --wrap "module load compilers/java/23.0.1; export NXF_VER=26.10.3 NXF_OPTS='-Xms512m -Xmx4g' NXF_SINGULARITY_CACHEDIR=$cache_dir NXF_OFFLINE=true; cd \$HOME/scratch/c2s_routes/run_$mode && for attempt in 1 2 3; do \$HOME/.local/bin/nextflow run \$HOME/scratch/nf-cell2organoid -profile npad,singularity -c \$HOME/scratch/c2s_routes/run.config -params-file \$HOME/scratch/c2s_routes/params_common.yaml --spatial_mode $mode --outdir results -work-dir \$HOME/scratch/c2s_routes/work_$mode -resume && break; done"
 done
