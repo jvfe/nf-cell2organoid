@@ -61,8 +61,9 @@ inflated in Sjögren's blocks for a reason that has nothing to do with signallin
 The database already carries `annotation_primary_category`. Contact and matrix pairs
 (`cell_cell_contact`, `ecm_receptor`) only make sense when sender and receiver share a spot or
 are in adjacent spots. Secreted signals decay with distance, so a kernel such as exp(-d / lambda)
-with lambda of one to two spot widths applies. Hormone and neurotransmitter pairs get no spatial
-constraint at all. P then becomes a class-specific co-occurrence at the class's radius. This is
+with lambda of one to two spot widths applies (the pipeline uses 1 spot, cut at 2.5 spots). Hormone
+pairs get no spatial constraint at all; neurotransmitter pairs are treated as contact (synaptic or
+local spillover range). P then becomes a class-specific co-occurrence at the class's radius. This is
 the logic COMMOT uses with optimal transport and per-ligand distance limits (PMID 36690742), and
 what LIANA+ offers through its local bivariate metrics (PMID 39223377). It is the most faithful
 to "closer cells score higher", and the class annotation makes it cheap to add on top of A.
