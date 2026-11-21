@@ -42,7 +42,8 @@ nextflow_pipeline {
 
         then {
             assert workflow.failed
-            assert workflow.stdout.any { it.contains('these conditions have none in --spatial_input: ischemia') }
+            // the message reaches stdout or stderr depending on the Nextflow version
+            assert (workflow.stdout + workflow.stderr).any { it.contains('these conditions have none in --spatial_input: ischemia') }
         }
     }
 
@@ -85,7 +86,8 @@ nextflow_pipeline {
 
         then {
             assert workflow.failed
-            assert workflow.stdout.any { it.contains('slides for conditions that are not in --input: healthy') }
+            // the message reaches stdout or stderr depending on the Nextflow version
+            assert (workflow.stdout + workflow.stderr).any { it.contains('slides for conditions that are not in --input: healthy') }
         }
     }
 }
