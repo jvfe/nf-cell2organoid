@@ -30,4 +30,29 @@ nextflow_pipeline {
             )
         }
     }
+
+    test("-profile test --abundance_modes global,within_ct (stub)") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                abundance_modes = 'global,within_ct'
+            }
+        }
+
+        then {
+            // steps 11 and 11b run once per mode; both modes' outputs must survive publishing
+            assert workflow.success
+            assertAll(
+                { assert new File("$outputDir/enrichment_diff/global").isDirectory() },
+                { assert new File("$outputDir/enrichment_diff/within_ct").isDirectory() },
+                { assert path("$outputDir/enrichment_diff/decision_summary__control_vs_diseases_fisher__global.csv").exists() },
+                { assert path("$outputDir/enrichment_diff/decision_summary__control_vs_diseases_fisher__within_ct.csv").exists() },
+                { assert new File("$outputDir/enrichment_diff/plots/global/figures").isDirectory() },
+                { assert new File("$outputDir/enrichment_diff/plots/within_ct/figures").isDirectory() }
+            )
+        }
+    }
 }

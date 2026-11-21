@@ -8,7 +8,7 @@ process CELL2ORGANOID_ENRICHDIFFPLOTS {
         : 'community.wave.seqera.io/library/gseapy_matplotlib_networkx_numpy_pruned:770b618478058bc4'}"
 
     input:
-    tuple val(mode), val(conditions), path(tables, stageAs: 'tables_in')
+    tuple val(mode), val(conditions), path(tables, stageAs: 'tables_in/*')   // step 11's <mode> folder, as tables_in/<mode>
     val reference
 
     output:

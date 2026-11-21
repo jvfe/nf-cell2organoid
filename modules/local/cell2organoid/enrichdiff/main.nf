@@ -17,7 +17,10 @@ process CELL2ORGANOID_ENRICHDIFF {
     val reference
 
     output:
-    tuple val(mode), path("enrichment_diff")                                                                   , emit: tables
+    // the mode folder and the summary rather than enrichment_diff/ as a whole: one task per mode, and
+    // a published enrichment_diff/ of the second mode would replace the first's (Nextflow publishes
+    // a declared folder whole, so files inside it can't be routed apart)
+    tuple val(mode), path("enrichment_diff/${mode}")                                                           , emit: tables
     tuple val(mode), path("enrichment_diff/decision_summary__*_vs_diseases_fisher.csv")                        , emit: summary
     tuple val("${task.process}"), val('python'), eval("python3 --version | sed 's/Python //'")                 , topic: versions, emit: versions_python
     tuple val("${task.process}"), val('gseapy'), eval("python3 -c 'import gseapy; print(gseapy.__version__)'"), topic: versions, emit: versions_gseapy

@@ -161,8 +161,8 @@ of rare cell types.
 
 - `enrichment_diff/` (step 11, one run per mode, KDE folder `--ccc_kde_target`)
   - `<mode>/<KDE>/<library>/<cell type>/ORxFDR__<reference>_vs_<condition>__alpha<alpha>__ALL.csv`: every term enriched (FDR ≤ `--enrich_alpha`) in the reference's or the condition's network of the cell type, with both enrichment scores (log2 odds ratio × −log10 FDR), their difference `delta_NH_minus_dis` (reference minus condition; the `NH` in the column name is the authors'), the Fisher test on the genes found in only one network (`a_hits` … `d_rest`, `diff_OR`, `p_diff`, `q_diff`) and `sig_diff`. Libraries: `Reactome`, `GO_BP`, `BioPlanet`.
-  - `decision_summary__<reference>_vs_diseases_fisher.csv`: one row per cell type, condition and library with the network sizes, the genes unique to each network, the terms tested and the differential terms in each direction.
-- `enrichment_diff/plots/` (step 11b)
+  - `decision_summary__<reference>_vs_diseases_fisher__<mode>.csv`: one row per cell type, condition and library with the network sizes, the genes unique to each network, the terms tested and the differential terms in each direction.
+- `enrichment_diff/plots/<mode>/` (step 11b, one run per mode)
   - `figures/<mode>/<KDE>/<library>/<cell type>/`: mirror plots of the reference against each condition (`mirror__…__top<n>.png`, and split by direction), against all conditions together, and a heatmap of the score differences; stars mark `sig_diff`.
   - `tables/…`: the step 11 tables with the rows of each plot next to them.
 

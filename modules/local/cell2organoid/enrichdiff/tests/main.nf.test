@@ -38,7 +38,7 @@ nextflow_process {
         }
 
         then {
-            def table = { "${process.out.tables[0][1]}/global/KDE_0.7/Reactome/Cardiomyocyte/ORxFDR__control_vs_ischemia__alpha0.01__ALL.csv" }
+            def table = { "${process.out.tables[0][1]}/KDE_0.7/Reactome/Cardiomyocyte/ORxFDR__control_vs_ischemia__alpha0.01__ALL.csv" }
             assertAll(
                 { assert process.success },
                 // one table per cell type and library, named after the reference and the condition
