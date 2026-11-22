@@ -1859,7 +1859,7 @@
                 "RTfisher.txt:md5,5ec37d73ec6e935178afc49ce46f80fb",
                 "module_egos.txt:md5,be7e1462d42f7741feec30c770791da4",
                 "KDE.graphml:md5,8c4b82b47a2eb8071d49b092f7fcbc11",
-                "module_net.graphml:md5,c012de30269cd63db1e9c7ba3241673a",
+                "module_net.graphml:md5,232b57ad3df4117b8793146e6950f141",
                 "module_net_edgelist.csv:md5,5f6224816284de018f34050a99ea90a0",
                 "module_net_nodes_attribute.csv:md5,03177260ab6b6d93b491fa8b4186d9bf",
                 "supernodes_net.txt:md5,d5a7134703085c6a507ec753d31229cb",
@@ -1873,7 +1873,7 @@
                 "RTfisher.txt:md5,f7ec2fd53a05d15bea6a525019206cf8",
                 "module_egos.txt:md5,9aedef63a0fc11a4d4c2b40a636d0c73",
                 "KDE.graphml:md5,96eeadf8aaaf20b99450cf26f807cb86",
-                "module_net.graphml:md5,ac72cdea9d28a0e3a719a248f8422304",
+                "module_net.graphml:md5,dc8189066aa77a2fff4ce34c7008f2fa",
                 "module_net_edgelist.csv:md5,7be3486e852b625e6588c9b6567449e5",
                 "module_net_nodes_attribute.csv:md5,d4175b1fba0828fefcd3fb7c8b1ebb5c",
                 "supernodes_net.txt:md5,ee6f3ad3caae50839206cf109e00f70d",
@@ -2015,7 +2015,7 @@
                 "RTfisher.txt:md5,cb92f3424fbdf696882ea049900115ff",
                 "module_egos.txt:md5,6c756d9d563ee0df5d66f0e78b0f78ae",
                 "KDE.graphml:md5,7c53632c61530dc65f3faa65c4982279",
-                "module_net.graphml:md5,b388e458bfb957c491ae65c2c2cf64a1",
+                "module_net.graphml:md5,98b7e64669846daa0b8c6f1692d9724f",
                 "module_net_edgelist.csv:md5,b97666166182cdf45f093a10785d540a",
                 "module_net_nodes_attribute.csv:md5,bc13989871d7bb4f0dce2bf147da70cf",
                 "supernodes_net.txt:md5,0661816e3ee2fa8d51e0febc9b6e57a6",
@@ -2029,7 +2029,7 @@
                 "RTfisher.txt:md5,b4491286d61ded5b198ea2089fa65047",
                 "module_egos.txt:md5,5894fceb24bf04570f54a48f46d000ab",
                 "KDE.graphml:md5,3e907430afc76bf8c6656c5324d22df0",
-                "module_net.graphml:md5,299617dc09e99f239f15d28f79e7d97f",
+                "module_net.graphml:md5,42a85c19cc9f8845eb5d2528f8fed38a",
                 "module_net_edgelist.csv:md5,69b3c5cc08a9473bb2a2dfbdfc2687c4",
                 "module_net_nodes_attribute.csv:md5,1f947a8235304520ca90a69d0a7f38d2",
                 "supernodes_net.txt:md5,c4e2aa00e611f2213ae99f226a06e982",
@@ -2438,7 +2438,7 @@
                 "TF_gene_expression_fraction_by_celltype.csv:md5,76652c82d8ee648d35f8e802b24bfd88"
             ]
         ],
-        "timestamp": "2026-11-21T20:59:31.95240679",
+        "timestamp": "2026-11-22T08:07:18.407976437",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.3"
