@@ -44,10 +44,26 @@ The two tables in `assets/` come from the same source: `lr_db_curated.csv` is
 (MD5 `b676cf4ee1fcbb28d8e275c3c577fc8d`).
 
 phuEGO itself (`phuego2` 2.0.1, Giudice, Chen and Petsalaki, EMBL-EBI; bioRxiv
-10.1101/2023.08.07.552249) is not on PyPI or bioconda. The package is vendored unchanged in
-`modules/local/cell2organoid/phuego/resources/usr/bin/phuego/` (MD5 of the sorted per-file MD5 list:
-`8607193f48cd49888ea6719b1695eac2`), with a launcher `phuego2` next to it and its licence (GPL-3.0-only)
-in `modules/local/cell2organoid/phuego/resources/LICENSE_phuego2`. Its own `--version` prints 2.0.0.
+10.1101/2023.08.07.552249) is not on PyPI or bioconda. The package is vendored in
+`modules/local/cell2organoid/phuego/resources/usr/bin/phuego/`, with a launcher `phuego2` next to it and its
+licence (GPL-3.0-only) in `modules/local/cell2organoid/phuego/resources/LICENSE_phuego2`. Its own
+`--version` prints 2.0.0.
+
+One local change, in `generate_net.py`: the module files of each KDE cutoff are sorted by module
+number before the module network is written (once for the increased and once for the decreased
+network). The original took them in `os.listdir()` order, which depends on the filesystem, so the
+same run wrote a different `module_net.graphml` on NFS than on BeeGFS: the order of the module
+attributes, the module colours and the labels of nodes in two modules changed, while the networks,
+the module memberships and every CSV output stayed the same (the CSV writer already sorts). No
+pipeline step reads the graphml files.
+
+| File | Original MD5 | Patched MD5 |
+|---|---|---|
+| `generate_net.py` | `940e4ba79cbbc584c44949d4ad35a7eb` | `b3b8a0d4eb9480e8d52543839764e3bc` |
+| package (`LC_ALL=C md5sum *.py \| sort \| md5sum` in `phuego/`) | `54a01927dbd271e6abad3a449aa567f1` | `16e5c1e5300985045057105fa3113087` |
+
+(An earlier version of this file gave `8607193f48cd49888ea6719b1695eac2` for the unchanged package,
+computed with a command that was not recorded.)
 
 Licence: the original scripts were shared without a licence file. Redistribution terms are
 being confirmed with the author; until then this repository stays private.

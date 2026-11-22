@@ -12,7 +12,7 @@ tools:
       licence: ["Pending; see bin/PROVENANCE.md"]
       identifier: ""
   - phuego2:
-      description: "phuEGO network propagation and ego-network decomposition; version 2.0.1 vendored in resources/usr/bin (not on PyPI or bioconda)"
+      description: "phuEGO network propagation and ego-network decomposition; version 2.0.1 vendored in resources/usr/bin (not on PyPI or bioconda), with module files sorted in generate_net.py (see bin/PROVENANCE.md)"
       homepage: https://github.com/haoqichen20/phuEGO
       documentation: https://phuego.readthedocs.io/en/latest/
       doi: 10.1101/2023.08.07.552249
