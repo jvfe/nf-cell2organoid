@@ -128,7 +128,7 @@ def fig2_route1_cascade():
         for ct in CT_ORDER:
             t = seeds[(seeds.condition == c) & (seeds.cell_type == ct) & (seeds.seed_source == "receptor_activity")]
             js.append(jaccard(t[t.arm == "baseline"]["SYMBOL"], t[t.arm == "route1"]["SYMBOL"]))
-        rows.append(dict(condition=c, stage="04\nreceptor\nseeds", J=np.nanmedian(js)))
+        rows.append(dict(condition=c, stage="07b\nreceptor\nseeds", J=np.nanmedian(js)))
         js = []
         for ct in CT_ORDER:
             t = nodes[(nodes.condition == c) & (nodes.cell_type == ct)]
@@ -173,12 +173,12 @@ def fig2_route1_cascade():
     m = h.pivot_table(index=KEY + ["annotation_primary_category"], columns="arm", values="score").reset_index()
     m = m[(m.source != m.target)].dropna(subset=["baseline", "route1"])
     m["l2fc"] = np.log2((m["route1"] + 1e-12) / (m["baseline"] + 1e-12))
-    cats = ["cell_cell_contact", "ecm_receptor", "secreted_protein_signaling", "other_nonclassical_protein_receptor", "hormone_receptor"]
+    cats = ["cell_cell_contact", "ecm_receptor", "neurotransmitter_receptor", "secreted_protein_signaling", "other_nonclassical_protein_receptor", "hormone_receptor"]
     w = 0.25
     for k, c in enumerate(COND_ORDER):
         med = [m[(m.condition == c) & (m.annotation_primary_category == cat)]["l2fc"].median() for cat in cats]
         ax.bar(np.arange(len(cats)) + (k - 1) * w, med, w, color=COND_COLOR[c], label=COND_LABEL[c])
-    ax.set_xticks(range(len(cats)), ["contact", "ECM", "secreted", "other\nprotein", "hormone"], fontsize=9)
+    ax.set_xticks(range(len(cats)), ["contact", "ECM", "neuro-\ntransmitter", "secreted", "other\nprotein", "hormone"], fontsize=9)
     ax.axhline(0, color="#333333", lw=0.8)
     ax.set_ylabel("median log2(route 1 / baseline) score")
     ax.set_title("C  Paracrine score change by ligand category", loc="left", fontweight="bold")
