@@ -77,9 +77,10 @@ HV,/data/HV.h5ad
 SjD,/data/SjD.h5ad
 ```
 
-Each h5ad needs raw counts in `layers['counts']`, log1p(CP10k) in `layers['lognorm']`, gene
-symbols as `var_names` and the cell-type label in `obs['cell_type']` (column and layer names
-are parameters). Two reference tables are given once, so that no task touches the network:
+Each h5ad needs log1p(CP10k) in `layers['lognorm']`, gene symbols as `var_names` and the
+cell-type label in `obs['cell_type']`, and should carry its raw counts in `layers['counts']`
+(used to rebuild `lognorm`; without them, check that the object was not integrated or corrected,
+see [usage](docs/usage.md)). Column and layer names are parameters. Two reference tables are given once, so that no task touches the network:
 the CollecTRI regulons as CSV and the Reactome library as an Enrichr GMT file
 (see [docs/usage.md](docs/usage.md) for how to export them).
 

@@ -129,9 +129,9 @@ small enough for the repo is cut.
 
 ## What the pipeline expects today
 
-- One h5ad per condition with `layers['counts']`, `layers['lognorm']` (log1p of counts per
-  10,000), HGNC symbols as `var_names`, and `obs['cell_type']` (path-safe). The test subsets
-  were cut with
+- One h5ad per condition with `layers['lognorm']` (log1p of counts per 10,000), raw counts in
+  `layers['counts']` (strongly recommended), HGNC symbols as `var_names`, and
+  `obs['cell_type']` (path-safe). The test subsets were cut with
   `bin/make_test_data.py --h5ad all_snrna.h5ad --lr-db assets/lr_db_curated.csv --group-col major_labl --groups control=CTRL ischemia=IZ --celltype-col cell_type_original --n-types 5 --cells-per-type 80 --n-genes 2000 --outdir out`:
   five cell types shared by both zones, 80 cells per type, 1,078 ligand and receptor genes
   plus 922 most variable genes. A spatial subset for the test profile would want the same

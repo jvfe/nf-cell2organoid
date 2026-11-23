@@ -39,10 +39,14 @@ SjD,/data/SjD.h5ad
 
 - `obs[celltype_col]` (default `cell_type`): the cell-type label, used verbatim in output file
   names, so path-safe labels such as `CD4_T_cell` are best.
-- `layers[counts_layer]` (default `counts`): raw counts.
-- `layers[layer]` (default `lognorm`): log1p of counts per 10,000. Script 00 reads the layers
-  `counts` and `lognorm` by those names and builds `lognorm` from `counts` when it is missing,
-  so renaming the layers only affects scripts 02 and 03.
+- `layers[layer]` (default `lognorm`): log1p of counts per 10,000. Every step reads this layer.
+- `layers[counts_layer]` (default `counts`): raw counts, strongly recommended. Scripts 00 and 03
+  use them only to rebuild `lognorm` when it is missing or not log-scaled, so a file with a
+  sound `lognorm` runs without them. But an object without raw counts has often been exported
+  after integration, scaling or ambient or batch correction, which the pipeline cannot detect
+  from `lognorm` alone: check where it comes from before running it.
+- Script 00 reads the layers `counts` and `lognorm` by those names, so renaming the layers only
+  affects scripts 02 and 03.
 - `var_names` as HGNC gene symbols (the ligand-receptor table, CollecTRI and the Reactome
   library are symbol-based).
 

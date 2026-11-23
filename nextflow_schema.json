@@ -23,7 +23,7 @@
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
                     "description": "Path to the comma-separated samplesheet with one condition per row.",
-                    "help_text": "A comma-separated file with a header row and the columns `condition` (a name used in output paths, letters, digits, '_', '.' and '-' only) and `h5ad` (path to the AnnData file of that condition, with raw counts and a log-normalised layer and a cell-type column in obs).",
+                    "help_text": "A comma-separated file with a header row and the columns `condition` (a name used in output paths, letters, digits, '_', '.' and '-' only) and `h5ad` (path to the AnnData file of that condition, with a log-normalised layer, a cell-type column in obs and, strongly recommended, raw counts).",
                     "fa_icon": "fas fa-file-csv"
                 },
                 "spatial_input": {
@@ -131,7 +131,7 @@
                 },
                 "counts_layer": {
                     "type": "string",
-                    "description": "Name of the raw-count layer.",
+                    "description": "Name of the raw-count layer (strongly recommended; used to rebuild the log-normalised layer when that is missing or not log-scaled).",
                     "fa_icon": "fas fa-font",
                     "default": "counts"
                 }
