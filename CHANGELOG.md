@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.2.0 - 2026-11-25
+
+### `Changed`
+
+- The Reactome, GO BP and BioPlanet gene-set libraries are shipped in `assets/gene_sets/` (Enrichr copies of 2026-11-25) and are the defaults of `--reactome_gmt`, `--gobp_gmt` and `--bioplanet_gmt`, which are no longer required: Enrichr changes a library's genes without renaming it, so a fixed copy keeps runs comparable
+
 ## v1.1.0 - 2026-11-25
 
 ### `Added`
