@@ -44,7 +44,7 @@ template:
   name: nf-cell2organoid
   description: Cell-cell communication, phuEGO signalling networks per cell type and their comparison across conditions, from single-cell h5ad files (the cell2organoid method as a Nextflow pipeline)
   author: "João Vitor Cavalcante"
-  version: 1.0.0
+  version: 1.1.0
   force: true
   outdir: nf-cell2organoid
   skip_features:
