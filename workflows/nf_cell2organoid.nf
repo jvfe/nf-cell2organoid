@@ -37,7 +37,7 @@ workflow NF_CELL2ORGANOID {
     uniprot_map        // string: UniProt accession to symbol map
     abundance_modes    // string: comma-separated abundance modes
     filter_markers     // boolean: apply the marker blacklist
-    phuego_support     // string: phuEGO support data folder; without it the pipeline stops at the seeds
+    phuego_support     // string: phuEGO support data folder (required)
     reference_condition // string: control condition the others are compared with (scripts 07 to 09)
     gobp_gmt           // string: GO Biological Process GMT (script 09)
     bioplanet_gmt      // string: BioPlanet GMT (script 09)
@@ -102,57 +102,56 @@ workflow NF_CELL2ORGANOID {
         .combine(CELLTYPE_PRIORS.out.tf_dir, by: 0)
         .map { meta, mode, rec_dir, deg_dir, tf_dir -> [ meta, mode, deg_dir, rec_dir, tf_dir ] }
 
-    // with phuEGO, the seed layers are counted over the proteins it can propagate from
+    // the seed layers are counted over the proteins phuEGO can propagate from
+    def support_dir = file(phuego_support, checkIfExists: true, type: 'dir')
     CELL2ORGANOID_SEEDNODES(
         ch_seed_input,
         ch_lr_db,
         channel.value(file(uniprot_map, checkIfExists: true)),
-        phuego_support ? channel.value(file(phuego_support, checkIfExists: true, type: 'dir')) : channel.value([]),
+        channel.value(support_dir),
     )
 
     //
     // SUBWORKFLOW: phuEGO networks and the analyses that read them (scripts 05, 06, 09, 11, 11b, 12)
     //
-    if (phuego_support) {
-        PHUEGO_NETWORKS(
-            CELL2ORGANOID_SEEDNODES.out.seeds,
-            CCC_RECEPTOR_ACTIVITY.out.highconf,
+    PHUEGO_NETWORKS(
+        CELL2ORGANOID_SEEDNODES.out.seeds,
+        CCC_RECEPTOR_ACTIVITY.out.highconf,
+        ch_lr_db,
+        support_dir,
+        file(uniprot_map, checkIfExists: true),
+        file(reactome_gmt, checkIfExists: true),
+        file(gobp_gmt, checkIfExists: true),
+        file(bioplanet_gmt, checkIfExists: true),
+        reference_condition,
+        ccc_targets,
+    )
+
+    //
+    // MODULE: the final networks and interactions mapped onto the Visium slides (end, both)
+    //
+    if (has_spatial && spatial_mode in [ 'end', 'both' ]) {
+        def ch_mode_networks = PHUEGO_NETWORKS.out.networks
+            .map { _meta, mode, dirs -> [ mode, dirs ] }
+            .groupTuple()
+            .map { mode, dirs -> [ mode, dirs.flatten() ] }
+        def ch_mode_edges = PHUEGO_NETWORKS.out.ccc_phuego
+            .map { meta, mode, dir -> [ mode, meta.id, dir ] }
+            .groupTuple()
+        def ch_slides = ch_spatial
+            .map { meta, slide_ids, visium -> [ meta.id, slide_ids, visium instanceof List ? visium : [visium] ] }
+            .toList()
+            .map { conds ->
+                def rows  = conds.collectMany { cond, ids, files -> [ ids, files ].transpose().collect { id, f -> [ cond, id, f.name ] } }
+                def files = conds.collectMany { _cond, _ids, files -> files }
+                [ rows, files ]
+            }
+
+        CELL2ORGANOID_SPATIALNETWORK(
+            ch_mode_networks.join(ch_mode_edges),
+            ch_slides,
             ch_lr_db,
-            file(phuego_support, checkIfExists: true, type: 'dir'),
-            file(uniprot_map, checkIfExists: true),
-            file(reactome_gmt, checkIfExists: true),
-            file(gobp_gmt, checkIfExists: true),
-            file(bioplanet_gmt, checkIfExists: true),
-            reference_condition,
-            ccc_targets,
         )
-
-        //
-        // MODULE: the final networks and interactions mapped onto the Visium slides (end, both)
-        //
-        if (has_spatial && spatial_mode in [ 'end', 'both' ]) {
-            def ch_mode_networks = PHUEGO_NETWORKS.out.networks
-                .map { _meta, mode, dirs -> [ mode, dirs ] }
-                .groupTuple()
-                .map { mode, dirs -> [ mode, dirs.flatten() ] }
-            def ch_mode_edges = PHUEGO_NETWORKS.out.ccc_phuego
-                .map { meta, mode, dir -> [ mode, meta.id, dir ] }
-                .groupTuple()
-            def ch_slides = ch_spatial
-                .map { meta, slide_ids, visium -> [ meta.id, slide_ids, visium instanceof List ? visium : [visium] ] }
-                .toList()
-                .map { conds ->
-                    def rows  = conds.collectMany { cond, ids, files -> [ ids, files ].transpose().collect { id, f -> [ cond, id, f.name ] } }
-                    def files = conds.collectMany { _cond, _ids, files -> files }
-                    [ rows, files ]
-                }
-
-            CELL2ORGANOID_SPATIALNETWORK(
-                ch_mode_networks.join(ch_mode_edges),
-                ch_slides,
-                ch_lr_db,
-            )
-        }
     }
 
     //

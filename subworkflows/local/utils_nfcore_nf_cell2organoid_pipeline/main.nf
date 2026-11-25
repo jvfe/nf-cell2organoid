@@ -83,22 +83,14 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
-    // The phuEGO stage needs its references up front, not after hours of scoring
+    // The spatial inputs are checked up front, not after hours of scoring (the schema requires the
+    // phuEGO references)
     //
     if (params.spatial_mode != 'none' && !params.spatial_input) {
         error("--spatial_mode ${params.spatial_mode} needs the Visium slides of --spatial_input")
     }
     if (params.spatial_input && params.spatial_mode == 'none') {
         log.warn("--spatial_input is given but --spatial_mode is 'none', so the slides are not used")
-    }
-    if (params.spatial_input && params.spatial_mode in [ 'end', 'both' ] && !params.phuego_support) {
-        error("--spatial_mode ${params.spatial_mode} maps the phuEGO networks onto the slides, so it needs --phuego_support")
-    }
-    if (params.phuego_support) {
-        def missing = [ 'reference_condition', 'reactome_gmt', 'gobp_gmt', 'bioplanet_gmt' ].findAll { name -> !params[name] }
-        if (missing) {
-            error("--phuego_support also needs: ${missing.collect { name -> '--' + name }.join(', ')}")
-        }
     }
 
     //

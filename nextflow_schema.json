@@ -63,7 +63,8 @@
             "fa_icon": "fas fa-table",
             "description": "Ligand-receptor, transcription-factor, pathway and identifier tables. Nothing is fetched from the network at run time.",
             "required": [
-                "collectri"
+                "collectri",
+                "reactome_gmt"
             ],
             "properties": {
                 "lr_db": {
@@ -97,7 +98,7 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "Reactome gene-set library (Enrichr Reactome_Pathways_2024) in GMT format, for the enrichment analyses after phuEGO (scripts 09, 11 and 12). Required with --phuego_support.",
+                    "description": "Reactome gene-set library (Enrichr Reactome_Pathways_2024) in GMT format, for the enrichment analyses after phuEGO (scripts 09, 11 and 12).",
                     "fa_icon": "fas fa-file",
                     "help_text": "Download once with `curl 'https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=Reactome_Pathways_2024'`; a URL also works because Nextflow stages it. Script 04 reads it from a task-local gseapy cache so no network is needed."
                 },
@@ -360,7 +361,7 @@
             "title": "Seed nodes (step 07b)",
             "type": "object",
             "fa_icon": "fas fa-seedling",
-            "description": "Assembly of the phuEGO seed sets with the simple seed rule: the top receptors, the identity TFs and the top DEGs of each cell type, mapped to UniProt. With --phuego_support, each layer is counted over the proteins phuEGO can propagate from.",
+            "description": "Assembly of the phuEGO seed sets with the simple seed rule: the top receptors, the identity TFs and the top DEGs of each cell type, mapped to UniProt. Each layer is counted over the proteins phuEGO can propagate from.",
             "properties": {
                 "seed_n_rec": {
                     "type": "integer",
@@ -400,7 +401,7 @@
             "title": "phuEGO networks",
             "type": "object",
             "fa_icon": "fas fa-project-diagram",
-            "description": "phuEGO network propagation of each seed set (script 05). Runs only when --phuego_support is given; otherwise the pipeline stops at the seeds.",
+            "description": "phuEGO network propagation of each seed set (script 05), the purpose of the pipeline: every run goes through it.",
             "properties": {
                 "phuego_support": {
                     "type": "string",
@@ -440,7 +441,10 @@
                     "fa_icon": "fas fa-font",
                     "default": "P,RT,K"
                 }
-            }
+            },
+            "required": [
+                "phuego_support"
+            ]
         },
         "network_analyses": {
             "title": "Network analyses",
@@ -450,7 +454,7 @@
             "properties": {
                 "reference_condition": {
                     "type": "string",
-                    "description": "Condition the others are compared with (the authors' NH); must be a condition of the samplesheet. Required with --phuego_support.",
+                    "description": "Condition the others are compared with (the authors' NH); must be a condition of the samplesheet.",
                     "fa_icon": "fas fa-font"
                 },
                 "ccc_kde_target": {
@@ -479,7 +483,7 @@
                 },
                 "gobp_gmt": {
                     "type": "string",
-                    "description": "GO Biological Process library (Enrichr GO_Biological_Process_2025) in GMT format (script 09). Required with --phuego_support.",
+                    "description": "GO Biological Process library (Enrichr GO_Biological_Process_2025) in GMT format (script 09).",
                     "fa_icon": "fas fa-file",
                     "format": "file-path",
                     "exists": true,
@@ -487,7 +491,7 @@
                 },
                 "bioplanet_gmt": {
                     "type": "string",
-                    "description": "BioPlanet library (Enrichr BioPlanet_2019) in GMT format (script 09). Required with --phuego_support.",
+                    "description": "BioPlanet library (Enrichr BioPlanet_2019) in GMT format (script 09).",
                     "fa_icon": "fas fa-file",
                     "format": "file-path",
                     "exists": true,
@@ -536,7 +540,12 @@
                     "description": "Minimum number of network-specific genes in a term for it to count as differential (script 11).",
                     "fa_icon": "fas fa-sliders-h"
                 }
-            }
+            },
+            "required": [
+                "reference_condition",
+                "gobp_gmt",
+                "bioplanet_gmt"
+            ]
         },
         "institutional_config_options": {
             "title": "Institutional config options",
@@ -724,7 +733,7 @@
                         "end",
                         "both"
                     ],
-                    "description": "Where the Visium slides of --spatial_input enter: 'none' (default, not used), 'in_loop' (spatial weights inside script 00: paracrine competition, receptor saturation, permutation null and final score), 'end' (no weights; the final phuEGO networks and script 06 interactions are mapped onto the slides, needs --phuego_support) or 'both' (in_loop weights and the end mapping)."
+                    "description": "Where the Visium slides of --spatial_input enter: 'none' (default, not used), 'in_loop' (spatial weights inside script 00: paracrine competition, receptor saturation, permutation null and final score), 'end' (no weights; the final phuEGO networks and script 06 interactions are mapped onto the slides) or 'both' (in_loop weights and the end mapping)."
                 },
                 "spatial_lambda_secreted": {
                     "type": "number",
