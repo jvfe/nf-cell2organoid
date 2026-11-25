@@ -8,8 +8,7 @@ are created in the results directory after the pipeline has finished.
 ## Pipeline overview
 
 The pipeline runs the cell2organoid scripts 00 to 03 and the seed step 07b once per condition
-(and, for 00, 01 and 07b, once per abundance mode). With `--phuego_support` it continues with
-phuEGO once per seed set (05), script 06 per condition and mode, script 09 once on the reference
+(and, for 00, 01 and 07b, once per abundance mode), then phuEGO once per seed set (05), script 06 per condition and mode, script 09 once on the reference
 networks, and steps 11, 11b and 12 per mode across conditions:
 
 - [Ligand-receptor table](#ligand-receptor-table) - the table used for scoring, when receptors were excluded

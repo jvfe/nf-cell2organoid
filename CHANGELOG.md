@@ -7,13 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Added`
 
-- phuEGO propagation of every seed set (script 05, phuEGO 2.0.1 vendored in the module), with `--phuego_support`
+- phuEGO propagation of every seed set (script 05, phuEGO 2.0.1 vendored in the module)
 - Scripts 06 to 09: communication edges kept by the networks, figures across conditions and pathway enrichment of the control networks
 - Scripts 11, 12 (analyses couple and annotate) and 13: outgoing top-ligand Sankeys, receptor-to-module coupling with module annotation, and receptor-guided target scoring
 
 ### `Changed`
 
 - Renamed from cell2seeds to nf-cell2organoid
+- phuEGO is no longer optional: `--phuego_support`, `--reference_condition`, `--reactome_gmt`, `--gobp_gmt` and `--bioplanet_gmt` are required, and a run without them fails at the start instead of stopping at the seeds
 
 ## v1.0.0 - 2026-10-26
 

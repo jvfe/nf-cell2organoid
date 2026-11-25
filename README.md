@@ -39,7 +39,7 @@ kept apart from this pipeline.
 4. Transcription-factor activity with decoupler ULM and CollecTRI on the log-normalised layer, TFs ranked per cell type against all other cells (script 02)
 5. One-versus-rest markers (script 03), optionally without depth-artefact gene families (`filter_markers.py`)
 6. phuEGO seed sets per cell type with the simple seed rule: top receptors, identity TFs without dissociation-stress TFs, top DEGs, UniProt expansion (step 07b)
-7. With `--phuego_support`: phuEGO network propagation of every seed set (script 05)
+7. phuEGO network propagation of every seed set (script 05)
 8. Communication edges kept when ligand and receptor sit in the sender's and receiver's networks, with a ligand ranking for the cardiomyocyte receiver (script 06)
 9. Pathway enrichment of the reference networks against Reactome, GO BP and BioPlanet (script 09)
 10. Pathway enrichment of each condition's networks against the reference's, per cell type, with a Fisher test on the genes found in only one of the two networks, and its plots (steps 11 and 11b)
@@ -92,7 +92,8 @@ nextflow run /path/to/nf-cell2organoid \
    -params-file params.yaml
 ```
 
-with `params.yaml` naming at least `input`, `collectri`, `reactome_gmt` and `outdir`. Every
+with `params.yaml` naming at least `input`, `outdir`, `reference_condition`, `collectri`, the three
+gene-set libraries (`reactome_gmt`, `gobp_gmt`, `bioplanet_gmt`) and `phuego_support`. Every
 scientific parameter defaults to the value of the published cardiac run; the parameter groups
 follow the scripts (`--help_full`). Nextflow 26.04 or later. `-profile test` needs nothing
 else: the test data are in `assets/test_data/`.

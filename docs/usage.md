@@ -6,8 +6,8 @@ nf-cell2organoid runs the cell2organoid method on one AnnData file per condition
 ligand-receptor communication scoring with competition, receptor saturation and a permutation
 null (00), receptor ranking per receiving cell type (01), transcription-factor activity (02),
 one-versus-rest markers (03, optional blacklist 03b) and the assembly of phuEGO seed sets per
-cell type with the simple seed rule (07b). With `--phuego_support` it continues with the phuEGO
-propagation of every seed set (05), the filtering of the communication edges by the networks
+cell type with the simple seed rule (07b), then the phuEGO propagation of every seed set (05), the
+purpose of the method, the filtering of the communication edges by the networks
 (06), pathway enrichment of the reference networks (09), and the pathway enrichment of every
 other condition's networks against the reference's (11, with plots 11b and, with two or more
 conditions besides the reference, the pathway bands 12). Scripts 00 to 06 treat conditions
@@ -92,7 +92,7 @@ By default the pipeline uses no spatial information, even when `--spatial_input`
     receptor saturation, the permutation null and post-saturation reachability. They change the
     receptor ranking, so the seeds and every network after them.
   - `end`: no spatial weights; the final phuEGO networks and script 06 interactions are mapped onto
-    the slides (see below). Needs `--phuego_support`.
+    the slides (see below).
   - `both`: the `in_loop` weights and the `end` mapping, of the spatially weighted networks. The
     mapping's proximity and co-expression evidence then repeats what the weights already used, so
     only its localisation, receiver response and condition swap are independent of them.
@@ -133,8 +133,8 @@ ligand-receptor table before scoring.
 
 ## phuEGO networks and downstream analyses
 
-The stage after the seed sets runs only when `--phuego_support` points at the phuEGO support
-data folder (`support_data_045`). With the authors' settings (`--phuego_semsim resnikbma`) a run
+Every run propagates its seed sets with phuEGO, so `--phuego_support` is required: the phuEGO
+support data folder (`support_data_045`). With the authors' settings (`--phuego_semsim resnikbma`) a run
 reads `uniprot_to_gene.tab`, `resnikbma_mean_std.txt`, `networks/resnikbma*.txt`, the 1,000
 random networks in `networks/resnikbma_random/`, `intact/` and one `resnikbma_sim/<UniProt>.txt`
 per seed; the `gic*` and `consensus*` folders are not read. The folder is linked into each task,
@@ -192,10 +192,10 @@ The seed set of each cell type (step 07b) is the top `--seed_n_rec` receptors of
 activity table, the top `--seed_n_tf` TFs of the TF table without the dissociation-stress TFs
 (JUN, JUNB, FOS, FOSB, EGR1, ATF3, NR4A1-3; kept with `--seed_keep_stress_tfs`) and the top
 `--seed_n_deg` markers after removing every receptor, ligand-receptor database receptor and TF,
-each mapped to its UniProt accessions. With `--phuego_support`, every layer is counted over the
-proteins phuEGO can propagate from, so the networks start from exactly that many seeds; without
-it, cell types with few markers can come out short of `--seed_n_deg`, as the seed summary in
-`seeds/<condition>/<mode>/` reports.
+each mapped to its UniProt accessions. Every layer is counted over the proteins phuEGO can
+propagate from, so the networks start from exactly that many seeds; cell types with few markers
+can still come out short of `--seed_n_deg`, as the seed summary in `seeds/<condition>/<mode>/`
+reports.
 
 ## Signalling ranges in the spatial modes
 
@@ -214,7 +214,7 @@ Strategy D), in `end` they are classed `range_unknown`.
 With `--spatial_mode end` the communication scoring runs without spatial weights (with `both`, with
 the `in_loop` weights), and after phuEGO and script 06 the final networks and interactions are mapped onto the
 Visium slides of each condition (`bin/map_networks_to_space.py`, one task per abundance mode across
-all conditions; it needs `--phuego_support`):
+all conditions):
 
 - module localisation: per slide, each detected gene (smoothed over its spot and 0-1 hop
   neighbours) is correlated with each cell type's abundance (smoothed the same way); a network or
@@ -238,8 +238,12 @@ all conditions; it needs `--phuego_support`):
 nextflow run jvfe/nf-cell2organoid \
    -profile <docker/singularity/conda> \
    --input samplesheet.csv \
+   --reference_condition control \
    --collectri collectri_human.csv \
    --reactome_gmt Reactome_Pathways_2024.gmt \
+   --gobp_gmt GO_Biological_Process_2025.gmt \
+   --bioplanet_gmt BioPlanet_2019.gmt \
+   --phuego_support support_data_045 \
    --outdir <OUTDIR>
 ```
 
@@ -252,8 +256,12 @@ YAML file carries real booleans and numbers):
 ```yaml title="params.yaml"
 input: "samplesheet.csv"
 outdir: "results"
+reference_condition: "control"
 collectri: "collectri_human.csv"
 reactome_gmt: "Reactome_Pathways_2024.gmt"
+gobp_gmt: "GO_Biological_Process_2025.gmt"
+bioplanet_gmt: "BioPlanet_2019.gmt"
+phuego_support: "support_data_045"
 pct_pos_floor: 0.05
 filter_markers: true
 excluded_receptors: "excluded_receptors.txt"
