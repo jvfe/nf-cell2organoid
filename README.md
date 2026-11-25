@@ -80,9 +80,9 @@ SjD,/data/SjD.h5ad
 Each h5ad needs log1p(CP10k) in `layers['lognorm']`, gene symbols as `var_names` and the
 cell-type label in `obs['cell_type']`, and should carry its raw counts in `layers['counts']`
 (used to rebuild `lognorm`; without them, check that the object was not integrated or corrected,
-see [usage](docs/usage.md)). Column and layer names are parameters. Two reference tables are given once, so that no task touches the network:
-the CollecTRI regulons as CSV and the Reactome library as an Enrichr GMT file
-(see [docs/usage.md](docs/usage.md) for how to export them).
+see [usage](docs/usage.md)). Column and layer names are parameters. Two references are given once, so that no task touches the network:
+the CollecTRI regulons as CSV and the phuEGO support folder (see [docs/usage.md](docs/usage.md)).
+The Reactome, GO BP and BioPlanet gene-set libraries are shipped in `assets/gene_sets/`.
 
 Now, you can run the pipeline using:
 
@@ -92,8 +92,8 @@ nextflow run /path/to/nf-cell2organoid \
    -params-file params.yaml
 ```
 
-with `params.yaml` naming at least `input`, `outdir`, `reference_condition`, `collectri`, the three
-gene-set libraries (`reactome_gmt`, `gobp_gmt`, `bioplanet_gmt`) and `phuego_support`. Every
+with `params.yaml` naming at least `input`, `outdir`, `reference_condition`, `collectri` and
+`phuego_support`. Every
 scientific parameter defaults to the value of the published cardiac run; the parameter groups
 follow the scripts (`--help_full`). Nextflow 26.04 or later. `-profile test` needs nothing
 else: the test data are in `assets/test_data/`.

@@ -141,18 +141,13 @@ per seed; the `gic*` and `consensus*` folders are not read. The folder is linked
 not copied, so keep it on storage the compute nodes see. phuEGO reads the 1,000 random networks
 once per seed set, so its tasks are I/O-bound and run on one CPU each.
 
-The same stage also needs:
-
-| Parameter               | What it is                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `--reference_condition` | the samplesheet condition used as control (the authors' `NH`)                                      |
-| `--reactome_gmt`        | Enrichr `Reactome_Pathways_2024` as a GMT file                                                     |
-| `--gobp_gmt`            | Enrichr `GO_Biological_Process_2025` as a GMT file                                                 |
-| `--bioplanet_gmt`       | Enrichr `BioPlanet_2019` as a GMT file                                                             |
-
-The Enrichr libraries can be saved on a machine with web access, for example with
-`curl -o GO_Biological_Process_2025.gmt 'https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=GO_Biological_Process_2025'`.
-No task contacts Enrichr.
+The same stage also needs `--reference_condition`, the samplesheet condition used as control (the
+authors' `NH`). The enrichment analyses after phuEGO read three Enrichr libraries,
+`Reactome_Pathways_2024` (`--reactome_gmt`), `GO_Biological_Process_2025` (`--gobp_gmt`) and
+`BioPlanet_2019` (`--bioplanet_gmt`), which the pipeline ships in `assets/gene_sets/`: Enrichr
+changes a library's contents without renaming it, so a fixed copy keeps runs comparable (see
+`assets/gene_sets/README.md` for the download date, checksums, licences and citations). No task
+contacts Enrichr.
 
 Script 06 ranks ligands for a cardiomyocyte-like receiver chosen from the cell-type labels
 (`ventr_cm`, `ventricular_cm`, `atrial_cm`, `cardiomyocyte`, `myocyte`, `cm`, exact matches
@@ -240,9 +235,6 @@ nextflow run jvfe/nf-cell2organoid \
    --input samplesheet.csv \
    --reference_condition control \
    --collectri collectri_human.csv \
-   --reactome_gmt Reactome_Pathways_2024.gmt \
-   --gobp_gmt GO_Biological_Process_2025.gmt \
-   --bioplanet_gmt BioPlanet_2019.gmt \
    --phuego_support support_data_045 \
    --outdir <OUTDIR>
 ```
@@ -258,9 +250,6 @@ input: "samplesheet.csv"
 outdir: "results"
 reference_condition: "control"
 collectri: "collectri_human.csv"
-reactome_gmt: "Reactome_Pathways_2024.gmt"
-gobp_gmt: "GO_Biological_Process_2025.gmt"
-bioplanet_gmt: "BioPlanet_2019.gmt"
 phuego_support: "support_data_045"
 pct_pos_floor: 0.05
 filter_markers: true
