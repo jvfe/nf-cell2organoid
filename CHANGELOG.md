@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.3.0 - 2026-11-27
+
+### `Changed`
+
+- Script 06 ranks ligands towards every receiver cell type by default instead of a cardiomyocyte-like label, so the pipeline needs no tissue-specific label; `--ccc_targets` limits the ranking to some receivers. One task per condition and mode; the receiver-independent tables (`<mode>_<cci>_CCI_after_phuego_net.csv`, `__edges.csv`, `__celltype_in_vs_out.*`) are written once and named without a receiver, and the per-receiver rankings keep their names. The cardiomyocyte rankings are unchanged
+
 ## v1.2.0 - 2026-11-25
 
 ### `Changed`
