@@ -7,7 +7,6 @@
                         "id": "control"
                     },
                     "global",
-                    "",
                     "custom_layers_top20_receptors"
                 ]
             ],
@@ -17,15 +16,14 @@
                         "id": "control"
                     },
                     "global",
-                    "",
-                    "Cardiomyocyte_global_CCI_highconf_permNorm_q_0.05__rankpct_0.0__edges.csv:md5,96f2b126fe8375a006d512fe4c9c7bcc"
+                    "global_CCI_highconf_permNorm_q_0.05__rankpct_0.0__edges.csv:md5,96f2b126fe8375a006d512fe4c9c7bcc"
                 ]
             ]
         ],
-        "timestamp": "2026-11-20T15:52:39.75582282",
+        "timestamp": "2026-11-27T08:01:34.529552602",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.3"
         }
     },
     "kuppe subset - global - complex rule all": {
@@ -36,15 +34,14 @@
                         "id": "control"
                     },
                     "global",
-                    "",
-                    "Cardiomyocyte_global_CCI_highconf_permNorm_q_0.05__rankpct_0.0__edges.csv:md5,e07a3b545f8d8fdcb03b77e71fd040ef"
+                    "global_CCI_highconf_permNorm_q_0.05__rankpct_0.0__edges.csv:md5,e07a3b545f8d8fdcb03b77e71fd040ef"
                 ]
             ]
         ],
-        "timestamp": "2026-11-20T15:52:52.850560586",
+        "timestamp": "2026-11-27T08:02:13.562954145",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.3"
         }
     },
     "kuppe subset - global - stub": {
@@ -55,7 +52,6 @@
                         "id": "control"
                     },
                     "global",
-                    "",
                     "custom_layers_top20_receptors"
                 ]
             ],
@@ -65,15 +61,14 @@
                         "id": "control"
                     },
                     "global",
-                    "",
                     "stub_global_CCI__edges.csv:md5,d41d8cd98f00b204e9800998ecf8427e"
                 ]
             ]
         ],
-        "timestamp": "2026-11-20T15:52:59.187736173",
+        "timestamp": "2026-11-27T08:02:28.05173004",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.3"
         }
     }
 }
