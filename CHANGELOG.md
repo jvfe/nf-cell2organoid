@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.4.0 - 2026-11-27
+
+### `Added`
+
+- `-profile codon` for the EMBL-EBI codon cluster (SLURM, Singularity), adapted from nf-core/configs' `ebi_codon_slurm` (MIT): it also retries tasks killed for memory or time, so the base config's larger requests apply
+
 ## v1.3.0 - 2026-11-27
 
 ### `Changed`
