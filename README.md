@@ -98,6 +98,15 @@ scientific parameter defaults to the value of the published cardiac run; the par
 follow the scripts (`--help_full`). Nextflow 26.04 or later. `-profile test` needs nothing
 else: the test data are in `assets/test_data/`.
 
+At EMBL-EBI, `-profile codon` sets up the codon cluster (SLURM and Singularity); see
+[docs/usage.md](docs/usage.md).
+
+### Run it with an agent
+
+New to Nextflow? [nf-cell2organoid-agent](https://github.com/jvfe/nf-cell2organoid-agent) checks
+and prepares your data, writes the samplesheet and settings, launches and reads the results with
+you, without changing the method. Its README has a five-minute quickstart.
+
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/usage/getting_started/configuration#custom-configuration-files).
 

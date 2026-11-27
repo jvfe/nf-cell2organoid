@@ -337,6 +337,17 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
   - A generic configuration profile to enable [Wave](https://seqera.io/wave/) containers. Use together with one of the above (requires Nextflow ` 24.03.0-edge` or later).
 - `conda`
   - A generic configuration profile to be used with [Conda](https://conda.io/docs/). Please only use Conda as a last resort i.e. when it's not possible to run the pipeline with Docker, Singularity, Podman, Shifter, Charliecloud, or Apptainer.
+- `codon`
+  - The EMBL-EBI codon cluster (SLURM, Singularity), adapted from nf-core/configs'
+    `ebi_codon_slurm` so that tasks killed for memory or time are retried with more
+    (`conf/codon.config`). It needs nothing else: `-profile codon`. Load the modules, keep the
+    container cache under `/hps/software` and submit the head job with `sbatch`; never run
+    Nextflow on a login node:
+    ```bash
+    module load nextflow singularityce
+    export NXF_SINGULARITY_CACHEDIR=/hps/software/users/<group>/<user>/nextflow_software_cache/singularity
+    sbatch -c 2 --mem 8G -t 48:00:00 --wrap 'nextflow run jvfe/nf-cell2organoid -profile codon -params-file params.yaml'
+    ```
 - `npad`
   - The SLURM profile of the NPAD cluster (UFRN) this pipeline was first run on: `amd-512`
     partition, Singularity, resource limits of the partition. Run the head job itself under
