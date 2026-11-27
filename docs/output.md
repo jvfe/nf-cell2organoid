@@ -132,11 +132,9 @@ of rare cell types.
 <details markdown="1">
 <summary>Output files</summary>
 
-- `ccc_after_phuego/<mode>/<condition>/custom_layers_top20_receptors/` (script 06), or one
-  `ccc_after_phuego/<mode>/<condition>/<receiver>/` per receiver of `--ccc_targets`; the filtered
-  edges are the same in each, and the spatial mapping reads those of the first receiver
-  - `<target>_<mode>_<cci>_CCI_after_phuego_net.csv`: the high-confidence CCI edges whose ligand is in the sender's network and receptor in the receiver's (KDE folder `--ccc_kde_target`).
-  - `allLR/` and `secretedLigand/`: ligand rankings, tables and plots for the receiver, all edges and non-intracellular edges; `*__edges.csv` holds the filtered edges for every receiver, the input of the spatial mapping and of downstream analyses.
+- `ccc_after_phuego/<mode>/<condition>/custom_layers_top20_receptors/` (script 06)
+  - `<mode>_<cci>_CCI_after_phuego_net.csv`: the high-confidence CCI edges whose ligand is in the sender's network and receptor in the receiver's (KDE folder `--ccc_kde_target`), for every sender and receiver.
+  - `allLR/` and `secretedLigand/`: all edges and non-intracellular edges. `<mode>_<cci>__edges.csv` (the filtered edges, the input of the spatial mapping and of downstream analyses) and `<mode>_<cci>__celltype_in_vs_out.*` are written once; the ligand rankings, tables and plots are written per receiver, prefixed with its name.
 
 </details>
 

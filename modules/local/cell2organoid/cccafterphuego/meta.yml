@@ -29,9 +29,9 @@ input:
         description: phuEGO result folders of every cell type of this condition and mode
         pattern: "*"
         ontologies: []
-    - target:
-        type: string
-        description: Receiver cell type of the ligand ranking; empty picks the first cardiomyocyte-like label
+    - targets:
+        type: list
+        description: Receiver cell types of the ligand ranking; empty ranks ligands for every receiver cell type
   - lr_db:
       type: file
       description: Ligand-receptor table (ligand and receptor columns)
@@ -46,12 +46,9 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - target:
-          type: string
-          description: Receiver cell type given to the task (empty when picked by the script)
       - ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors:
           type: directory
-          description: Network-filtered CCI, allLR/ and secretedLigand/ ligand rankings, tables and plots
+          description: Network-filtered CCI, allLR/ and secretedLigand/ ligand rankings, tables and plots per receiver
           pattern: "custom_layers_top20_receptors"
           ontologies: []
   edges:
@@ -61,9 +58,6 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - target:
-          type: string
-          description: Receiver cell type given to the task (empty when picked by the script)
       - ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/allLR/*__edges.csv:
           type: file
           description: Network-filtered edges towards every receiver (input of scripts 07 and 08)

@@ -40,7 +40,7 @@ kept apart from this pipeline.
 5. One-versus-rest markers (script 03), optionally without depth-artefact gene families (`filter_markers.py`)
 6. phuEGO seed sets per cell type with the simple seed rule: top receptors, identity TFs without dissociation-stress TFs, top DEGs, UniProt expansion (step 07b)
 7. phuEGO network propagation of every seed set (script 05)
-8. Communication edges kept when ligand and receptor sit in the sender's and receiver's networks, with a ligand ranking for the cardiomyocyte receiver (script 06)
+8. Communication edges kept when ligand and receptor sit in the sender's and receiver's networks, with a ligand ranking towards every receiver cell type (script 06)
 9. Pathway enrichment of the reference networks against Reactome, GO BP and BioPlanet (script 09)
 10. Pathway enrichment of each condition's networks against the reference's, per cell type, with a Fisher test on the genes found in only one of the two networks, and its plots (steps 11 and 11b)
 11. With two or more conditions besides the reference: the Reactome terms of step 11 in common and condition-specific bands, per cell type (step 12)

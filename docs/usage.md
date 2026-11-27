@@ -149,11 +149,11 @@ changes a library's contents without renaming it, so a fixed copy keeps runs com
 `assets/gene_sets/README.md` for the download date, checksums, licences and citations). No task
 contacts Enrichr.
 
-Script 06 ranks ligands for a cardiomyocyte-like receiver chosen from the cell-type labels
-(`ventr_cm`, `ventricular_cm`, `atrial_cm`, `cardiomyocyte`, `myocyte`, `cm`, exact matches
-first). Data without such a label need `--ccc_targets <cell type>`, which also takes several
-receivers separated by commas (`--ccc_targets Ductal_cell,Endothelial_cell`): script 06 then runs
-once per receiver and condition, and the rest of the pipeline runs once. `--ccc_complex_rule`
+Script 06 keeps the communication edges whose ligand and receptor lie in the sender's and
+receiver's networks, for every pair of cell types, and ranks ligands towards each receiver cell
+type, so it needs no tissue-specific label. `--ccc_targets` limits the ranking to some receivers,
+separated by commas (`--ccc_targets Ductal_cell,Endothelial_cell`); the kept edges do not depend
+on it. `--ccc_complex_rule`
 sets how multi-subunit ligands and receptors (e.g. `TGFBR1_TGFBR2`) are checked against the
 networks: `exact` (default, the authors' earlier behaviour: the whole string must be a network
 gene, so no multi-subunit pair passes), `all` (every subunit in the network) or `any` (at least

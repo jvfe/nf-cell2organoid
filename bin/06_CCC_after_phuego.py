@@ -5,9 +5,12 @@
 #   - argparse CLI (cli()) sets the existing module-level globals; defaults equal the
 #     original hard-coded values: --results-dir (RESULTS), --phuego-root (NEW_PHUEGO_ROOT),
 #     --lr-db (LR_DB_PATH), --modes (MODES), --keep-file (KEEP_FILE), --conditions
-#     (KNOWN_CONDS), --kde-target (KDE_TARGET), --cm-priority (CM_PRIORITY),
-#     --target-override (TARGET_OVERRIDE), --out-subdir (OUT_SUBDIR_NAME),
-#     --top-ligands (TOP_LIGANDS).
+#     (KNOWN_CONDS), --kde-target (KDE_TARGET), --targets (TARGETS),
+#     --out-subdir (OUT_SUBDIR_NAME), --top-ligands (TOP_LIGANDS).
+#   - receivers: the ligand ranking runs for every receiver cell type by default (--targets limits
+#     it), instead of one cardiomyocyte-like label picked from CM_PRIORITY, so the script works on
+#     any tissue; the receiver-independent outputs (the network-filtered edges, the in/out table,
+#     the score histogram) are written once per CCI file, named without a receiver.
 #   - main() itself is unchanged and still runs under `if __name__ == "__main__":`.
 #
 
@@ -15,8 +18,8 @@
 cardiac_phuego_validated_cci_analysis.py
 =========================================
 Pipeline that filters CCI interactions by downstream phuego network support,
-then runs the full liver-style ligand prioritisation analysis focused on
-cardiomyocytes (CM).
+then runs the full liver-style ligand prioritisation analysis for each
+receiver cell type (all of them unless --targets limits them).
 
 OVERVIEW
 --------
@@ -49,11 +52,11 @@ For each dataset (condition × mode) found under RESULTS:
 
   6. LIVER-STYLE ANALYSIS (×2: allLR and secretedLigand)
      Full ligand ranking, all plots, all CSVs — identical to the liver
-     pipeline but targeting CM instead of LSECs.
+     pipeline, once per receiver cell type.
 
 KEY SETTINGS  (top of script)
   RESULTS, NEW_PHUEGO_ROOT, LR_DB_PATH,
-  CM_PRIORITY, TOP_LIGANDS, OUT_SUBDIR_NAME
+  TARGETS, TOP_LIGANDS, OUT_SUBDIR_NAME
 """
 
 import os
@@ -113,9 +116,8 @@ SCOPE_TOKENS = {"global", "within_ct"}
 KDE_TARGET   = os.environ.get("KDE", "KDE_0.7")   # only this KDE is used (env KDE)
 NODE_FILE    = "module_net_nodes_attribute.csv"
 
-# CM target priority (same as cardiac script v2)
-CM_PRIORITY = ["ventr_cm", "ventricular_cm", "atrial_cm", "cardiomyocyte", "myocyte", "cm"]
-TARGET_OVERRIDE = None            # set to a string to force a specific target label
+# Receivers of the ligand ranking: None ranks ligands for every receiver cell type in the CCI file
+TARGETS = None
 
 TOP_LIGANDS       = 20
 MAX_SOURCES_STACK = 12
@@ -198,24 +200,6 @@ def infer_cond_from_dataset(dataset_folder: str) -> str:
         if cond in dataset_folder:
             return cond
     return "unknown"
-
-
-# ── target (CM) selection ────────────────────────────────────────────────────
-def pick_cm_target(available_labels):
-    labels = list(map(str, available_labels))
-    low    = [t.lower() for t in labels]
-    for key in CM_PRIORITY:
-        for t, tl in zip(labels, low):
-            if tl == key.lower():
-                return t
-    for key in CM_PRIORITY:
-        for t, tl in zip(labels, low):
-            if key.lower() in tl and t not in []:
-                return t
-    raise ValueError(
-        "Could not identify a cardiomyocyte-like target.\n"
-        "Available:\n- " + "\n- ".join(sorted(labels))
-    )
 
 
 # ── column harmonization (from liver script v5) ─────────────────────────────
@@ -1016,6 +1000,8 @@ def run_liver_analysis(
     target: str,
     out_dir: str,
     slug_prefix: str,
+    shared_prefix: str = None,
+    write_shared: bool = True,
 ):
     """
     Full liver-script v5 analysis for a given edge table and tag (allLR / secretedLigand).
@@ -1030,9 +1016,11 @@ def run_liver_analysis(
         return os.path.join(tag_dir, "__".join(str(p) for p in parts))
 
     # file paths
-    edges_csv_     = pp(slug_prefix, "edges.csv")
-    inout_csv_     = pp(slug_prefix, "celltype_in_vs_out.csv")
-    inout_png_     = pp(slug_prefix, "celltype_in_vs_out.png")
+    # receiver-independent outputs: named without the receiver and written for the first one only
+    shared_prefix  = shared_prefix or slug_prefix
+    edges_csv_     = pp(shared_prefix, "edges.csv")
+    inout_csv_     = pp(shared_prefix, "celltype_in_vs_out.csv")
+    inout_png_     = pp(shared_prefix, "celltype_in_vs_out.png")
     csv_snd_       = pp(slug_prefix, f"{tgt_slug}_senders_log_sums.csv")
     png_snd_       = pp(slug_prefix, f"{tgt_slug}_senders_total_log_scores.png")
     hm_png_        = pp(slug_prefix, f"{tgt_slug}_sender_by_ligand_heatmap.png")
@@ -1047,7 +1035,6 @@ def run_liver_analysis(
     auto_png_      = pp(slug_prefix, f"{tgt_slug}_autocrine_ligands.png")
 
     empty_csvs = [
-        (inout_csv_,   ["cell_type","in_log_score","out_log_score"]),
         (lr_rank_csv_, RANK_COLS),
         (para_csv_,    RANK_COLS),
         (auto_csv_,    RANK_COLS),
@@ -1055,28 +1042,31 @@ def run_liver_analysis(
         (auto_lr_csv_, ["ligand","receptor"]),
         (lr_csv_,      ["ligand","receptor","total_log_score","total_score","n_sources","n_edges"]),
     ]
-    all_pngs = [inout_png_, png_snd_, hm_png_, para_lol_png_, para_frac_png_, auto_png_]
+    all_pngs = [png_snd_, hm_png_, para_lol_png_, para_frac_png_, auto_png_]
 
     if df_edges is None or df_edges.empty:
-        write_empty_csv(edges_csv_, [])
+        if write_shared:
+            write_empty_csv(edges_csv_, [])
+            write_empty_csv(inout_csv_, ["cell_type","in_log_score","out_log_score"])
+            placeholder_png(inout_png_, label, f"{label} — no edges.")
         for path, cols in empty_csvs:
             write_empty_csv(path, cols)
         for fn in all_pngs:
             placeholder_png(fn, f"→ {target}", f"{label} — no edges.")
         return
 
-    df_edges.to_csv(edges_csv_, index=False)
-
-    # in/out dumbbell
-    inout_ = compute_celltype_in_out(df_edges)
-    inout_.to_csv(inout_csv_, index=False)
-    plot_in_out_dumbbell(inout_, inout_png_, label)
+    if write_shared:
+        df_edges.to_csv(edges_csv_, index=False)
+        # in/out dumbbell
+        inout_ = compute_celltype_in_out(df_edges)
+        inout_.to_csv(inout_csv_, index=False)
+        plot_in_out_dumbbell(inout_, inout_png_, label)
 
     # senders to target
     sub_ = df_edges[df_edges["target"] == target].copy()
     if sub_.empty:
         write_empty_csv(csv_snd_, ["source","total_log_score"])
-        for path, cols in empty_csvs[1:]:
+        for path, cols in empty_csvs:
             write_empty_csv(path, cols)
         for fn in [png_snd_, hm_png_, para_lol_png_, para_frac_png_, auto_png_]:
             placeholder_png(fn, f"→ {target}", f"No {label} edges to target.")
@@ -1190,15 +1180,13 @@ def process_csv_file(
             print("    Empty file — skipping.")
             return
 
-        # pick CM target
-        target = (str(TARGET_OVERRIDE) if TARGET_OVERRIDE
-                  else pick_cm_target(df_full["target"].unique()))
-        row["target"] = target
-        print(f"  Target (CM): {target}  |  Raw rows: {len(df_full):,}")
+        # receivers of the ligand ranking: every receiver cell type, or those given
+        targets = list(TARGETS) if TARGETS else sorted(map(str, df_full["target"].unique()))
+        row["target"] = ";".join(targets)
+        print(f"  Receivers: {len(targets)} ({', '.join(targets)})  |  Raw rows: {len(df_full):,}")
 
-        # slug prefix for filenames
-        tgt_slug  = safe_slug(target)
-        slug_pref = f"{tgt_slug}_{mode}_{base_slug}"
+        # slug prefix for the receiver-independent filenames; each receiver adds its own
+        slug_pref = f"{mode}_{base_slug}"
 
         # ── Step 1: QC histogram on raw CCI ──────────────────────────────
         dist_png = os.path.join(out_root, f"{slug_pref}_logscore_distribution_raw.png")
@@ -1223,29 +1211,35 @@ def process_csv_file(
         df_net.to_csv(net_cci_csv, index=False)
         print(f"    Saved network-filtered CCI → {os.path.basename(net_cci_csv)}")
 
-        # ── Step 3: allLR analysis (network-filtered) ─────────────────────
-        run_liver_analysis(
-            df_edges   = df_net,
-            tag        = ALL_TAG,
-            label      = "allLR (network-filtered)",
-            target     = target,
-            out_dir    = out_root,
-            slug_prefix= slug_pref,
-        )
-
-        # ── Step 4: secretedLigand analysis ──────────────────────────────
         # Now uses the `is_intracellular` flag from CCC v3.2+ instead of
         # cross-referencing a separate secreted-ligand DB.
         df_sec = filter_to_secreted_interactions(df_net)
         row["n_secreted"] = len(df_sec)
-        run_liver_analysis(
-            df_edges   = df_sec,
-            tag        = SEC_TAG,
-            label      = "secretedLigand (network + non-intracellular)",
-            target     = target,
-            out_dir    = out_root,
-            slug_prefix= slug_pref,
-        )
+
+        for k, target in enumerate(targets):
+            tgt_pref = f"{safe_slug(target)}_{slug_pref}"
+            # ── Step 3: allLR analysis (network-filtered) ─────────────────
+            run_liver_analysis(
+                df_edges     = df_net,
+                tag          = ALL_TAG,
+                label        = "allLR (network-filtered)",
+                target       = target,
+                out_dir      = out_root,
+                slug_prefix  = tgt_pref,
+                shared_prefix= slug_pref,
+                write_shared = k == 0,
+            )
+            # ── Step 4: secretedLigand analysis ──────────────────────────
+            run_liver_analysis(
+                df_edges     = df_sec,
+                tag          = SEC_TAG,
+                label        = "secretedLigand (network + non-intracellular)",
+                target       = target,
+                out_dir      = out_root,
+                slug_prefix  = tgt_pref,
+                shared_prefix= slug_pref,
+                write_shared = k == 0,
+            )
 
         manifest_rows.append(row)
 
@@ -1384,7 +1378,7 @@ def main():
 def _build_parser():
     import argparse
     p = argparse.ArgumentParser(
-        description="Filter CCI edges by phuEGO network support and rank ligands per CM-like target "
+        description="Filter CCI edges by phuEGO network support and rank ligands per receiver cell type "
                     "(cell2organoid script 06). Defaults are the original hard-coded settings.")
     p.add_argument("--results-dir", default=RESULTS,
                    help="Root holding <mode>/<dataset>_CCC_no_spatial/<keep-file>; outputs are written "
@@ -1397,10 +1391,8 @@ def _build_parser():
     p.add_argument("--conditions", nargs="+", default=sorted(KNOWN_CONDS),
                    help="Condition names; must match the phuEGO folder names and occur in the dataset folder name")
     p.add_argument("--kde-target", default=KDE_TARGET, help="phuEGO KDE folder to read")
-    p.add_argument("--cm-priority", nargs="+", default=list(CM_PRIORITY),
-                   help="Target labels tried in order (exact, then substring, case-insensitive)")
-    p.add_argument("--target-override", default=TARGET_OVERRIDE,
-                   help="Force this receiver label instead of the CM priority search")
+    p.add_argument("--targets", nargs="+", default=TARGETS,
+                   help="Receiver cell types of the ligand ranking (default: every receiver in the CCI file)")
     p.add_argument("--out-subdir", default=OUT_SUBDIR_NAME, help="Output folder created next to each CCI file")
     p.add_argument("--top-ligands", type=int, default=TOP_LIGANDS, help="Ligands kept in the rankings and plots")
     return p
@@ -1408,7 +1400,7 @@ def _build_parser():
 
 def _configure_from_args(args) -> None:
     global RESULTS, NEW_PHUEGO_ROOT, LR_DB_PATH, MODES, KEEP_FILE, KNOWN_CONDS
-    global KDE_TARGET, CM_PRIORITY, TARGET_OVERRIDE, OUT_SUBDIR_NAME, TOP_LIGANDS
+    global KDE_TARGET, TARGETS, OUT_SUBDIR_NAME, TOP_LIGANDS
     RESULTS         = args.results_dir
     NEW_PHUEGO_ROOT = args.phuego_root
     LR_DB_PATH      = args.lr_db
@@ -1416,8 +1408,7 @@ def _configure_from_args(args) -> None:
     KEEP_FILE       = args.keep_file
     KNOWN_CONDS     = set(args.conditions)
     KDE_TARGET      = args.kde_target
-    CM_PRIORITY     = list(args.cm_priority)
-    TARGET_OVERRIDE = args.target_override
+    TARGETS         = list(args.targets) if args.targets else None
     OUT_SUBDIR_NAME = args.out_subdir
     TOP_LIGANDS     = args.top_ligands
 

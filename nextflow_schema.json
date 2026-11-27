@@ -465,7 +465,7 @@
                 },
                 "ccc_targets": {
                     "type": "string",
-                    "description": "Receiver cell types of the ligand ranking in script 06, comma-separated; one ranking per receiver. By default the first cardiomyocyte-like label (ventr_cm, ventricular_cm, atrial_cm, cardiomyocyte, myocyte, cm).",
+                    "description": "Receiver cell types of the ligand ranking in script 06, comma-separated. By default ligands are ranked for every receiver cell type; the network filter always covers every sender and receiver.",
                     "pattern": "^[A-Za-z0-9_.+-]+(,[A-Za-z0-9_.+-]+)*$",
                     "fa_icon": "fas fa-font"
                 },

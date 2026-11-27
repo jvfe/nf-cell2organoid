@@ -17,7 +17,7 @@ workflow PHUEGO_NETWORKS {
     gobp_gmt       // path: GO Biological Process GMT
     bioplanet_gmt  // path: BioPlanet GMT
     reference      // string: control condition the others are compared with
-    ccc_targets    // list: receiver cell types of script 06; empty picks the cardiomyocyte-like label
+    ccc_targets    // list: receiver cell types of script 06's ligand ranking; empty ranks every receiver
 
     main:
 
@@ -31,19 +31,13 @@ workflow PHUEGO_NETWORKS {
 
     //
     // MODULE: CCI edges kept when ligand and receptor sit in the phuEGO networks, and the ligand
-    // ranking towards each receiver (script 06), one task per condition, mode and receiver
+    // ranking towards each receiver (script 06), one task per condition and mode
     //
-    def receivers = ccc_targets ?: [ '' ]
     CELL2ORGANOID_CCCAFTERPHUEGO(
-        ch_highconf.join(ch_networks, by: [0, 1]).combine(channel.fromList(receivers)),
+        ch_highconf.join(ch_networks, by: [0, 1]).map { meta, mode, cci, networks -> [ meta, mode, cci, networks, ccc_targets ] },
         ch_lr_db
     )
-
-    // the network-filtered edges (allLR/*__edges.csv), which the spatial mapping reads, are the
-    // same for every receiver, so these take the first receiver's folder
     def ch_ccc_phuego = CELL2ORGANOID_CCCAFTERPHUEGO.out.results
-        .filter { _meta, _mode, target, _dir -> target == receivers[0] }
-        .map { meta, mode, _target, dir -> [ meta, mode, dir ] }
 
     //
     // MODULE: pathway enrichment of the reference networks (script 09)
@@ -110,7 +104,7 @@ workflow PHUEGO_NETWORKS {
 
     emit:
     networks   = ch_networks                                    // channel: [ val(meta), val(mode), [ path(dir) ] ]
-    ccc_phuego = ch_ccc_phuego                                  // channel: [ val(meta), val(mode), path(dir) ], first receiver
+    ccc_phuego = ch_ccc_phuego                                  // channel: [ val(meta), val(mode), path(dir) ]
     enrichment = CELL2ORGANOID_ENRICHREFERENCE.out.tables       // channel: [ val(meta), path(dir) ]
     enrichment_diff = CELL2ORGANOID_ENRICHDIFF.out.tables       // channel: [ val(mode), path(dir) ]
     enrichment_bands = CELL2ORGANOID_ENRICHBANDS.out.tables     // channel: [ val(mode), path(dir) ]

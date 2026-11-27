@@ -41,7 +41,7 @@ workflow NF_CELL2ORGANOID {
     reference_condition // string: control condition the others are compared with (scripts 07 to 09)
     gobp_gmt           // string: GO Biological Process GMT (script 09)
     bioplanet_gmt      // string: BioPlanet GMT (script 09)
-    ccc_targets        // list: receiver cell types of script 06; empty picks the cardiomyocyte-like label
+    ccc_targets        // list: receiver cell types of script 06's ligand ranking; empty ranks every receiver
     multiqc_config
     multiqc_logo
     multiqc_methods_description

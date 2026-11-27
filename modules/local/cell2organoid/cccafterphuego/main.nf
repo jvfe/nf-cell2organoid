@@ -1,5 +1,5 @@
 process CELL2ORGANOID_CCCAFTERPHUEGO {
-    tag "${meta.id}:${mode}${target ? ":" + target : ""}"
+    tag "${meta.id}:${mode}"
     label 'process_low'
 
     conda "${moduleDir}/environment.yml"
@@ -8,12 +8,12 @@ process CELL2ORGANOID_CCCAFTERPHUEGO {
         : 'community.wave.seqera.io/library/gseapy_matplotlib_networkx_numpy_pruned:770b618478058bc4'}"
 
     input:
-    tuple val(meta), val(mode), path(cci), path(networks, stageAs: 'networks/*'), val(target)
+    tuple val(meta), val(mode), path(cci), path(networks, stageAs: 'networks/*'), val(targets)
     path lr_db
 
     output:
-    tuple val(meta), val(mode), val(target), path("ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors"), emit: results
-    tuple val(meta), val(mode), val(target), path("ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/allLR/*__edges.csv"), emit: edges, optional: true
+    tuple val(meta), val(mode), path("ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors"), emit: results
+    tuple val(meta), val(mode), path("ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/allLR/*__edges.csv"), emit: edges, optional: true
     tuple val("${task.process}"), val('python'), eval("python3 --version | sed 's/Python //'")                 , topic: versions, emit: versions_python
     tuple val("${task.process}"), val('pandas'), eval("python3 -c 'import pandas; print(pandas.__version__)'"), topic: versions, emit: versions_pandas
 
@@ -22,8 +22,8 @@ process CELL2ORGANOID_CCCAFTERPHUEGO {
 
     script:
     def args   = task.ext.args ?: ''
-    // empty: script 06 picks the cardiomyocyte-like label
-    def target_arg = target ? "--target-override ${target}" : ''
+    // receivers of the ligand ranking; empty: every receiver cell type in the CCI table
+    def target_arg = targets ? "--targets ${targets.join(' ')}" : ''
     def complex_rule = task.ext.complex_rule ?: 'exact'
     """
     # script 06 walks <root>/<condition>/<scope>/<run>/increased/<kde>/networks and writes next to the
