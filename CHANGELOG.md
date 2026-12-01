@@ -3,6 +3,22 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.5.0 - 2026-12-01
+
+### `Changed`
+
+- Tissue-agnostic: the scope is human data of any tissue (see the scope section of `docs/usage.md`). The scripts named after the heart or the authors' reference (NH) are renamed (`00_ccc.py`, `09_enrichment_reference.py`, `11_enrichment_diff_vs_reference.py`, `11b_enrichment_plots_vs_reference.py`), and the cardiac defaults, colour maps, paths and labels left in the scripts are gone; the analysis is unchanged
+- Outputs name the reference condition instead of `NH`: step 09 writes `ORxFDR__<reference>__alpha*`, `<reference>_top_pathways__*.png` and `decision_summary__<reference>_only.csv`, and its plots' legend and the step 11b heatmap title name the reference. The reference network's columns in steps 09 and 11 start with `ref_` instead of `NH_` (`ref_score`, `delta_ref_minus_dis`, `n_sig_ref`, ...); code that reads these tables needs the new names
+- Script 06's manifest is `phuego_validated_cci__manifest__*.csv`
+
+### `Fixed`
+
+- Step 12 stopped with "no significance column" when a cell type had no enriched term in some reference-vs-condition pair (step 11 then writes a table without the test columns); such pairs now count as no terms, and a cell type without any is skipped
+
+### `Added`
+
+- A pipeline test on the test cells relabelled as another tissue, with three conditions and a reference named `healthy`; it also runs step 12
+
 ## v1.4.0 - 2026-11-27
 
 ### `Added`

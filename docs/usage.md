@@ -300,7 +300,7 @@ with `git pull` in that folder.
 Pin the pipeline version with `-r` and keep the params file with the results:
 
 ```bash
-nextflow run /path/to/nf-cell2organoid -r v1.4.0 -profile singularity -params-file params.yaml
+nextflow run /path/to/nf-cell2organoid -r v1.5.0 -profile singularity -params-file params.yaml
 ```
 
 Nextflow 26.04 or later is required (`nf-schema` 2.8 casts the command-line strings of the
