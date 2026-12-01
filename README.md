@@ -18,14 +18,14 @@
 </p>
 
 **jvfe/nf-cell2organoid** is a Nextflow implementation of the
-[cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI) on single-cell RNA-seq data
-split into conditions. For every condition and cell type it scores ligand-receptor communication,
+[cell2organoid](bin/PROVENANCE.md) method (Iguaracy Sousa, EMBL-EBI) on human single-cell RNA-seq data
+of any tissue, split into conditions. For every condition and cell type it scores ligand-receptor communication,
 ranks the receptors each cell type receives through, scores transcription-factor activity, finds
 markers, and assembles seed sets. phuEGO then propagates each seed set over the protein network;
 the resulting networks filter the communication edges, are tested for pathway enrichment in the
 reference condition, and each other condition's networks are compared with the reference's for the
 pathways they gain and lose. The analysis scripts are the authors' own files in `bin/` (the
-version of 2026-11-20, under the file names the pipeline already used); script 06 received a
+version of 2026-11-20; scripts named after the heart were renamed); script 06 received a
 command line whose defaults are the original settings, scripts 00 and 02 one or a few options, and
 every change is listed in [bin/PROVENANCE.md](bin/PROVENANCE.md). The pipeline adds the plumbing:
 one process per script, per-process conda environments and containers, parameters with the
@@ -94,9 +94,12 @@ nextflow run /path/to/nf-cell2organoid \
 
 with `params.yaml` naming at least `input`, `outdir`, `reference_condition`, `collectri` and
 `phuego_support`. Every
-scientific parameter defaults to the value of the published cardiac run; the parameter groups
+scientific parameter defaults to the value of the published run (human heart); the parameter groups
 follow the scripts (`--help_full`). Nextflow 26.04 or later. `-profile test` needs nothing
 else: the test data are in `assets/test_data/`.
+
+The pipeline takes human data of any tissue; the scope and what the defaults were calibrated on
+are in [docs/usage.md](docs/usage.md#scope-human-data-any-tissue).
 
 At EMBL-EBI, `-profile codon` sets up the codon cluster (SLURM and Singularity); see
 [docs/usage.md](docs/usage.md).

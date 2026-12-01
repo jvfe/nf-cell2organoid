@@ -15,6 +15,23 @@ independently; 09 runs on `--reference_condition` alone, and 11, 11b and 12 comp
 conditions with it. The step numbers follow the authors' version of 2026-11-20 (see
 `bin/PROVENANCE.md`); their downstream analyses of the networks are not part of the pipeline.
 
+### Scope: human data, any tissue
+
+- **Any tissue.** No step assumes a tissue: the conditions, the reference condition and the cell
+  types all come from your samplesheet and h5ad files, and script 06 ranks ligands towards every
+  receiver cell type (`--ccc_targets` limits it). The method was developed on human heart
+  snRNA-seq, and the test data are heart subsets, but nothing in the code depends on that; the
+  test suite also runs the pipeline on the test data relabelled as another tissue.
+- **Human only.** The ligand-receptor table, CollecTRI, the UniProt-to-gene map, the gene-set
+  libraries and phuEGO's protein network (`support_data_045`) are all human. Mouse or other
+  data would need orthologue mapping and another network, which the pipeline does not do; give
+  it human gene symbols.
+- **Defaults.** The scientific defaults are the published run's, calibrated on human heart
+  snRNA-seq (about 35,000 to 41,000 nuclei per condition). They are the method and apply to
+  any tissue, but the detection floor of script 00 (`--pct_pos_floor`, 0.10) assumes a
+  reasonably deep dataset: with few genes per cell, check how often known ligands and
+  receptors are detected before running (see the parameter's help).
+
 ## Samplesheet input
 
 ```bash
@@ -104,11 +121,11 @@ By default the pipeline uses no spatial information, even when `--spatial_input`
 
 ## Reference tables
 
-Nothing is fetched from the network during a run, so two tables have to be provided:
+Nothing is fetched from the network during a run, so the CollecTRI table has to be provided
+(the gene-set libraries ship in `assets/gene_sets/`):
 
 ```bash
 --collectri collectri_human.csv      # columns source,target,mor,weight
---reactome_gmt Reactome_Pathways_2024.gmt
 ```
 
 Export CollecTRI once on a machine with network access:
@@ -117,14 +134,6 @@ Export CollecTRI once on a machine with network access:
 import decoupler as dc
 net = dc.op.collectri(organism="human")
 net.assign(weight=net["mor"]).to_csv("collectri_human.csv", index=False)
-```
-
-Download the Reactome library once (a URL also works as the parameter value, Nextflow stages
-it):
-
-```bash
-curl -o Reactome_Pathways_2024.gmt \
-  'https://maayanlab.cloud/Enrichr/geneSetLibrary?mode=text&libraryName=Reactome_Pathways_2024'
 ```
 
 `--lr_db` and `--uniprot_map` default to the cell2organoid tables shipped in `assets/`.
@@ -141,8 +150,8 @@ per seed; the `gic*` and `consensus*` folders are not read. The folder is linked
 not copied, so keep it on storage the compute nodes see. phuEGO reads the 1,000 random networks
 once per seed set, so its tasks are I/O-bound and run on one CPU each.
 
-The same stage also needs `--reference_condition`, the samplesheet condition used as control (the
-authors' `NH`). The enrichment analyses after phuEGO read three Enrichr libraries,
+The same stage also needs `--reference_condition`, the samplesheet condition used as control (for
+example `control` or `healthy`). The enrichment analyses after phuEGO read three Enrichr libraries,
 `Reactome_Pathways_2024` (`--reactome_gmt`), `GO_Biological_Process_2025` (`--gobp_gmt`) and
 `BioPlanet_2019` (`--bioplanet_gmt`), which the pipeline ships in `assets/gene_sets/`: Enrichr
 changes a library's contents without renaming it, so a fixed copy keeps runs comparable (see
@@ -239,7 +248,7 @@ nextflow run jvfe/nf-cell2organoid \
    --outdir <OUTDIR>
 ```
 
-The defaults of every scientific parameter are the values of the published cardiac run of
+The defaults of every scientific parameter are the values of the published run of
 cell2organoid (`nextflow run jvfe/nf-cell2organoid --help_full` lists them). Prefer a params file
 over command-line flags: it keeps a run reproducible, and since Nextflow 26.04 every
 command-line value arrives as a string (the pipeline casts them against the schema, but a

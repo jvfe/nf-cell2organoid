@@ -142,7 +142,7 @@
             "title": "Communication scoring (script 00)",
             "type": "object",
             "fa_icon": "fas fa-exchange-alt",
-            "description": "Parameters of the cell-cell communication scoring with competition, receptor saturation and a permutation null. Defaults are the values of the published cardiac run.",
+            "description": "Parameters of the cell-cell communication scoring with competition, receptor saturation and a permutation null. Defaults are the values of the published run (calibrated on human heart snRNA-seq).",
             "properties": {
                 "abundance_modes": {
                     "type": "string",
@@ -158,7 +158,7 @@
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": 0,
                     "maximum": 1,
-                    "help_text": "The cardiac run used 0.10. Shallow datasets (low genes per cell) may need a lower floor; check the detection fractions of known ligands and receptors first."
+                    "help_text": "The published run (human heart snRNA-seq) used 0.10. Shallow datasets (low genes per cell) may need a lower floor; check the detection fractions of known ligands and receptors first."
                 },
                 "z_threshold": {
                     "type": "number",
@@ -454,7 +454,7 @@
             "properties": {
                 "reference_condition": {
                     "type": "string",
-                    "description": "Condition the others are compared with (the authors' NH); must be a condition of the samplesheet.",
+                    "description": "Condition the others are compared with (e.g. healthy controls); must be a condition of the samplesheet.",
                     "fa_icon": "fas fa-font"
                 },
                 "ccc_kde_target": {
@@ -680,7 +680,7 @@
                 "pipelines_testdata_base_path": {
                     "type": "string",
                     "fa_icon": "far fa-check-circle",
-                    "description": "Base path of the test data (the Kuppe 2022 subsets shipped in assets/test_data/).",
+                    "description": "Base path of the test data (the Kuppe 2022 heart subsets shipped in assets/test_data/).",
                     "default": "${projectDir}/assets/test_data/",
                     "hidden": true
                 },

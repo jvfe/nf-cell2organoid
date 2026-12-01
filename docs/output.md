@@ -144,8 +144,8 @@ of rare cell types.
 <summary>Output files</summary>
 
 - `enrichment_reference/<reference condition>/`
-  - `tables/new/<mode>/<KDE>/<library>/<cell type>/ORxFDR__NH__alpha<alpha>__{ALL,top20,plot_top20}.csv`: over-representation of the network genes of each control cell type in Reactome, GO BP and BioPlanet, scored as log2(odds ratio) × −log10(FDR). The `NH` in the file name is the authors' and stands for the reference condition.
-  - `tables/decision_summary__NH_only.csv`: one row per network, library and cell type.
+  - `tables/new/<mode>/<KDE>/<library>/<cell type>/ORxFDR__<reference>__alpha<alpha>__{ALL,top20,plot_top20}.csv`: over-representation of the network genes of each reference cell type in Reactome, GO BP and BioPlanet, scored as log2(odds ratio) × −log10(FDR).
+  - `tables/decision_summary__<reference>_only.csv`: one row per network, library and cell type.
   - `figures/`: top-term bar plots.
   - `universe/`: the protein and gene background, every protein of the phuEGO support data; step 11 reuses the gene universe.
 
@@ -157,7 +157,7 @@ of rare cell types.
 <summary>Output files</summary>
 
 - `enrichment_diff/` (step 11, one run per mode, KDE folder `--ccc_kde_target`)
-  - `<mode>/<KDE>/<library>/<cell type>/ORxFDR__<reference>_vs_<condition>__alpha<alpha>__ALL.csv`: every term enriched (FDR ≤ `--enrich_alpha`) in the reference's or the condition's network of the cell type, with both enrichment scores (log2 odds ratio × −log10 FDR), their difference `delta_NH_minus_dis` (reference minus condition; the `NH` in the column name is the authors'), the Fisher test on the genes found in only one network (`a_hits` … `d_rest`, `diff_OR`, `p_diff`, `q_diff`) and `sig_diff`. Libraries: `Reactome`, `GO_BP`, `BioPlanet`.
+  - `<mode>/<KDE>/<library>/<cell type>/ORxFDR__<reference>_vs_<condition>__alpha<alpha>__ALL.csv`: every term enriched (FDR ≤ `--enrich_alpha`) in the reference's or the condition's network of the cell type, with both enrichment scores (log2 odds ratio × −log10 FDR), their difference `delta_ref_minus_dis` (reference minus condition; columns of the reference network start with `ref_`, those of the condition with `dis_`), the Fisher test on the genes found in only one network (`a_hits` … `d_rest`, `diff_OR`, `p_diff`, `q_diff`) and `sig_diff`. Libraries: `Reactome`, `GO_BP`, `BioPlanet`.
   - `decision_summary__<reference>_vs_diseases_fisher__<mode>.csv`: one row per cell type, condition and library with the network sizes, the genes unique to each network, the terms tested and the differential terms in each direction.
 - `enrichment_diff/plots/<mode>/` (step 11b, one run per mode)
   - `figures/<mode>/<KDE>/<library>/<cell type>/`: mirror plots of the reference against each condition (`mirror__…__top<n>.png`, and split by direction), against all conditions together, and a heatmap of the score differences; stars mark `sig_diff`.
