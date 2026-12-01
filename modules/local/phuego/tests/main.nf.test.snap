@@ -1,0 +1,45 @@
+{
+    "seed list - sc preset - phuEGO's receptor/TF layers": {
+        "content": [
+            "seeds.txt:md5,7a69e66e3198813fb51a4938ff9e7e84",
+            "dropped.txt:md5,5533963c60f84674b7ae8626358a56cb",
+            [
+                [
+                    "PHUEGO",
+                    "phuego",
+                    "2.0.0"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-01T16:13:06.657919512",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    },
+    "seed list - phospho preset - stub": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "sample_a"
+                    },
+                    "sample_a"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "sample_a"
+                    },
+                    "sample_a"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-01T16:13:45.643289566",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

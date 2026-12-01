@@ -1,0 +1,125 @@
+nextflow_process {
+
+    name "Test Process PHUEGO"
+    script "../main.nf"
+    process "PHUEGO"
+
+    tag "modules"
+    tag "modules_local"
+    tag "phuego"
+
+    test("seed list - sc preset - phuEGO's receptor/TF layers") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'sample_a' ],
+                    file("${baseDir}/assets/test_data/seed_lists/sample_a.txt", checkIfExists: true),
+                    []
+                ]
+                input[1] = file("${baseDir}/assets/test_data/phuego_support", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def prep = process.out.prep[0][1]
+            def net  = process.out.network[0][1]
+            assertAll(
+                { assert process.success },
+                // the accession without support data is dropped, the other 24 propagate
+                { assert path("${prep}/seed_summary.tsv").readLines().containsAll(['kept\t24', 'dropped\t1', 'increased\t18', 'decreased\t6']) },
+                { assert path("${prep}/dropped.txt").text.contains('Q00000\t1.5\tno resnikbma similarity') },
+                { assert !path("${prep}/support_shadow").exists() },
+                { assert path("${net}/optimization_results.txt").exists() },
+                { assert path("${net}/increased/KDE_optimal/networks/module_net_edgelist.csv").exists() },
+                { assert path("${net}/decreased/KDE_0.7/networks/module_net_edgelist.csv").exists() },
+                { assert snapshot(
+                    path("${prep}/seeds.txt"),
+                    path("${prep}/dropped.txt"),
+                    process.out.versions_phuego
+                ).match() }
+            )
+        }
+    }
+
+    test("seed list - own layer file") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'sample_b' ],
+                    file("${baseDir}/assets/test_data/seed_lists/sample_b.txt", checkIfExists: true),
+                    file("${baseDir}/assets/test_data/seed_lists/sample_b_layers.txt", checkIfExists: true)
+                ]
+                input[1] = file("${baseDir}/assets/test_data/phuego_support", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def prep = process.out.prep[0][1]
+            assertAll(
+                { assert process.success },
+                { assert path("${prep}/layers.txt").readLines().size() == 1 },
+                { assert path("${prep}/seed_summary.tsv").readLines().contains('layer:receptors\t6') },
+                { assert process.out.network.size() == 1 }
+            )
+        }
+    }
+
+    test("seed list - too few supported seeds - skipped") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'too_few' ],
+                    file("${baseDir}/assets/test_data/seed_lists/too_few.txt", checkIfExists: true),
+                    []
+                ]
+                input[1] = file("${baseDir}/assets/test_data/phuego_support", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.network.isEmpty() },
+                { assert path("${process.out.prep[0][1]}/skipped.txt").exists() }
+            )
+        }
+    }
+
+    test("seed list - phospho preset - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                phuego_preset = 'phospho'
+                seeds         = "${baseDir}/assets/test_data/samplesheet_seeds.csv"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id: 'sample_a' ],
+                    file("${baseDir}/assets/test_data/seed_lists/sample_a.txt", checkIfExists: true),
+                    []
+                ]
+                input[1] = file("${baseDir}/assets/test_data/phuego_support", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out.network.collect { meta, f -> [ meta, file(f).name ] }, process.out.prep.collect { meta, f -> [ meta, file(f).name ] }).match() }
+            )
+        }
+    }
+}

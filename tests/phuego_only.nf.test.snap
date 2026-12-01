@@ -1,0 +1,14 @@
+{
+    "--seeds with the test seed lists, sc preset": {
+        "content": [
+            "seeds.txt:md5,7a69e66e3198813fb51a4938ff9e7e84",
+            "layers.txt:md5,0ccda69aa87077f288be8c6280818fe7",
+            "skipped.txt:md5,adb09a35460cd32a2184db12c55c15f0"
+        ],
+        "timestamp": "2026-12-01T16:15:39.039965783",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}

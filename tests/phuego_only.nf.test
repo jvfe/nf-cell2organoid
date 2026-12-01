@@ -1,0 +1,79 @@
+nextflow_pipeline {
+
+    name "Test pipeline: phuEGO only"
+    script "../main.nf"
+    tag "pipeline"
+    tag "phuego_only"
+
+    test("--seeds with the test seed lists, sc preset") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                input  = null
+                seeds  = "${projectDir}/assets/test_data/samplesheet_seeds.csv"
+            }
+        }
+
+        then {
+            def paths = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*'])*.toString()
+            assert workflow.success
+            assertAll(
+                // phuEGO and nothing else
+                { assert paths.every { it.tokenize('/')[0] in ['phuego', 'phuego_input', 'multiqc', 'pipeline_info'] } },
+                { assert path("$outputDir/phuego/sample_a/increased/KDE_optimal/networks/module_net_edgelist.csv").exists() },
+                { assert path("$outputDir/phuego/sample_b/optimization_results.txt").exists() },
+                { assert path("$outputDir/phuego_input/sample_b/layers.txt").exists() },
+                // too few supported seeds: reported, not run
+                { assert path("$outputDir/phuego_input/too_few/skipped.txt").exists() },
+                { assert !new File("$outputDir/phuego/too_few").exists() },
+                { assert path("$outputDir/pipeline_info/nf_cell2organoid_software_mqc_versions.yml").text.contains('phuego: 2.0.0') },
+                { assert snapshot(
+                    path("$outputDir/phuego_input/sample_a/seeds.txt"),
+                    path("$outputDir/phuego_input/sample_b/layers.txt"),
+                    path("$outputDir/phuego_input/too_few/skipped.txt")
+                ).match() }
+            )
+        }
+    }
+
+    test("-profile test --analysis phuego: the seed steps, then phuEGO, and nothing after") {
+
+        when {
+            params {
+                outdir   = "$outputDir"
+                analysis = 'phuego'
+            }
+        }
+
+        then {
+            def paths = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*'])*.toString()
+            def tops  = paths.collect { it.tokenize('/')[0] }.unique()
+            assert workflow.success
+            assertAll(
+                { assert tops.containsAll(['ccc', 'receptor_activity', 'degs', 'tf_activity', 'seeds', 'phuego', 'phuego_input']) },
+                // nothing from step 06 on
+                { assert tops.intersect(['ccc_after_phuego', 'enrichment_reference', 'enrichment_diff', 'enrichment_bands']).isEmpty() },
+                { assert paths.any { it ==~ /phuego\/control\/global\/[^\/]+\/increased\/KDE_optimal\/networks\/module_net_edgelist\.csv/ } },
+                // the layer file is written from the seed CSV's seed_source, as in script 05
+                { assert paths.any { it ==~ /phuego_input\/control\/global\/[^\/]+\/layers\.txt/ } },
+                { assert path("$outputDir/pipeline_info/nf_cell2organoid_software_mqc_versions.yml").text.contains('phuego: 2.0.0') }
+            )
+        }
+    }
+
+    test("--input and --seeds together fail at the start") {
+
+        when {
+            params {
+                outdir = "$outputDir"
+                seeds  = "${projectDir}/assets/test_data/samplesheet_seeds.csv"
+            }
+        }
+
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).any { it.contains('--input (h5ads) and --seeds (seed lists) are two different runs') }
+        }
+    }
+}

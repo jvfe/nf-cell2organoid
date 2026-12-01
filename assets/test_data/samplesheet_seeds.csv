@@ -1,0 +1,4 @@
+sample,seeds,layers
+sample_a,seed_lists/sample_a.txt,
+sample_b,seed_lists/sample_b.txt,seed_lists/sample_b_layers.txt
+too_few,seed_lists/too_few.txt,
