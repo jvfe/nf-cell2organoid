@@ -127,6 +127,19 @@ of rare cell types.
 
 </details>
 
+### phuEGO only
+
+<details markdown="1">
+<summary>Output files</summary>
+
+Runs with `--seeds` or `--analysis phuego` (see [usage](usage.md#running-phuego-alone)) write
+phuEGO 2.0.0 results and nothing after them.
+
+- `phuego/<sample>/` (`--seeds`) or `phuego/<condition>/<mode>/<seed file stem>/` (`--analysis phuego`): the phuEGO result, laid out as above; `decreased/` holds the networks of negatively scored seeds. `optimization_results.txt` gives the KDE cutoff phuEGO chose for each direction (`KDE_optimal/`).
+- `phuego_input/<sample>/` (or the same path as the result): `seeds.txt`, the seeds given to phuEGO; `dropped.txt`, the others with the reason (no similarity file in the support data, a score of 0, a score that is not a number); `layers.txt`, the layer file cut to the seeds, when there is one; `seed_summary.tsv`, the counts; and `skipped.txt` when fewer than 5 seeds remained and phuEGO was not run.
+
+</details>
+
 ### Communication after phuEGO
 
 <details markdown="1">

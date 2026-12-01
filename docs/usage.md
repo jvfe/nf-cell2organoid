@@ -182,6 +182,54 @@ cell type into four bands, common and condition-specific, more enriched in the r
 conditions; the condition-specific bands compare each condition with the mean of the others, so
 step 12 runs only with at least two conditions besides the reference.
 
+## Running phuEGO alone
+
+The pipeline can also build phuEGO networks without the rest of the analysis. These runs use
+phuEGO 2.0.0 (vendored in `modules/local/phuego/` until it is on PyPI); the full analysis keeps
+`phuego2` 2.0.1, the version of the published method. Both routes need `--phuego_support`, and
+neither runs steps 06, 09, 11, 11b or 12, so they need no `--reference_condition`.
+
+**Your own seed lists (`--seeds`)**, e.g. from phosphoproteomics, bulk differential expression or
+your own single-cell analysis. `--seeds` replaces `--input` (giving both is an error): a
+comma-separated samplesheet with the columns
+
+- `sample`: a name used in output paths (letters, digits, `_`, `.`, `-`);
+- `seeds`: a tab-separated file without a header, the UniProt accession and the score of each
+  protein. Positive scores seed the `increased` networks, negative ones the `decreased`; scores of
+  0 are dropped. Each accession may appear once;
+- `layers` (optional): phuEGO's layer file, up to two lines of a layer name and its accessions,
+  tab-separated. It replaces the preset's layer division.
+
+```csv title="seeds.csv"
+sample,seeds,layers
+egf_15min,egf_15min.txt,
+my_bulk_de,bulk_de_seeds.txt,bulk_de_layers.txt
+```
+
+`--phuego_preset` sets every phuEGO option at once, so runs stay comparable:
+
+| Preset | For | phuEGO options |
+|---|---|---|
+| `sc` (default) | seeds from single-cell or other expression data | the full analysis's: `--phuego_semsim` (resnikbma), `-ld sc` (receptors, TFs, the rest), `--phuego_damping_seed`, `--phuego_kde_cutoff`, `--phuego_fisher_geneset` |
+| `phospho` | phosphoproteomics | phuEGO's defaults: gic similarity, `-ld phos` (tyrosine kinases, ser/thr kinases, the rest), `-k optimal`, `-fg K` |
+
+The `phospho` preset reads the `gic*` files of `support_data_045` instead of the `resnikbma*` ones.
+Seeds without a similarity file in the support data are dropped and listed with the reason in
+`phuego_input/<sample>/dropped.txt`; a list with fewer than 5 remaining seeds is not run
+(`skipped.txt`), as in the full analysis.
+
+```bash
+nextflow run jvfe/nf-cell2organoid -r v1.6.0 -profile <docker/singularity/institute> \
+    --seeds seeds.csv --phuego_preset phospho --phuego_support /path/to/support_data_045 \
+    --outdir results
+```
+
+**From h5ads (`--input` with `--analysis phuego`)**: the pipeline's own seed protocol (steps 00 to
+04 and 07b: communication scoring, receptor and TF activity, markers and seed sets) on the
+samplesheet of [Samplesheet input](#samplesheet-input), then phuEGO 2.0.0 on each seed set with the
+`sc` preset and the receptor and TF layers of the seed set, and nothing after. It needs
+`--collectri` but no `--reference_condition`, and no spatial mode.
+
 ## TF activity and seed sets
 
 Script 02 scores TF activity with decoupler ULM on CollecTRI on the log-normalised layer

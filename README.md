@@ -104,6 +104,13 @@ are in [docs/usage.md](docs/usage.md#scope-human-data-any-tissue).
 At EMBL-EBI, `-profile codon` sets up the codon cluster (SLURM and Singularity); see
 [docs/usage.md](docs/usage.md).
 
+### phuEGO alone
+
+To build phuEGO networks without the rest of the analysis, give your own seed lists with
+`--seeds` (with the `sc` or `phospho` preset), or your h5ads with `--input --analysis phuego` (the
+pipeline's seed protocol, then phuEGO). These runs use phuEGO 2.0.0; see
+[docs/usage.md](docs/usage.md#running-phuego-alone).
+
 ### Run it with an agent
 
 New to Nextflow? [nf-cell2organoid-agent](https://github.com/jvfe/nf-cell2organoid-agent) checks
