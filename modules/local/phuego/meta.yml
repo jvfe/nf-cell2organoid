@@ -1,0 +1,77 @@
+name: phuego
+description: Run phuEGO 2.0.0 on one seed list (phuEGO-only runs), after keeping the seeds the support data can propagate from
+keywords:
+  - phuego
+  - network propagation
+  - signalling networks
+tools:
+  - phuego:
+      description: "phuEGO network propagation and ego-network decomposition; version 2.0.0 vendored in resources/usr/bin/phuego_pkg from haoqichen20/phuego branch v2 at commit 13e847c, unchanged, until it is published on PyPI (see bin/PROVENANCE.md)"
+      homepage: https://github.com/haoqichen20/phuego
+      documentation: https://phuego.readthedocs.io/en/latest/
+      doi: 10.1016/j.mcpro.2024.100771
+      licence: ["GPL-3.0-only"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: Groovy map with the sample, e.g. [ id:'sample_a' ]; meta.run, when set, is the results' path under phuego/ (default meta.id)
+    - seeds:
+        type: file
+        description: Seed list, either phuEGO's format (UniProt accession<TAB>score, no header) or a step 07b seed CSV (Protein,SYMBOL,RWRS,seed_source)
+        pattern: "*.{txt,tsv,csv}"
+        ontologies:
+          - edam: http://edamontology.org/format_3475
+    - layers:
+        type: file
+        description: Optional phuEGO layer file (up to two lines of layer name<TAB>accessions); [] when not given
+        pattern: "*.{txt,tsv}"
+        ontologies: []
+  - support_dir:
+      type: directory
+      description: phuEGO support data folder (support_data_045)
+      pattern: "*"
+      ontologies: []
+output:
+  network:
+    - - meta:
+          type: map
+          description: Groovy map with the sample
+      - phuego/${meta.run ?: meta.id}:
+          type: directory
+          description: phuEGO results (increased/ and decreased/ with KDE networks and modules, optimization_results.txt); absent when fewer than 5 supported seeds remain
+          pattern: "phuego/*"
+          ontologies: []
+  prep:
+    - - meta:
+          type: map
+          description: Groovy map with the sample
+      - prep/${meta.run ?: meta.id}:
+          type: directory
+          description: Seeds and layer file given to phuEGO, the dropped seeds with the reason, seed_summary.tsv, and skipped.txt when phuEGO was not run
+          pattern: "prep/*"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: string
+          description: Python version
+  versions_phuego:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - phuego:
+          type: string
+          description: Tool name
+      - "phuego --version | sed 's/.*version //'":
+          type: string
+          description: phuEGO version
+authors:
+  - "@jvfe"
+maintainers:
+  - "@jvfe"

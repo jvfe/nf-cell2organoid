@@ -39,6 +39,7 @@ unchanged. Each row lists these edits under "tissue-agnostic", and the MD5 befor
 | `check_lognorm.py` | this pipeline | preflight that the h5ad has the cell-type column and a log-scaled layer (formerly a heredoc in the SLURM driver) | |
 | `check_spatial.py` | this pipeline | preflight of the Visium slides of a condition against its single-cell h5ad (coordinates, in-tissue spots, abundance columns matching the labels, shared gene symbols), using the slide helpers of `compute_spatial_prior.py` | |
 | `make_test_visium.py` | this pipeline | cuts the small Visium test slides in `assets/test_data/` from deconvolved Kuppe slides | |
+| `prepare_seed_list.py` | this pipeline | prepares one seed list for a phuEGO-only run (module `PHUEGO`): steps 0 to 2 of `05_prepare_phuego_input.sh` (the seeds with a similarity file, the layer file cut to them, the shadow support folder, `skipped.txt` below 5 seeds) for any semantic similarity, from a phuEGO seed file or a step 07b seed CSV; duplicated accessions and more than two layers are errors | |
 | `make_test_phuego_support.py` | this pipeline | cuts the small phuEGO support folder of the test profile (`assets/test_data/phuego_support/`) from `support_data_045`: the test seeds and their strongest network neighbours, the network, mean/SD, UniProt map and Fisher gene sets restricted to them, the seeds' similarity files, and degree-preserving rewirings of the cut network as the random networks | |
 | `filter_lr_db.py` | this pipeline (sjogren_downstream `scripts/cell2organoid/`) | removes ligand-receptor rows whose receptor, or any `_`-joined subunit, is in an exclusion list | |
 | `filter_markers.py` | this pipeline (sjogren_downstream `scripts/cell2organoid/`) | removes depth-artefact genes (ribosomal, heat-shock, tubulin, proteasome, mitochondrial, translation factors) from the script 03 marker tables | |
@@ -72,6 +73,16 @@ pipeline step reads the graphml files.
 
 (An earlier version of this file gave `8607193f48cd49888ea6719b1695eac2` for the unchanged package,
 computed with a command that was not recorded.)
+
+phuEGO 2.0.0 (the phuEGO package rewritten for single-cell data: `-ld sc`, the optimal KDE
+cutoff search, input validation; Giudice, Chen, Koutsandreas, Petsalaki and Cavalcante, EMBL-EBI)
+runs the phuEGO-only routes (`--seeds`, `--analysis phuego`); the full analysis keeps `phuego2`
+2.0.1. It is not on PyPI yet, so it is vendored unchanged from haoqichen20/phuego, branch `v2`,
+commit `13e847c` ("chore: release 2.0.0 metadata"), in
+`modules/local/phuego/resources/usr/bin/phuego_pkg/phuego/`, with a launcher `phuego` in
+`resources/usr/bin/` and its licence (GPL-3.0-only) in `modules/local/phuego/resources/LICENSE_phuego`.
+Package MD5 (`LC_ALL=C md5sum *.py | sort | md5sum` in `phuego/`): `7c041e72b6b92b923b237cbb3d52fefc`,
+the same as the commit's. Once it is published, the module installs it from PyPI instead.
 
 Licence: the original scripts were shared without a licence file. Redistribution terms are
 being confirmed with the author; until then this repository stays private.
