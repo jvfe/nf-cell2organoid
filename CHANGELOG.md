@@ -3,6 +3,20 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.6.0 - 2026-12-01
+
+### `Added`
+
+- phuEGO alone, with phuEGO 2.0.0 (vendored in `modules/local/phuego/` until it is on PyPI; the full analysis keeps `phuego2` 2.0.1). Two routes, both without the steps after phuEGO:
+  - `--seeds`: a samplesheet of the user's own seed lists (`sample,seeds[,layers]`; UniProt accession and score), instead of `--input`, with `--phuego_preset` `sc` (the full analysis's phuEGO settings) or `phospho` (phuEGO's defaults: gic similarity, kinase layers); each preset fixes every phuEGO option
+  - `--input` with `--analysis phuego`: the seed steps (00 to 04 and 07b), then phuEGO 2.0.0 on each seed set
+- `bin/prepare_seed_list.py`: script 05's seed filter (seeds with a similarity file, at least 5) for any similarity, from a phuEGO seed file or a step 07b seed CSV
+- The `test_phuego` profile and tests of both routes; the test support folder gains `receptor_tf.txt` and `pfam_domains.txt` from `support_data_045`
+
+### `Changed`
+
+- `--input`, `--collectri` and `--reference_condition` are no longer required by the schema; the pipeline checks at the start what each route needs (`--input` or `--seeds`; `--collectri` with `--input`; `--reference_condition` for the full analysis)
+
 ## v1.5.0 - 2026-12-01
 
 ### `Changed`
