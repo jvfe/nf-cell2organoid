@@ -196,7 +196,10 @@ comma-separated samplesheet with the columns
 - `sample`: a name used in output paths (letters, digits, `_`, `.`, `-`);
 - `seeds`: a tab-separated file without a header, the UniProt accession and the score of each
   protein. Positive scores seed the `increased` networks, negative ones the `decreased`; scores of
-  0 are dropped. Each accession may appear once;
+  0 are dropped. An accession may appear once per direction: with both a positive and a negative
+  score (a phosphoprotein with sites going up and down) it seeds both networks, as in phuEGO. If it
+  is repeated in one direction, the score of largest magnitude is kept and the other lines are
+  listed in `dropped.txt`;
 - `layers` (optional): phuEGO's layer file, up to two lines of a layer name and its accessions,
   tab-separated. It replaces the preset's layer division.
 

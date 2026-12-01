@@ -19,8 +19,11 @@ Writes into --out:
   support_shadow/     the support folder linked whole, with <semsim>_sim/ cut to seeds.txt (phuEGO -sf)
   skipped.txt         only when fewer than 5 seeds remain; phuEGO is then not run
 
-A duplicated accession or a layer file of more than two layers is an error: phuEGO would keep one
-score silently, or ignore the extra layers.
+An accession may appear twice with opposite signs (a phosphoprotein with sites going up and down):
+phuEGO then seeds it in both directions. Within one direction phuEGO keeps whichever line comes
+last; here the largest |score| is kept, so the result does not depend on the row order, and the
+other lines go to dropped.txt. A layer file of more than two layers is an error: phuEGO would ignore
+the extra layers.
 """
 import argparse
 import csv
@@ -86,12 +89,20 @@ with open(a.seeds, newline="") as fh:
                 continue
             rows.append((acc, score))
 
-seen, dups = set(), set()
-for acc, _ in rows:
-    (dups if acc in seen else seen).add(acc)
-if dups:
-    sys.exit(f"{a.seeds}: accessions listed more than once: {', '.join(sorted(dups)[:10])}"
-             " (keep one score per protein)")
+# one score per accession and direction (phuEGO's seeds_pos / seeds_neg), the largest |score|
+n_rows = len(rows) + len(dropped)
+best = {}
+for i, (acc, score) in enumerate(rows):
+    key = (acc, (score > 0) - (score < 0)) if score else (acc, 0, i)   # zero scores are dropped below
+    if key not in best or abs(score) > abs(rows[best[key]][1]):
+        best[key] = i
+keep = set(best.values())
+direction = {1: "increased", -1: "decreased"}
+for i, (acc, score) in enumerate(rows):
+    if i not in keep:
+        sign = (score > 0) - (score < 0)
+        dropped.append((acc, score, f"repeated: the {direction[sign]} score of largest magnitude is kept"))
+rows = [r for i, r in enumerate(rows) if i in keep]
 
 if a.layers:
     with open(a.layers) as fh:
@@ -125,7 +136,7 @@ with open(os.path.join(a.out, "dropped.txt"), "w") as fh:
     fh.writelines(f"{acc}\t{score}\t{why}\n" for acc, score, why in dropped)
 
 kept_ids = {acc for acc, _ in kept}
-summary = [("rows", len(rows) + sum(1 for d in dropped if d[2] == "invalid score")),
+summary = [("rows", n_rows),
            ("kept", len(kept)), ("dropped", len(dropped)),
            ("increased", sum(1 for _, s in kept if s > 0)), ("decreased", sum(1 for _, s in kept if s < 0))]
 if layers:
