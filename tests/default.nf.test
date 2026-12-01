@@ -31,6 +31,36 @@ nextflow_pipeline {
         }
     }
 
+    test("-profile test, another tissue: relabelled cells, three conditions, reference 'healthy'") {
+
+        // the test cells with liver-like labels and conditions named neither control nor NH:
+        // nothing may depend on cardiac names, and with two conditions besides the reference
+        // step 12 runs too
+        when {
+            params {
+                outdir              = "$outputDir"
+                input               = "${projectDir}/assets/test_data/samplesheet_other_tissue.csv"
+                reference_condition = 'healthy'
+            }
+        }
+
+        then {
+            def paths = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*'])*.toString()
+            def receivers = paths.findAll { it ==~ /ccc_after_phuego\/global\/healthy\/.*\/allLR\/[^\/]+_ligand_rank\.csv/ && !it.contains('_autocrine_') && !it.contains('_paracrine_') }
+                                 .collect { it.tokenize('/')[-1].tokenize('_')[0] }.unique()
+            def cardiac = paths.findAll { p -> p.toLowerCase() =~ /cardi|heart/ || p.tokenize('/_.-').contains('NH') }
+            assert workflow.success
+            assertAll(
+                { assert cardiac.isEmpty() },
+                { assert receivers.size() >= 2 },
+                { assert receivers.every { it in ['Hepatocyte', 'LSEC-like', 'Stellate', 'Kupffer.cell', 'Cholangiocyte'] } },
+                { assert path("$outputDir/enrichment_reference/healthy/tables/decision_summary__healthy_only.csv").exists() },
+                { assert path("$outputDir/enrichment_diff/decision_summary__healthy_vs_diseases_fisher__global.csv").readLines().size() > 1 },
+                { assert path("$outputDir/enrichment_bands/global/tables/ALL_celltypes__organized_long.csv").exists() }
+            )
+        }
+    }
+
     test("-profile test --abundance_modes global,within_ct (stub)") {
 
         options "-stub"

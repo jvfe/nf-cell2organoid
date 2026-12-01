@@ -1,0 +1,4 @@
+condition,h5ad
+healthy,other_tissue_healthy.h5ad
+disease_a,other_tissue_disease.h5ad
+disease_b,other_tissue_disease.h5ad
