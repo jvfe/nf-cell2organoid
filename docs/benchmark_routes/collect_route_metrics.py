@@ -126,7 +126,7 @@ write(pd.concat(frames, ignore_index=True).drop_duplicates(), "ccc06_edges_all.c
 frames = []
 for arm in ARMS:
     for f in glob.glob(os.path.join(res(arm), "enrichment_reference", "*", "tables", "new", "global", a.kde, "*", "*",
-                                    "ORxFDR__NH__alpha*__top20.csv")):
+                                    "ORxFDR__*__alpha*__top20.csv")):
         parts = f.split(os.sep)
         d = pd.read_csv(f)
         d.insert(0, "cell_type", parts[-2].replace("_no_ST", ""))

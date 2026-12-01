@@ -35,7 +35,7 @@ process CELL2ORGANOID_ENRICHDIFFPLOTS {
     alpha=\${alpha%__ALL.csv}
 
     export MPLBACKEND=Agg
-    11b_enrichment_plots_vs_NH.py \\
+    11b_enrichment_plots_vs_reference.py \\
         --tab_root enrichment_diff_plots/tables \\
         --fig_dir enrichment_diff_plots/figures \\
         --baseline ${reference} \\

@@ -46,7 +46,7 @@ process CELL2ORGANOID_ENRICHREFERENCE {
     ln -s \$(readlink -f ${bioplanet_gmt}) gmt/bioplanet.gmt
 
     export MPLBACKEND=Agg
-    09_summarize_enrichr_NH.py \\
+    09_enrichment_reference.py \\
         --old_net_dir /dev/null \\
         --new_net_dir net \\
         --out_dir enrichment/tables \\
@@ -65,7 +65,7 @@ process CELL2ORGANOID_ENRICHREFERENCE {
     stub:
     """
     mkdir -p enrichment/tables enrichment/figures enrichment/universe
-    touch enrichment/tables/decision_summary__NH_only.csv
+    touch enrichment/tables/decision_summary__${meta.id}_only.csv
     touch enrichment/universe/support_resnikbma_genes.txt enrichment/universe/support_resnikbma_proteins.txt
     """
 }

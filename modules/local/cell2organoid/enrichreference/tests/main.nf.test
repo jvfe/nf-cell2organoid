@@ -35,7 +35,7 @@ nextflow_process {
         then {
             assertAll(
                 { assert process.success },
-                { assert path("${process.out.tables[0][1]}/decision_summary__NH_only.csv").readLines().size() > 1 }
+                { assert path("${process.out.tables[0][1]}/decision_summary__control_only.csv").readLines().size() > 1 }
             )
         }
     }

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-07.03_enrichment_diff_vs_NH.py   (Cardiac_organoid/project/scripts)
+11_enrichment_diff_vs_reference.py (originally 11_enrichment_diff_vs_NH.py; the author's
+07.03_enrichment_diff_vs_NH.py)
 
-Differential pathway enrichment, disease vs NH, per cell type. Drop-in replacement for the
-permutation step of 07_summarize_enrichr_disease_vs_NH.py: writes the same
-    ORxFDR__NH_vs_<cond>__alpha<a>__ALL.csv
-files that 07.02_summarize_enrichr_disease_vs_NH.py organises, plus the new test columns.
+Differential pathway enrichment, each condition vs the reference condition (--baseline), per
+cell type. Drop-in replacement for the permutation step of the author's earlier script: writes
+    ORxFDR__<reference>_vs_<cond>__alpha<a>__ALL.csv
+with the new test columns. Columns of the reference network are prefixed ref_, those of the
+other condition dis_.
 
 WHY THE CHANGE
   The old permutation null drew random gene sets from the whole background. Random sets almost
@@ -13,30 +15,27 @@ WHY THE CHANGE
   BH left q = 0.0099 for all of them, and `sig_perm` reduced to |Δ| >= 25 — a gate on a score
   (log2 OR x -log10 FDR) that grows with network size.
 
-THE TEST (per cell type, per library, per NH-vs-disease pair)
+THE TEST (per cell type, per library, per reference-vs-condition pair)
   Genes in both networks cannot tell the two conditions apart, so the test uses only genes
   unique to one network (symmetric difference):
 
                          in term     not in term
-      NH-only genes          a            b
-      disease-only genes     c            d
+      reference-only genes   a            b
+      condition-only genes   c            d
 
   * p_diff  : two-sided Fisher exact test on [[a, b], [c, d]]
-  * diff_OR : (a+.5)(d+.5) / ((b+.5)(c+.5))   (Haldane-corrected; >1 = NH advantage)
-  * q_diff  : BH over the tested terms (terms with FDR <= alpha in NH or disease)
+  * diff_OR : (a+.5)(d+.5) / ((b+.5)(c+.5))   (Haldane-corrected; >1 = reference advantage)
+  * q_diff  : BH over the tested terms (terms with FDR <= alpha in either network)
   * sig_diff: q_diff < Q_ALPHA  AND  diff_OR >= MIN_DIFF_OR or <= 1/MIN_DIFF_OR
               AND  a + c >= MIN_HITS  AND  sign(log diff_OR) == sign(Δ)
   Both gates are needed: q alone flags large-network, small-effect terms; diff_OR alone flags
-  small terms with no support. Δ = NH_score - dis_score is kept for colouring the heatmap.
+  small terms with no support. Δ = ref_score - dis_score is kept for colouring the heatmap.
 
   Caveat for the Methods: network genes are not independent draws (they are connected by
   construction), so p_diff is a calibrated *ranking* statistic rather than an exact error rate.
 
-OUTPUT  <out_dir>/<scope>/<kde>/<library>/<cell_type>/ORxFDR__NH_vs_<cond>__alpha<a>__ALL.csv
-        <out_dir>/decision_summary__NH_vs_diseases_fisher.csv
-
-Jupyter:  m = importlib.import_module("07.03_enrichment_diff_vs_NH"); m.main([...])
-Cluster:  07.03_enrichment_diff_vs_NH.slurm
+OUTPUT  <out_dir>/<scope>/<kde>/<library>/<cell_type>/ORxFDR__<reference>_vs_<cond>__alpha<a>__ALL.csv
+        <out_dir>/decision_summary__<reference>_vs_diseases_fisher.csv
 """
 import glob
 import argparse
@@ -156,23 +155,23 @@ def diff_test(terms: List[str], gene_sets: dict, nh_only: Set[str], dis_only: Se
 
 def compare(nh_g, dis_g, gs, bg_list, bg_set, alpha, q_alpha, min_or, min_hits):
     nh_q = sorted(nh_g & bg_set); dis_q = sorted(dis_g & bg_set)
-    NH = normalize(run_ora(nh_q, gs, bg_list)).rename(columns={"FDR": "NH_FDR", "OR": "NH_OR", "score": "NH_score"})
+    REF = normalize(run_ora(nh_q, gs, bg_list)).rename(columns={"FDR": "ref_FDR", "OR": "ref_OR", "score": "ref_score"})
     DS = normalize(run_ora(dis_q, gs, bg_list)).rename(columns={"FDR": "dis_FDR", "OR": "dis_OR", "score": "dis_score"})
-    NH = NH[NH.NH_FDR <= alpha]; DS = DS[DS.dis_FDR <= alpha]
-    m = NH.merge(DS, on="Term", how="outer")
+    REF = REF[REF.ref_FDR <= alpha]; DS = DS[DS.dis_FDR <= alpha]
+    m = REF.merge(DS, on="Term", how="outer")
     if m.empty:
         return m, len(nh_q), len(dis_q), 0, 0
-    for c in ["NH_score", "dis_score"]:
+    for c in ["ref_score", "dis_score"]:
         m[c] = m[c].fillna(0.0)
-    m["delta_NH_minus_dis"] = m.NH_score - m.dis_score
+    m["delta_ref_minus_dis"] = m.ref_score - m.dis_score
     nh_only, dis_only = set(nh_q) - set(dis_q), set(dis_q) - set(nh_q)
     t = diff_test(m.Term.tolist(), gs, nh_only, dis_only, bg_set)
     m = m.merge(t, on="Term", how="left")
     eff = (m.diff_OR >= min_or) | (m.diff_OR <= 1 / min_or)
-    agree = np.sign(np.log(m.diff_OR)) == np.sign(m.delta_NH_minus_dis)
+    agree = np.sign(np.log(m.diff_OR)) == np.sign(m.delta_ref_minus_dis)
     m["sig_diff"] = (m.q_diff < q_alpha) & eff & ((m.a_hits + m.c_hits) >= min_hits) & agree
-    m["n_NH_only"], m["n_dis_only"] = len(nh_only), len(dis_only)
-    return m.sort_values("delta_NH_minus_dis", ascending=False), len(nh_q), len(dis_q), len(nh_only), len(dis_only)
+    m["n_ref_only"], m["n_dis_only"] = len(nh_only), len(dis_only)
+    return m.sort_values("delta_ref_minus_dis", ascending=False), len(nh_q), len(dis_q), len(nh_only), len(dis_only)
 
 
 def main(argv=None):
@@ -181,8 +180,8 @@ def main(argv=None):
     ap.add_argument("--out_dir", required=True)
     ap.add_argument("--uniprot_map", required=True)
     ap.add_argument("--gene_universe_file", required=True, help="one gene per line (support045 resnikbma genes)")
-    ap.add_argument("--baseline", default="NH")
-    ap.add_argument("--diseases", nargs="+", default=["MI_ischaemic", "MI_fibrotic", "DCM", "HCM"])
+    ap.add_argument("--baseline", required=True, help="the reference condition")
+    ap.add_argument("--diseases", nargs="+", required=True, help="the conditions compared with the reference")
     ap.add_argument("--scope", default="global")
     ap.add_argument("--kde", default="KDE_0.7")
     ap.add_argument("--reactome_lib", default="Reactome_Pathways_2024")
@@ -232,11 +231,11 @@ def main(argv=None):
                 od = out_root / lib / ct; od.mkdir(parents=True, exist_ok=True)
                 m.to_csv(od / f"ORxFDR__{args.baseline}_vs_{dis}__alpha{args.alpha}__ALL.csv", index=False)
                 ns = int(m.sig_diff.sum()) if len(m) else 0
-                summary.append(dict(cell_type=ct, disease=dis, library=lib, NH_genes=nn, dis_genes=nd,
-                                    NH_only=no, dis_only=do, n_terms_tested=len(m), n_sig_diff=ns,
-                                    n_sig_NH=int((m.sig_diff & (m.delta_NH_minus_dis > 0)).sum()) if len(m) else 0,
-                                    n_sig_dis=int((m.sig_diff & (m.delta_NH_minus_dis < 0)).sum()) if len(m) else 0))
-                print(f"  {ct:16s} {dis:13s} {lib:9s} NH-only {no:4d} | dis-only {do:4d} | "
+                summary.append(dict(cell_type=ct, disease=dis, library=lib, ref_genes=nn, dis_genes=nd,
+                                    ref_only=no, dis_only=do, n_terms_tested=len(m), n_sig_diff=ns,
+                                    n_sig_ref=int((m.sig_diff & (m.delta_ref_minus_dis > 0)).sum()) if len(m) else 0,
+                                    n_sig_dis=int((m.sig_diff & (m.delta_ref_minus_dis < 0)).sum()) if len(m) else 0))
+                print(f"  {ct:16s} {dis:13s} {lib:9s} ref-only {no:4d} | dis-only {do:4d} | "
                       f"tested {len(m):4d} | sig {ns:3d}")
     pd.DataFrame(summary).to_csv(Path(args.out_dir) / f"decision_summary__{args.baseline}_vs_diseases_fisher.csv", index=False)
     print(f"[DONE] {out_root}")

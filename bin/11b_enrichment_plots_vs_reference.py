@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-11b_enrichment_plots_vs_NH.py
+11b_enrichment_plots_vs_reference.py (originally 11b_enrichment_plots_vs_NH.py)
 
-The plots of the original 07_summarize_enrichr_disease_vs_NH.py (mirror single-pair, split,
+The plots of the author's original step 07 (mirror single-pair, split,
 all-diseases, Δ heatmap), redrawn from the step-11 tables, with the ★ / * taken from the
 Fisher differential test (`sig_diff`) instead of the permutation test.
 
@@ -10,20 +10,14 @@ No ORA or permutations are rerun: bar lengths and Δ come straight from step 11
 (score = log2(OR) x -log10(FDR), same ORA, universe and alpha as 07), so the plots are
 identical in content to 07's except for which terms carry a star.
 
-Input   <tab_root>/<scope>/<kde>/<library>/<cell_type>/ORxFDR__NH_vs_<cond>__alpha<a>__ALL.csv  (step 11)
+Input   <tab_root>/<scope>/<kde>/<library>/<cell_type>/ORxFDR__<reference>_vs_<cond>__alpha<a>__ALL.csv  (step 11)
 Output  <fig_dir>/<scope>/<kde>/<library>/<cell_type>/
-            mirror__NH_vs_<cond>__alpha<a>__top<N>.png
-            mirror__NH_vs_<cond>__alpha<a>__split_top<N>.png
-            mirror__NH_vs_all_diseases__alpha<a>__top<N>.png
-            heatmap__NH_vs_all_diseases__alpha<a>__top<N>.png
+            mirror__<reference>_vs_<cond>__alpha<a>__top<N>.png
+            mirror__<reference>_vs_<cond>__alpha<a>__split_top<N>.png
+            mirror__<reference>_vs_all_diseases__alpha<a>__top<N>.png
+            heatmap__<reference>_vs_all_diseases__alpha<a>__top<N>.png
         <tab_root>/<scope>/<kde>/<library>/<cell_type>/   the exact rows shown in each plot (*_plot_/split_/heatmap_ CSVs)
 
-Jupyter:
-    import importlib.util, sys
-    spec = importlib.util.spec_from_file_location("p11b", ".../scripts/pipeline/11b_enrichment_plots_vs_NH.py")
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-    m.main(["--tab_root", ".../NH_vs_diseases_fisher_custom_layers", "--fig_dir", ".../figures/..."])
-Cluster: 11b_enrichment_plots_vs_NH.slurm  (after step 11)
 """
 import argparse
 from pathlib import Path
@@ -38,18 +32,12 @@ import matplotlib.patches as mpatches
 from matplotlib.lines import Line2D
 
 
-DISEASE_PALETTE = {
-    "DCM":          "#e8560a",
-    "HCM":          "#e11d48",
-    "NF":  "#7B6BB0",
-    "MI_fibrotic":  "#a855f7",
-    "MI_ischaemic": "#10b981",
-}
+DISEASE_PALETTE: Dict[str, str] = {}   # conditions are coloured from DEFAULT_PALETTE in --diseases order
 DEFAULT_PALETTE = ["#e8560a","#3b82f6","#a855f7","#10b981",
                    "#f43f5e","#eab308","#06b6d4","#8b5cf6"]
 
 COLORS = {
-    "NH":     "#1d6fba",
+    "ref":    "#1d6fba",
     "sig":    "#16a34a",
     "bg":     "#ffffff",
     "border": "#dee2e6",
@@ -80,10 +68,10 @@ def _draw_overlapping_bars(
 ) -> None:
     """
     Shared bar-drawing routine used by both single-pair and split plots.
-    Draws row highlights, disease bar (behind), NH bar (front, 72% alpha),
+    Draws row highlights, disease bar (behind), reference bar (front, 72% alpha),
     * significance markers, and left-aligned term labels.
 
-    data must be reset-indexed with columns: NH_score, dis_score, sig_perm, Term.
+    data must be reset-indexed with columns: ref_score, dis_score, sig_perm, Term.
     """
     for i, row in data.iterrows():
         if row["sig_perm"]:
@@ -94,13 +82,13 @@ def _draw_overlapping_bars(
         ax.barh(i, float(row["dis_score"]), height=bar_h,
                 color=dis_color, alpha=1.0, zorder=2,
                 edgecolor="none", linewidth=0)
-        ax.barh(i, float(row["NH_score"]), height=bar_h,
-                color=COLORS["NH"], alpha=0.72, zorder=3,
+        ax.barh(i, float(row["ref_score"]), height=bar_h,
+                color=COLORS["ref"], alpha=0.72, zorder=3,
                 edgecolor="none", linewidth=0)
 
     for i, row in data.iterrows():
         if row["sig_perm"]:
-            bigger = max(float(row["NH_score"]), float(row["dis_score"]))
+            bigger = max(float(row["ref_score"]), float(row["dis_score"]))
             ax.text(bigger + max_score * 0.012, i, "*",
                     color=COLORS["sig"], fontsize=17,
                     fontweight="bold", va="center", zorder=5)
@@ -139,7 +127,7 @@ def _shared_legend(fig, baseline: str, disease: str, dis_color: str) -> None:
     legend_els = [
         mpatches.Patch(facecolor=dis_color, alpha=1.0,
                        label=f"{disease}  (behind — exposed = dominates)"),
-        mpatches.Patch(facecolor=COLORS["NH"], alpha=1.0,
+        mpatches.Patch(facecolor=COLORS["ref"], alpha=1.0,
                        label=f"{baseline}  (front — exposed = dominates)"),
         mpatches.Patch(facecolor=COLORS["sig"], alpha=0.15,
                        label=f"sig. differential  "
@@ -177,11 +165,11 @@ def mirror_plot_single_pair(
 ) -> pd.DataFrame:
     """
     Single-panel overlapping bar plot.
-    Selection: top_terms by max(|NH_score|, |dis_score|).
+    Selection: top_terms by max(|ref_score|, |dis_score|).
     Returns exact rows shown, in plot order.
     """
     d = merged.copy()
-    d["__maxabs__"] = np.maximum(d["NH_score"].abs(), d["dis_score"].abs())
+    d["__maxabs__"] = np.maximum(d["ref_score"].abs(), d["dis_score"].abs())
     d = (d.sort_values("__maxabs__", ascending=True)
           .drop(columns="__maxabs__")
           .tail(top_terms)
@@ -193,7 +181,7 @@ def mirror_plot_single_pair(
     if "sig_perm" not in d.columns:
         d["sig_perm"] = False
 
-    max_score = max(d["NH_score"].abs().max(), d["dis_score"].abs().max(), 1.0)
+    max_score = max(d["ref_score"].abs().max(), d["dis_score"].abs().max(), 1.0)
 
     leg_frac = 0.16
     row_h    = 0.60
@@ -221,7 +209,7 @@ def mirror_plot_single_pair(
 
 
 # ============================================================
-# PLOT 2 — split NH-dominant / disease-dominant two-panel plot
+# PLOT 2 — split reference-dominant / disease-dominant two-panel plot
 # ============================================================
 def mirror_plot_split_pair(
     merged: pd.DataFrame,
@@ -234,7 +222,7 @@ def mirror_plot_split_pair(
     dpi: int = 250,
 ) -> pd.DataFrame:
     """
-    Two-panel split plot separating NH-dominant and disease-dominant terms.
+    Two-panel split plot separating reference-dominant and disease-dominant terms.
     Returns combined table of both blocks with 'block' and 'plot_order' columns.
     """
     block_n = max(1, top_terms // 2)
@@ -243,14 +231,14 @@ def mirror_plot_split_pair(
     if "sig_perm" not in df.columns:
         df["sig_perm"] = False
 
-    nh_block = (df[df["delta_NH_minus_dis"] > 0]
-                .nlargest(block_n, "delta_NH_minus_dis")
-                .sort_values("delta_NH_minus_dis", ascending=True)
+    nh_block = (df[df["delta_ref_minus_dis"] > 0]
+                .nlargest(block_n, "delta_ref_minus_dis")
+                .sort_values("delta_ref_minus_dis", ascending=True)
                 .reset_index(drop=True))
 
-    dis_block = (df[df["delta_NH_minus_dis"] < 0]
-                 .nsmallest(block_n, "delta_NH_minus_dis")
-                 .sort_values("delta_NH_minus_dis", ascending=False)
+    dis_block = (df[df["delta_ref_minus_dis"] < 0]
+                 .nsmallest(block_n, "delta_ref_minus_dis")
+                 .sort_values("delta_ref_minus_dis", ascending=False)
                  .reset_index(drop=True))
 
     if nh_block.empty and dis_block.empty:
@@ -258,7 +246,7 @@ def mirror_plot_split_pair(
 
     all_scores = pd.concat([nh_block, dis_block])
     max_score = max(
-        all_scores["NH_score"].abs().max(),
+        all_scores["ref_score"].abs().max(),
         all_scores["dis_score"].abs().max(),
         1.0,
     )
@@ -297,7 +285,7 @@ def mirror_plot_split_pair(
                    color=COLORS["muted"], fontsize=13)
     ax_nh.set_title(
         f"More enriched in {baseline}  —  top {n_nh} by Δ ({baseline} − {disease})",
-        color=COLORS["NH"], fontsize=12, fontweight="bold", loc="left", pad=5,
+        color=COLORS["ref"], fontsize=12, fontweight="bold", loc="left", pad=5,
     )
     ax_nh.tick_params(labelbottom=False)
     ax_nh.set_xlabel("")
@@ -379,7 +367,7 @@ def _select_heatmap_terms(
     Select heatmap rows balancing cross-condition consistency and
     condition-specific signals.
 
-    Each block (NH-dominant and disease-dominant) is filled from two pools:
+    Each block (reference-dominant and disease-dominant) is filled from two pools:
 
     Consistent pool  (consistent_frac × block_n slots)
         Ranked by mean delta across all diseases.
@@ -397,7 +385,7 @@ def _select_heatmap_terms(
 
     Returns
     -------
-    nh_terms  : List[str] — NH-dominant terms in display order
+    nh_terms  : List[str] — reference-dominant terms in display order
     dis_terms : List[str] — disease-dominant terms in display order
     """
     n_consistent = max(1, int(round(block_n * consistent_frac)))
@@ -420,7 +408,7 @@ def _select_heatmap_terms(
         if len(vals) == 1: return float(vals.iloc[0])
         return float(vals.max() - vals.drop(vals.idxmax()).mean())
 
-    # ── NH block ──────────────────────────────────────────────────────
+    # ── reference block ──────────────────────────────────────────────────────
     nh_sign_count = (delta_table[dis_cols] > 0).sum(axis=1)
     nh_cons_pool  = mean_delta[
         (mean_delta > 0) & (nh_sign_count >= min_conditions_consistent)
@@ -483,14 +471,14 @@ def mirror_plot_delta_heatmap(
     dpi: int = 250,
 ) -> pd.DataFrame:
     """
-    Table-style heatmap comparing Δ = NH − disease score across all diseases.
+    Table-style heatmap comparing Δ = reference − disease score across all diseases.
 
-    Rows  : top (top_terms // 2) NH-dominant and top (top_terms // 2)
+    Rows  : top (top_terms // 2) reference-dominant and top (top_terms // 2)
             disease-dominant terms, selected by _select_heatmap_terms()
             which balances cross-condition consistency with condition
             specificity and deduplicates redundant sub-pathway profiles.
     Columns : one per disease, colour-coded bold headers.
-    Cells   : green (NH advantage) or red (disease advantage), with value
+    Cells   : green (reference advantage) or red (disease advantage), with value
               + ★ for significant, '—' if absent in that comparison.
     Legend  : two gradient bars at the bottom.
     """
@@ -608,14 +596,14 @@ def mirror_plot_delta_heatmap(
                 color=_disease_color(dis, diseases.index(dis)),
                 fontsize=10, fontweight="bold", zorder=3)
 
-    # NH block header
+    # reference block header
     y -= block_h
     ax.add_patch(plt.Rectangle(
         (-label_w_in, y), label_w_in + n_cols * cell_w_in, block_h,
         facecolor="#eaf3fb", edgecolor="none", zorder=0,
     ))
     ax.text(-label_w_in + cpad, y + block_h / 2, f"More enriched in {baseline}",
-            ha="left", va="center", color=COLORS["NH"],
+            ha="left", va="center", color=COLORS["ref"],
             fontsize=8.5, fontweight="bold", zorder=3)
 
     for ri, term in enumerate(nh_terms):
@@ -719,8 +707,8 @@ def mirror_plot_all_diseases(
     dpi: int = 250,
 ) -> pd.DataFrame:
     """
-    Combined overlapping-bar plot for all diseases vs NH.
-    Left side: NH. Right side: all disease bars overlapping.
+    Combined overlapping-bar plot for all diseases vs the reference.
+    Left side: reference. Right side: all disease bars overlapping.
     Sorted by max |Δ score| across all diseases.
     Returns exact rows shown, in plot order.
     """
@@ -780,7 +768,7 @@ def mirror_plot_all_diseases(
     for i, term in enumerate(terms):
         nh_val = float(mat.loc[term, baseline])
         ax.barh(i, -nh_val, height=bar_h,
-                color=COLORS["NH"], alpha=0.85, zorder=2,
+                color=COLORS["ref"], alpha=0.85, zorder=2,
                 edgecolor="none", linewidth=0)
 
     for i, term in enumerate(terms):
@@ -833,7 +821,7 @@ def mirror_plot_all_diseases(
                        color=COLORS["muted"], fontsize=15)
 
     legend_els = [
-        mpatches.Patch(facecolor=COLORS["NH"], alpha=0.85,
+        mpatches.Patch(facecolor=COLORS["ref"], alpha=0.85,
                        label=f"{baseline}  (← left side)"),
     ]
     for idx_d, dis in enumerate(dis_cols):
@@ -870,10 +858,10 @@ def mirror_plot_all_diseases(
 # ============================================================
 def _load_pair(f: Path, sig_col: str) -> pd.DataFrame:
     d = pd.read_csv(f)
-    for c in ("NH_score", "dis_score"):
+    for c in ("ref_score", "dis_score"):
         d[c] = pd.to_numeric(d.get(c, 0.0), errors="coerce").fillna(0.0)
-    if "delta_NH_minus_dis" not in d:
-        d["delta_NH_minus_dis"] = d.NH_score - d.dis_score
+    if "delta_ref_minus_dis" not in d:
+        d["delta_ref_minus_dis"] = d.ref_score - d.dis_score
     s = d[sig_col] if sig_col in d else False
     d["sig_perm"] = pd.Series(s, index=d.index).astype(str).str.lower().isin(["true", "1"])  # name used by 07's plot code
     return d
@@ -884,9 +872,9 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="07-style enrichment plots from step-11 Fisher tables")
     ap.add_argument("--tab_root", required=True, help="step-11 --out_dir")
     ap.add_argument("--fig_dir", required=True)
-    ap.add_argument("--baseline", default="NH")
-    ap.add_argument("--diseases", nargs="+", default=["DCM", "HCM", "MI_fibrotic", "MI_ischaemic"],
-                    help="column order of the heatmap / colour order")
+    ap.add_argument("--baseline", required=True, help="the reference condition")
+    ap.add_argument("--diseases", nargs="+", required=True,
+                    help="the conditions compared with the reference; column order of the heatmap / colour order")
     ap.add_argument("--scope", default="global")
     ap.add_argument("--kde", default="KDE_0.7")
     ap.add_argument("--libs", nargs="+", default=["Reactome", "GO_BP", "BioPlanet"])
@@ -943,11 +931,11 @@ def main(argv=None) -> None:
                 n_plots += 2
 
                 ms = m.set_index("Term")
-                for t, v in ms.NH_score.items():          # NH network is the same in every pair
+                for t, v in ms.ref_score.items():          # the reference network is the same in every pair
                     if v != 0:
                         nh_scores[t] = v
                 dis_scores[dis] = ms.dis_score
-                hm_delta[dis] = ms.delta_NH_minus_dis
+                hm_delta[dis] = ms.delta_ref_minus_dis
                 hm_sig[dis] = ms.sig_perm
                 sig_any |= set(ms.index[ms.sig_perm])
 
@@ -974,7 +962,7 @@ def main(argv=None) -> None:
             hm = mirror_plot_delta_heatmap(
                 delta_df, sig_df, order, args.baseline,
                 base_fig / f"heatmap__{args.baseline}_vs_all_diseases__alpha{args.alpha}__top{args.top_terms}.png",
-                f"{lib} | Δ (NH − disease) heatmap | {tag}", args.top_terms, args.dpi)
+                f"{lib} | Δ ({args.baseline} − disease) heatmap | {tag}", args.top_terms, args.dpi)
             if not hm.empty:
                 hm.to_csv(ct_dir / f"heatmap__{args.baseline}_vs_all_diseases__alpha{args.alpha}__top{args.top_terms}.csv", index=False)
             n_plots += 2

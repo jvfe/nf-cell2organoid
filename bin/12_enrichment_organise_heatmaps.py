@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
 """
-organize_enrichment_by_commonality.py
+12_enrichment_organise_heatmaps.py (the author's organize_enrichment_by_commonality.py)
 
-Organize NH-vs-disease pathway enrichment (ORxFDR ... __ALL.csv) into an
+Organize reference-vs-condition pathway enrichment (ORxFDR ... __ALL.csv, step 11) into an
 interpretable commonality / condition-specificity structure, for every cell
-type at once, and render a styled Δ(NH − disease) heatmap per cell type.
+type at once, and render a styled Δ(reference − condition) heatmap per cell type.
+"Healthy" below means more enriched in the reference condition (--baseline), "disease" more
+enriched in the other conditions.
 
 Four ordered bands (each pathway appears once):
 
-  1. COMMON HEALTHY               sig & NH-advantaged (Δ>0) in >= MIN_UNIVERSAL conds
+  1. COMMON HEALTHY               sig & reference-advantaged (Δ>0) in >= MIN_UNIVERSAL conds
                                   -> top N by mean significant Δ
-  2. CONDITION-SPECIFIC HEALTHY    NH-advantaged but NOT common; the most
+  2. CONDITION-SPECIFIC HEALTHY    reference-advantaged but NOT common; the most
                                   condition-distinctive healthy pathways
                                   -> top N by specificity, tagged by condition
   3. COMMON DISEASE               sig & disease-advantaged (Δ<0) in >= MIN_UNIVERSAL conds
                                   -> top N by mean significant Δ
   4. CONDITION-SPECIFIC DISEASE    -> top K disease pathways PER condition by specificity
 
-  Δ = NH_score - dis_score  (`delta_NH_minus_dis`):  Δ>0 healthy (green), Δ<0 disease (red)
+  Δ = ref_score - dis_score  (`delta_ref_minus_dis`):  Δ>0 healthy (green), Δ<0 disease (red)
   sig = `sig_perm` (permutation-significant differential).
   specificity(cond) = Δ_cond - mean(Δ in other conditions present)
 
@@ -40,35 +42,21 @@ import numpy as np
 import pandas as pd
 
 # --------------------------------------------------------------------------- config
-DEFAULT_ROOT = ("/nfs/research/petsalaki/users/iguaracy/scRNA_seq_analysis/R/"
-                "Cardiac_organoid/project/results/tables/scphuego_net_enrichment/"
-                "NH_vs_diseases_CCC_database_custom_layers_top20/new/global/KDE_0.7/"
-                "new/global/KDE_0.7/Reactome")
-DEFAULT_FIG = ("/nfs/research/petsalaki/users/iguaracy/scRNA_seq_analysis/R/"
-               "Cardiac_organoid/project/results/figures/scphuego_net_enrichment")
-
-BASELINE = "NH"
-FNAME_RE = re.compile(r"ORxFDR__NH_vs_(?P<cond>.+?)__alpha.+?__ALL.*\.csv$")
-DELTA_COL = "delta_NH_minus_dis"
+BASELINE = "reference"   # set by --baseline (set_baseline)
+FNAME_RE = re.compile(r"ORxFDR__reference_vs_(?P<cond>.+?)__alpha.+?__ALL.*\.csv$")
+DELTA_COL = "delta_ref_minus_dis"
 SIG_COL_PREFERENCE = ["sig_diff", "sig_perm"]   # sig_diff = Fisher differential test (07.03); sig_perm = legacy
 SIG_CAPTIONS = {
     "sig_diff": "\u2605 differential (Fisher on network-specific genes, BH q<0.05, diff-OR \u22652)   |   - not enriched in either",
     "sig_perm": "\u2605 permutation-significant differential (legacy)   |   - not enriched in either",
 }
 
-COND_COLORS = {
-    "NH":           "#185FA5",
-    "DCM":          "#1D9E75",
-    "HCM":          "#BA7517",
-    "NF":  "#7B6BB0",
-    "MI_fibrotic":  "#D85A30",
-    "MI_ischaemic": "#D4537E",
-}
+COND_COLORS: dict[str, str] = {}   # conditions are coloured from FALLBACK_PALETTE in --cond-order
 FALLBACK_PALETTE = ["#2E86C1", "#CA6F1E", "#7D3C98", "#1ABC9C", "#C0392B", "#5D6D7E"]
 
 BAND_STYLE = {  # band -> (label, bg tint, text colour, bold labels?)
-    "common_healthy":  ("More enriched in NH — common",             "#E8F0FE", "#1A56DB", True),
-    "diff_healthy":    ("More enriched in NH — condition-specific",  "#EAF2FF", "#1A56DB", True),
+    "common_healthy":  ("More enriched in reference — common",      "#E8F0FE", "#1A56DB", True),
+    "diff_healthy":    ("More enriched in reference — condition-specific",  "#EAF2FF", "#1A56DB", True),
     "common_disease":  ("More enriched in disease — common",         "#FDECEA", "#C0392B", False),
     "diff_disease":    ("More enriched in disease — by condition",   "#FEF1EF", "#C0392B", False),
 }
@@ -81,7 +69,7 @@ def set_baseline(name: str) -> None:
     FNAME_RE = re.compile(rf"ORxFDR__{re.escape(name)}_vs_(?P<cond>.+?)__alpha.+?__ALL.*\.csv$")
     for band in ("common_healthy", "diff_healthy"):
         label, *rest = BAND_STYLE[band]
-        BAND_STYLE[band] = (label.replace("More enriched in NH", f"More enriched in {name}"), *rest)
+        BAND_STYLE[band] = (label.replace("More enriched in reference", f"More enriched in {name}"), *rest)
 
 
 # --------------------------------------------------------------------------- discovery / IO
@@ -142,7 +130,7 @@ def _dedup_by_profile(terms, delta, conds, thresh=0.999):
 def classify(delta, sig, conds, n_common_healthy=5, n_diff_healthy=5,
              n_common_disease=5, n_disease_per_cond=3, min_universal=3,
              diff_healthy_per_cond=0):
-    # a term missing from a NH-vs-X table was enriched in neither NH nor X -> its delta there is 0.
+    # a term missing from a reference-vs-X table was enriched in neither network -> its delta there is 0.
     # Use the 0-filled matrix for specificity; keep NaN in `delta` so the heatmap still shows "-".
     delta0 = delta.fillna(0.0)
     sig_delta = delta.where(sig)
@@ -307,9 +295,8 @@ def plot_styled_heatmap(long, conds, title, out_png, star_caption=None, cond_col
     ax.invert_yaxis()
     ax.axis("off")
 
-    short = {"MI_ischaemic": "MI-isch", "MI_fibrotic": "MI-fib"}
     for j, c in enumerate(conds):
-        ax.text(xmid(j), -0.45, short.get(c, c), ha="center", va="bottom", fontsize=FS_COL,
+        ax.text(xmid(j), -0.45, c, ha="center", va="bottom", fontsize=FS_COL,
                 fontweight="bold", color=cond_colors.get(c, "#333"))
 
     data_i = 0
@@ -388,7 +375,7 @@ def plot_styled_heatmap(long, conds, title, out_png, star_caption=None, cond_col
 
 
 # --------------------------------------------------------------------------- runner
-def run(root=DEFAULT_ROOT, out_dir=None, fig_dir=DEFAULT_FIG, cell_type=None,
+def run(root, out_dir=None, fig_dir=None, cell_type=None,
         n_common_healthy=5, n_diff_healthy=5, n_common_disease=5, n_disease_per_cond=3,
         min_universal=3, diff_healthy_per_cond=0, plot=False, title_tags="new | global | KDE_0.7 | alpha=0.01",
         star_caption=None, sig_col=None, cond_order=None):
@@ -397,7 +384,7 @@ def run(root=DEFAULT_ROOT, out_dir=None, fig_dir=DEFAULT_FIG, cell_type=None,
         raise SystemExit(f"[error] root not found: {root}")
     out_dir = Path(out_dir) if out_dir else root / "_organized"
     out_dir.mkdir(parents=True, exist_ok=True)
-    fig_dir = Path(fig_dir)
+    fig_dir = Path(fig_dir) if fig_dir else out_dir / "figures"
     if plot:
         fig_dir.mkdir(parents=True, exist_ok=True)
 
@@ -441,11 +428,11 @@ def run(root=DEFAULT_ROOT, out_dir=None, fig_dir=DEFAULT_FIG, cell_type=None,
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Organize NH-vs-disease enrichment by commonality.")
-    ap.add_argument("--root", default=DEFAULT_ROOT)
-    ap.add_argument("--baseline", default="NH")
+    ap = argparse.ArgumentParser(description="Organize reference-vs-condition enrichment by commonality.")
+    ap.add_argument("--root", required=True, help="the step 11 Reactome folder of one KDE")
+    ap.add_argument("--baseline", required=True, help="the reference condition")
     ap.add_argument("--out-dir", default=None)
-    ap.add_argument("--fig-dir", default=DEFAULT_FIG)
+    ap.add_argument("--fig-dir", default=None, help="default: <out-dir>/figures")
     ap.add_argument("--cell-type", default=None)
     ap.add_argument("--n-common-healthy", type=int, default=3)
     ap.add_argument("--n-diff-healthy", type=int, default=5)
@@ -457,7 +444,7 @@ def main(argv=None):
     ap.add_argument("--title-tags", default="new | global | KDE_0.7 | alpha=0.01")
     ap.add_argument("--star-caption", default=None)
     ap.add_argument("--sig-col", default=None, help="default: sig_diff if present, else sig_perm")
-    ap.add_argument("--cond-order", nargs="+", default=["MI_ischaemic", "MI_fibrotic", "DCM", "HCM"])
+    ap.add_argument("--cond-order", nargs="+", default=None, help="column order of the heatmap (default: as found)")
     ap.add_argument("--plot", action="store_true")
     args, unknown = ap.parse_known_args(argv)  # ignore Jupyter's --f=...kernel.json
     if unknown:

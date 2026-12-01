@@ -34,7 +34,7 @@ process CELL2ORGANOID_CCC {
         --adata ${meta.id}.h5ad \\
         ${args2}
 
-    00_ccc_heart_3.py \\
+    00_ccc.py \\
         --input ${meta.id}.h5ad \\
         --lr-db ${lr_db} \\
         --out-dir . \\

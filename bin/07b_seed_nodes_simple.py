@@ -29,7 +29,7 @@ Jupyter:
     spec = importlib.util.spec_from_file_location("s07b", ".../scripts/pipeline/07b_seed_nodes_simple.py")
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     m.main(["--deg-dir", ..., "--rec-dir", ..., "--tf-dir", ..., "--out-dir", ..., "--uniprot-map", ...,
-            "--prefix", "NH", "--run-tag", "NH__global"])
+            "--prefix", "control", "--run-tag", "control__global"])
 Cluster: 07b_seed_nodes_simple.slurm
 """
 import argparse

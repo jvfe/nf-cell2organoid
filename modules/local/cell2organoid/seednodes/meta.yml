@@ -6,7 +6,7 @@ keywords:
   - network propagation
 tools:
   - cell2organoid:
-      description: "Script 07b_seed_nodes_simple.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored unchanged"
+      description: "Script 07b_seed_nodes_simple.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored with only tissue-neutral wording changed (see bin/PROVENANCE.md)"
       homepage: https://github.com/jvfe/nf-cell2organoid
       documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]

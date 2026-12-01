@@ -4,7 +4,7 @@
 """
 AUTHOR: Iguaracy Sousa, Postdoc EMBL-EBI
 
-Cell-type DEG analysis for cardiac scRNA-seq, one h5ad at a time.
+Cell-type DEG analysis for scRNA-seq, one h5ad at a time (written for cardiac data; any tissue).
 
 Designed to be driven by a SLURM array job (one task per dataset), mirroring
 the 02_tf_activity.py CLI:

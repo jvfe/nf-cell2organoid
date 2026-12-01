@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 
 """
-ccc_heart_v3_3.py — v3.2 + per-edge evidence-tier weighting (CHANGE 5)
+00_ccc.py (originally 00_ccc_heart_3.py; the author's ccc_heart_v3_3.py) — any tissue, despite
+the original name. v3.2 + per-edge evidence-tier weighting (CHANGE 5)
 ================================================================================
 
 Changes vs ccc_heart_v3_2.py:

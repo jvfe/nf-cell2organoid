@@ -6,7 +6,7 @@ keywords:
   - ligand-receptor
 tools:
   - cell2organoid:
-      description: "Script 00_ccc_heart_3.py of the cell2organoid pipeline with CHANGE 6 in-loop spatial competition & reachability weighting"
+      description: "Script 00_ccc.py (originally 00_ccc_heart_3.py) of the cell2organoid pipeline with CHANGE 6 in-loop spatial competition & reachability weighting"
       homepage: https://github.com/jvfe/nf-cell2organoid
       documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]

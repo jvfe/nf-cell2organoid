@@ -11,7 +11,11 @@
 #     it), instead of one cardiomyocyte-like label picked from CM_PRIORITY, so the script works on
 #     any tissue; the receiver-independent outputs (the network-filtered edges, the in/out table,
 #     the score histogram) are written once per CCI file, named without a receiver.
-#   - main() itself is unchanged and still runs under `if __name__ == "__main__":`.
+#   - any tissue: no default condition names (the cardiac set of the original is gone; --conditions
+#     is required), short condition names match only as whole tokens of the folder name, the
+#     DCM/HCM-specific skip of superseded 14k-gene CCC folders is removed, and the manifest is
+#     named phuego_validated_cci__manifest__<subdir>.csv instead of cardiac_...
+#   - main() itself is otherwise unchanged and still runs under `if __name__ == "__main__":`.
 #
 
 """
@@ -106,8 +110,8 @@ LR_DB_PATH = (
 # is no longer used. CCC v3.2+ writes an `is_intracellular` boolean per edge
 # that we use directly to split secreted vs intracellular interactions.
 
-# Known cardiac conditions (must match folder names under NEW_PHUEGO_ROOT)
-KNOWN_CONDS  = {"DCM", "HCM", "MI_fibrotic", "MI_ischaemic", "NH", "control", "NF"}
+# Condition names, set by --conditions (must match folder names under NEW_PHUEGO_ROOT)
+KNOWN_CONDS: set = set()
 # run_config.sh exports CCC_FOLDER_MAP (cond=folder;...): conditions of the data version and their exact folders
 _FOLDER_TO_COND = {kv.split("=", 1)[1]: kv.split("=", 1)[0]
                    for kv in os.environ.get("CCC_FOLDER_MAP", "").split(";") if "=" in kv}
@@ -179,21 +183,19 @@ def dataset_folder_from_path(path: str) -> str:
 
 def infer_cond_from_dataset(dataset_folder: str) -> str:
     """
-    Extract condition (DCM, HCM, MI_fibrotic, MI_ischaemic, NH, control) from
-    the dataset folder name, e.g.:
-        'sn_Heart_MI_fibrotic_CCC_no_spatial' -> 'MI_fibrotic'
-        'sn_Heart_MI_ischaemic_CCC_no_spatial'  -> 'MI_ischaemic'
-        'sn_Heart_NH_CCC_no_spatial'          -> 'NH'
+    Extract the condition (one of KNOWN_CONDS) from the dataset folder name, e.g.:
+        'disease_a_CCC_no_spatial' -> 'disease_a'
 
-    Sorts candidates by length descending so that 'MI_fibrotic' is
-    tested before a shorter token like 'MI' would ever be, preventing
-    any partial mis-match.
+    Sorts candidates by length descending so that 'disease_a' is
+    tested before a shorter name like 'disease' would ever be, preventing
+    any partial mis-match. Names of three characters or fewer only match
+    as whole _-separated tokens of the folder name.
     """
     name = os.path.basename(dataset_folder.rstrip("/"))
     if name in _FOLDER_TO_COND:          # exact folder from run_config.sh
         return _FOLDER_TO_COND[name]
     for cond in sorted(KNOWN_CONDS, key=len, reverse=True):
-        if cond in ("NF",):              # too short for a substring match; only via CCC_FOLDER_MAP or a _NF_ token
+        if len(cond) <= 3:               # too short for a substring match; only via CCC_FOLDER_MAP or a _<cond>_ token
             if f"_{cond}_" in f"_{name}_":
                 return cond
             continue
@@ -1276,7 +1278,7 @@ def main():
 
     candidates = []
     for mode in MODES:
-        # Primary: sn_Heart_<COND>_CCC_no_spatial/<KEEP_FILE>
+        # Primary: <dataset>_<COND>_CCC_no_spatial/<KEEP_FILE>
         candidates.extend(
             glob.glob(os.path.join(RESULTS, mode, "*_CCC_no_spatial", KEEP_FILE))
         )
@@ -1297,18 +1299,6 @@ def main():
             seen.add(rp)
             csv_files.append(p)
     csv_files = sorted(csv_files)
-
-    # DCM/HCM: use only the rebuilt full-gene CCC when it exists (skip the superseded 14k-gene folders)
-    def _has_fullgenes_sibling(p):
-        d = os.path.dirname(p)
-        if "_fullgenes_" in os.path.basename(d):
-            return False
-        sib = os.path.join(os.path.dirname(d), os.path.basename(d).replace("_lognorm_CCC", "_lognorm_fullgenes_CCC"))
-        return sib != d and os.path.isdir(sib)
-    skipped = [p for p in csv_files if _has_fullgenes_sibling(p)]
-    csv_files = [p for p in csv_files if p not in skipped]
-    for p in skipped:
-        print(f"  [skip] superseded by _fullgenes_ folder: {p}")
 
     # run_config.sh exports CCC_FOLDER_MAP: process exactly one CCC folder per condition
     _ccc_map = os.environ.get("CCC_FOLDER_MAP", "")
@@ -1350,7 +1340,7 @@ def main():
         )
 
     # ── 5. Write manifest ─────────────────────────────────────────────────
-    manifest_csv = os.path.join(RESULTS, f"cardiac_phuego_validated_cci__manifest__{OUT_SUBDIR_NAME}.csv")
+    manifest_csv = os.path.join(RESULTS, f"phuego_validated_cci__manifest__{OUT_SUBDIR_NAME}.csv")
     mdf = pd.DataFrame(manifest_rows)
     mdf.to_csv(manifest_csv, index=False)
 
@@ -1388,7 +1378,7 @@ def _build_parser():
     p.add_argument("--lr-db", default=LR_DB_PATH, help="Ligand-receptor table (ligand and receptor columns)")
     p.add_argument("--modes", nargs="+", default=list(MODES), help="Abundance modes to look for")
     p.add_argument("--keep-file", default=KEEP_FILE, help="Name of the high-confidence CCI file")
-    p.add_argument("--conditions", nargs="+", default=sorted(KNOWN_CONDS),
+    p.add_argument("--conditions", nargs="+", required=True,
                    help="Condition names; must match the phuEGO folder names and occur in the dataset folder name")
     p.add_argument("--kde-target", default=KDE_TARGET, help="phuEGO KDE folder to read")
     p.add_argument("--targets", nargs="+", default=TARGETS,

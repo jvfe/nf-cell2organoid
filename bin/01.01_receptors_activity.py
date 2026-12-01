@@ -64,13 +64,9 @@ import pandas as pd
 # helpers
 # ---------------------------------------------------------------------
 def infer_condition_from_path(path: str) -> str:
-    base = os.path.basename(os.path.dirname(path))
-    m = re.search(r"Heart_([A-Za-z0-9]+)_", base)
-    if m:
-        return m.group(1)
-
-    m2 = re.search(r"Heart_([A-Za-z0-9]+)_", os.path.basename(path))
-    return m2.group(1) if m2 else "UNK"
+    # nf-cell2organoid: the original read the condition from a Heart_<cond>_ folder name; the
+    # pipeline always passes --condition, so without it the condition is unknown on any tissue
+    return "UNK"
 
 
 def ensure_numeric(df: pd.DataFrame, col: str) -> None:
@@ -390,7 +386,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cci", required=True)
     ap.add_argument("--out_base", required=True)
-    ap.add_argument("--condition", default=None)
+    ap.add_argument("--condition", default=None, help="condition name (default: UNK)")
     ap.add_argument("--mode", default="global")
     ap.add_argument("--abundance_mode", default=None)
 

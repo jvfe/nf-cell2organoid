@@ -49,7 +49,7 @@ process CELL2ORGANOID_ENRICHDIFF {
     ln -s \$(readlink -f ${gobp_gmt}) gmt/gobp.gmt
     ln -s \$(readlink -f ${bioplanet_gmt}) gmt/bioplanet.gmt
 
-    11_enrichment_diff_vs_NH.py \\
+    11_enrichment_diff_vs_reference.py \\
         --net_dir net \\
         --out_dir enrichment_diff \\
         --uniprot_map ${uniprot_map} \\

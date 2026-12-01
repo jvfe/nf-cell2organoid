@@ -136,7 +136,7 @@ small enough for the repo is cut.
   five cell types shared by both zones, 80 cells per type, 1,078 ligand and receptor genes
   plus 922 most variable genes. A spatial subset for the test profile would want the same
   gene panel so that the two halves share a vocabulary.
-- Script 00 (`bin/00_ccc_heart_3.py`) computes, per ligand-receptor pair and sender-receiver
+- Script 00 (`bin/00_ccc.py`) computes, per ligand-receptor pair and sender-receiver
   pair, supply × demand / competing demand, with saturation, evidence weights and a label
   permutation null. Its outputs are `<cond>_CCC_no_spatial/original_scores_no_spatial.csv`
   and the significant and high-confidence tables. The pipeline's `CELL2ORGANOID_CCC` module

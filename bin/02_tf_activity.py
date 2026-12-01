@@ -157,7 +157,7 @@ def main(argv=None):
     ap.add_argument("--min-tf-expr-frac", type=float, default=0.05,
                     help="keep only TFs whose own gene is detected (expr > 0) in at least this fraction of the "
                          "cell type's cells (0 = off). Removes TFs scored only through shared targets "
-                         "(e.g. skeletal-muscle MYOD1/MYOG/MYF6 in cardiomyocytes).")
+                         "(e.g. skeletal-muscle MYOD1/MYOG/MYF6 in cardiomyocytes, which share targets with cardiac TFs).")
     ap.add_argument("--exclude-tfs", default="",
                     help="comma-separated TFs never reported in the top-N (e.g. MYOD1,MYOG,MYF5,MYF6)")
     ap.add_argument("--min-z", type=float, default=1.0,

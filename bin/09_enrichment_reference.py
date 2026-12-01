@@ -2,12 +2,13 @@
 # -*- coding: utf-8 -*-
 
 """
-07c_enrichment_NH_only_top20.py
+09_enrichment_reference.py (originally 09_summarize_enrichr_NH.py; the author's
+07c_enrichment_NH_only_top20.py)
 
-Simplified NH-only ORA enrichment script.
+ORA enrichment of the reference condition's networks (--baseline names it).
 
 For each (network_root, scope, cell_type, kde) combination:
-  - find the NH node file
+  - find the reference condition's node file
   - map IDs to genes
   - run ORA against the global background
   - compute score = log2(OR) * -log10(FDR)
@@ -16,7 +17,7 @@ For each (network_root, scope, cell_type, kde) combination:
       * ALL terms table
       * top-N table
       * exact plotted table
-      * single NH bar plot (top N)
+      * single reference bar plot (top N)
 
 Supports both network layouts:
 
@@ -46,7 +47,7 @@ import matplotlib.patches as mpatches
 NODE_FILENAME = "module_net_nodes_attribute.csv"
 
 COLORS = {
-    "NH":     "#1d6fba",
+    "ref":    "#1d6fba",
     "bg":     "#ffffff",
     "border": "#dee2e6",
     "text":   "#212529",
@@ -394,17 +395,18 @@ def run_ora(gene_list: list, gene_sets: dict, background: list) -> pd.DataFrame:
 
 
 # ============================================================
-# Plot: NH-only top terms
+# Plot: reference-only top terms
 # ============================================================
-def plot_nh_top_terms(
+def plot_reference_top_terms(
     df: pd.DataFrame,
     out_png: Path,
     title: str,
     top_terms: int = 20,
     dpi: int = 250,
+    label: str = "reference",
 ) -> pd.DataFrame:
     """
-    NH-only horizontal bar plot.
+    Reference-only horizontal bar plot.
     Returns the exact rows shown, in plot order.
     """
     d = df.copy()
@@ -440,7 +442,7 @@ def plot_nh_top_terms(
         y=np.arange(n),
         width=d["score"].values.astype(float),
         height=0.40,
-        color=COLORS["NH"],
+        color=COLORS["ref"],
         alpha=0.88,
         zorder=2,
         edgecolor="none",
@@ -484,9 +486,9 @@ def plot_nh_top_terms(
 
     legend_els = [
         mpatches.Patch(
-            facecolor=COLORS["NH"],
+            facecolor=COLORS["ref"],
             alpha=0.88,
-            label="NH enriched pathways",
+            label=f"{label} enriched pathways",
         )
     ]
     fig.legend(
@@ -516,7 +518,7 @@ def plot_nh_top_terms(
 # Main
 # ============================================================
 def main() -> None:
-    ap = argparse.ArgumentParser(description="NH-only ORA enrichment: top pathways per cell type")
+    ap = argparse.ArgumentParser(description="ORA enrichment of the reference condition: top pathways per cell type")
     ap.add_argument("--old_net_dir", required=True)
     ap.add_argument("--new_net_dir", required=True)
     ap.add_argument("--out_dir", required=True)
@@ -528,7 +530,7 @@ def main() -> None:
     ap.add_argument("--uniprot_map", required=True)
     ap.add_argument("--universe_cache_prefix", default="")
 
-    ap.add_argument("--baseline", default="NH")
+    ap.add_argument("--baseline", required=True, help="the reference condition (its folder name)")
     ap.add_argument("--scopes", nargs="+", default=["global", "within_ct"])
     ap.add_argument("--kde_tags", nargs="*", default=None, help="KDE versions to include (default: all found)")
 
@@ -636,7 +638,7 @@ def main() -> None:
             print(f"  [SKIP] no baseline '{args.baseline}' files left after filtering")
             continue
 
-        print(f"  Found {len(files_df)} NH node files")
+        print(f"  Found {len(files_df)} {args.baseline} node files")
 
         for _, row in files_df.iterrows():
             scope = row["scope"]
@@ -646,16 +648,16 @@ def main() -> None:
 
             nodes = load_node_set(node_file)
             gene_set = map_ids_to_genes(nodes, prot2gene)
-            qNH = sorted(g for g in gene_set if g in gene_bg_set)
+            q_ref = sorted(g for g in gene_set if g in gene_bg_set)
 
-            print(f"\n  [{net_label}] {scope}/{cell_type}/{kde} | NH={len(qNH)} genes")
+            print(f"\n  [{net_label}] {scope}/{cell_type}/{kde} | {args.baseline}={len(q_ref)} genes")
 
-            if len(qNH) < 3:
+            if len(q_ref) < 3:
                 print("    [SKIP] too few genes for ORA")
                 continue
 
             for lib_tag, gs in genesets.items():
-                res = normalize_enrich_df(run_ora(qNH, gs, gene_bg))
+                res = normalize_enrich_df(run_ora(q_ref, gs, gene_bg))
                 res = res[res["FDR"] <= args.alpha].copy()
                 res = res.sort_values("score", ascending=False).reset_index(drop=True)
 
@@ -664,7 +666,7 @@ def main() -> None:
                 safe_mkdir(base_out)
                 safe_mkdir(base_fig)
 
-                stem = f"ORxFDR__NH__alpha{args.alpha}"
+                stem = f"ORxFDR__{args.baseline}__alpha{args.alpha}"
 
                 # full table
                 res.to_csv(base_out / f"{stem}__ALL.csv", index=False)
@@ -674,16 +676,17 @@ def main() -> None:
                 top_df.to_csv(base_out / f"{stem}__top{args.top_terms}.csv", index=False)
 
                 # plot
-                plot_png = base_fig / f"NH_top_pathways__alpha{args.alpha}__top{args.top_terms}.png"
+                plot_png = base_fig / f"{args.baseline}_top_pathways__alpha{args.alpha}__top{args.top_terms}.png"
                 title = (
-                    f"{lib_tag} | NH top pathways | "
+                    f"{lib_tag} | {args.baseline} top pathways | "
                     f"{cell_type} | {net_label} | {scope} | {kde} | alpha={args.alpha}"
                 )
-                plot_df = plot_nh_top_terms(
+                plot_df = plot_reference_top_terms(
                     df=res,
                     out_png=plot_png,
                     title=title,
                     top_terms=args.top_terms,
+                    label=args.baseline,
                 )
 
                 if not plot_df.empty:
@@ -704,7 +707,7 @@ def main() -> None:
                     "alpha": args.alpha,
                     "top_terms": args.top_terms,
                     "gene_bg_n": len(gene_bg),
-                    "NH_genes_n": len(qNH),
+                    "ref_genes_n": len(q_ref),
                     "n_enriched_terms": int(res.shape[0]),
                     "top_score": float(res["score"].max()) if not res.empty else np.nan,
                     "plot_png": str(plot_png),
@@ -714,7 +717,7 @@ def main() -> None:
                     "node_file": str(node_file),
                 })
 
-    summary_out = out_dir / "decision_summary__NH_only.csv"
+    summary_out = out_dir / f"decision_summary__{args.baseline}_only.csv"
     pd.DataFrame(summary_rows).to_csv(summary_out, index=False)
 
     print(f"\n[DONE] Summary        → {summary_out}")
