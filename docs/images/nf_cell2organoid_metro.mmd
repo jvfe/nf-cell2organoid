@@ -32,10 +32,9 @@
 %%metro grid: scoring | 1,0
 %%metro grid: priors_section | 1,1
 %%metro grid: seeds_section | 2,0
-%%metro grid: networks_section | 3,0
-%%metro grid: comparison | 4,0
-%%metro grid: reporting | 5,0
-%%metro direction: comparison | LR
+%%metro grid: networks_section | 2,1
+%%metro grid: comparison | 1,2
+%%metro grid: reporting | 2,2
 %%metro group: once per condition x abundance mode | ccc, cccspatial, receptoractivity, seednodes | below
 %%metro process: filterlrdb | CELL2ORGANOID_FILTERLRDB
 %%metro process: ccc | CELL2ORGANOID_CCC
@@ -106,6 +105,7 @@ graph LR
         cccafterphuego -->|spatial| spatialnetwork
     end
     subgraph comparison [Comparison across conditions]
+        %%metro direction: TB
         enrichreference[Reference enrichment 09]
         enrichdiff[Enrichment vs reference 11]
         enrichdiffplots[Enrichment plots 11b]
