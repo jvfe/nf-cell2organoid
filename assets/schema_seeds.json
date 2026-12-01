@@ -1,0 +1,30 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/jvfe/nf-cell2organoid/main/assets/schema_seeds.json",
+    "title": "jvfe/nf-cell2organoid pipeline - params.seeds schema",
+    "description": "Schema for the file provided with params.seeds: one row per seed list of a phuEGO-only run",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "sample": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "errorMessage": "Sample name must be provided and may only contain letters, digits, '_', '.' and '-'",
+                "meta": ["id"]
+            },
+            "seeds": {
+                "type": "string",
+                "pattern": "^\\S+\\.(txt|tsv)$",
+                "errorMessage": "Seed file must be provided, cannot contain spaces and must end in '.txt' or '.tsv' (UniProt accession<TAB>score, no header); absolute, a URL, or relative to the samplesheet"
+            },
+            "layers": {
+                "type": "string",
+                "pattern": "^\\S+\\.(txt|tsv)$",
+                "errorMessage": "Layer file cannot contain spaces and must end in '.txt' or '.tsv' (up to two lines of layer name<TAB>accessions)"
+            }
+        },
+        "required": ["sample", "seeds"]
+    },
+    "uniqueEntries": ["sample"]
+}

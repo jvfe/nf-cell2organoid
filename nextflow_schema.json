@@ -11,7 +11,6 @@
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
             "required": [
-                "input",
                 "outdir"
             ],
             "properties": {
@@ -22,7 +21,7 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to the comma-separated samplesheet with one condition per row.",
+                    "description": "Path to the comma-separated samplesheet with one condition per row (the h5ad routes; not with --seeds).",
                     "help_text": "A comma-separated file with a header row and the columns `condition` (a name used in output paths, letters, digits, '_', '.' and '-' only) and `h5ad` (path to the AnnData file of that condition, with a log-normalised layer, a cell-type column in obs and, strongly recommended, raw counts).",
                     "fa_icon": "fas fa-file-csv"
                 },
@@ -57,14 +56,50 @@
                 }
             }
         },
+        "phuego_only": {
+            "title": "phuEGO only",
+            "type": "object",
+            "fa_icon": "fas fa-project-diagram",
+            "description": "Run phuEGO 2.0.0 alone: on your own seed lists (--seeds), or on the seed sets the pipeline builds from the h5ads (--input with --analysis phuego).",
+            "properties": {
+                "analysis": {
+                    "type": "string",
+                    "description": "What a run with --input does: 'full' (the whole analysis) or 'phuego' (the seed steps, then phuEGO 2.0.0 on each seed set, and nothing after). --seeds always runs phuEGO alone.",
+                    "fa_icon": "fas fa-route",
+                    "default": "full",
+                    "enum": [
+                        "full",
+                        "phuego"
+                    ]
+                },
+                "seeds": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_seeds.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "Path to the comma-separated samplesheet of seed lists for a phuEGO-only run (instead of --input).",
+                    "help_text": "Columns `sample` (a path-safe name), `seeds` (a tab-separated file without a header: UniProt accession and score; positive scores seed the increased networks, negative ones the decreased) and, optionally, `layers` (up to two lines of layer name and accessions, tab-separated, which replace the preset's layer division).",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "phuego_preset": {
+                    "type": "string",
+                    "description": "phuEGO settings of a --seeds run: 'sc' (the pipeline's: resnikbma, receptor and TF layers, its KDE cutoffs and gene sets) or 'phospho' (phuEGO's defaults: gic, kinase layers). The --analysis phuego route always uses 'sc'.",
+                    "fa_icon": "fas fa-sliders-h",
+                    "default": "sc",
+                    "enum": [
+                        "sc",
+                        "phospho"
+                    ]
+                }
+            }
+        },
         "reference_tables": {
             "title": "Reference tables",
             "type": "object",
             "fa_icon": "fas fa-table",
             "description": "Ligand-receptor, transcription-factor, pathway and identifier tables. Nothing is fetched from the network at run time.",
-            "required": [
-                "collectri"
-            ],
             "properties": {
                 "lr_db": {
                     "type": "string",
@@ -88,7 +123,7 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "CollecTRI regulon table as CSV with the columns `source`, `target`, `mor` and `weight`.",
+                    "description": "CollecTRI regulon table as CSV with the columns `source`, `target`, `mor` and `weight`. Required unless --seeds is given.",
                     "fa_icon": "fas fa-file",
                     "help_text": "Export it once with decoupler (`dc.op.collectri(organism='human')`) on a machine with network access. Script 02 reads it instead of calling OmniPath.",
                     "pattern": "^\\S+\\.csv$"
@@ -454,7 +489,7 @@
             "properties": {
                 "reference_condition": {
                     "type": "string",
-                    "description": "Condition the others are compared with (e.g. healthy controls); must be a condition of the samplesheet.",
+                    "description": "Condition the others are compared with (e.g. healthy controls); must be a condition of the samplesheet. Required for the full analysis (--analysis full).",
                     "fa_icon": "fas fa-font"
                 },
                 "ccc_kde_target": {
@@ -542,10 +577,7 @@
                     "description": "Minimum number of network-specific genes in a term for it to count as differential (script 11).",
                     "fa_icon": "fas fa-sliders-h"
                 }
-            },
-            "required": [
-                "reference_condition"
-            ]
+            }
         },
         "institutional_config_options": {
             "title": "Institutional config options",
@@ -813,6 +845,9 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/phuego_only"
         },
         {
             "$ref": "#/$defs/spatial_scoring"

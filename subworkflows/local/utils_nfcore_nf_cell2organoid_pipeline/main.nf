@@ -83,13 +83,42 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
+    // The route: the h5ads of --input (the full analysis, or the seed steps and phuEGO with
+    // --analysis phuego) or the seed lists of --seeds (phuEGO alone); each needs its own inputs,
+    // so they are checked here instead of in the schema
+    //
+    if (params.input && params.seeds) {
+        error("--input (h5ads) and --seeds (seed lists) are two different runs; give one of them")
+    }
+    if (!params.input && !params.seeds) {
+        error("Give --input, a samplesheet of h5ads, or --seeds, a samplesheet of seed lists for phuEGO alone")
+    }
+    if (params.input) {
+        if (!params.collectri) {
+            error("--collectri is required with --input (the TF activity of the seed steps)")
+        }
+        if (params.analysis == 'full' && !params.reference_condition) {
+            error("--reference_condition is required for the full analysis (or use --analysis phuego for the seed steps and phuEGO only)")
+        }
+        if (params.analysis == 'phuego' && params.spatial_mode != 'none') {
+            error("--spatial_mode ${params.spatial_mode} needs the full analysis; --analysis phuego runs the seed steps and phuEGO only")
+        }
+        if (params.phuego_preset != 'sc') {
+            error("--phuego_preset ${params.phuego_preset} is for --seeds runs; seeds built from h5ads always use the 'sc' preset")
+        }
+    }
+    if (params.seeds && params.spatial_input) {
+        log.warn("--spatial_input is ignored with --seeds: a phuEGO-only run reads no slides")
+    }
+
+    //
     // The spatial inputs are checked up front, not after hours of scoring (the schema requires the
     // phuEGO references)
     //
-    if (params.spatial_mode != 'none' && !params.spatial_input) {
+    if (!params.seeds && params.spatial_mode != 'none' && !params.spatial_input) {
         error("--spatial_mode ${params.spatial_mode} needs the Visium slides of --spatial_input")
     }
-    if (params.spatial_input && params.spatial_mode == 'none') {
+    if (!params.seeds && params.spatial_input && params.spatial_mode == 'none') {
         log.warn("--spatial_input is given but --spatial_mode is 'none', so the slides are not used")
     }
 
@@ -98,9 +127,9 @@ workflow PIPELINE_INITIALISATION {
     //
 
     // h5ad paths may be absolute, URLs, or relative to the samplesheet's own folder
-    def samplesheet_dir = file(input).parent
-    def input_rows = samplesheetToList(input, "${projectDir}/assets/schema_input.json")
-    def spatial_rows = params.spatial_input
+    def samplesheet_dir = input ? file(input).parent : null
+    def input_rows = input ? samplesheetToList(input, "${projectDir}/assets/schema_input.json") : []
+    def spatial_rows = params.spatial_input && !params.seeds
         ? samplesheetToList(params.spatial_input, "${projectDir}/assets/schema_spatial_input.json")
         : []
 
@@ -109,7 +138,7 @@ workflow PIPELINE_INITIALISATION {
     // condition without slides would drop out of in_loop and both runs, and slides of an
     // unknown condition would be ignored, both without a message
     //
-    if (params.spatial_input && params.spatial_mode != 'none') {
+    if (!params.seeds && params.spatial_input && params.spatial_mode != 'none') {
         def conditions       = input_rows.collect { row -> row[0].id }.unique()
         def slide_conditions = spatial_rows.collect { row -> row[0].id }.unique()
         def unknown = slide_conditions - conditions
@@ -140,10 +169,23 @@ workflow PIPELINE_INITIALISATION {
         .set { ch_samplesheet }
 
     //
+    // Create channel from the seed lists of params.seeds (paths as for the h5ads)
+    //
+    def ch_seed_lists = channel.empty()
+    if (params.seeds) {
+        def seeds_dir = file(params.seeds).parent
+        ch_seed_lists = channel
+            .fromList(samplesheetToList(params.seeds, "${projectDir}/assets/schema_seeds.json"))
+            .map { meta, seeds, layers ->
+                [ meta, seedsheetFile(meta.id, seeds, seeds_dir), layers ? seedsheetFile(meta.id, layers, seeds_dir) : [] ]
+            }
+    }
+
+    //
     // Create channel from optional spatial input file provided through params.spatial_input
     //
     def ch_spatial_samplesheet = channel.empty()
-    if (params.spatial_input) {
+    if (params.spatial_input && !params.seeds) {
         def spatial_dir = file(params.spatial_input).parent
         ch_spatial_samplesheet = channel
             .fromList(spatial_rows)
@@ -163,6 +205,7 @@ workflow PIPELINE_INITIALISATION {
     emit:
     samplesheet         = ch_samplesheet
     spatial_samplesheet = ch_spatial_samplesheet
+    seed_lists          = ch_seed_lists
     versions            = ch_versions
 }
 
@@ -279,4 +322,18 @@ def methodsDescriptionText(mqc_methods_yaml) {
     def description_html = engine.createTemplate(methods_text).make(meta)
 
     return description_html.toString()
+}
+
+//
+// A file of the seeds samplesheet: absolute, a URL, or relative to the samplesheet's folder
+//
+def seedsheetFile(id, value, sheet_dir) {
+    def f = file(value)
+    if (!f.exists() && sheet_dir) {
+        f = sheet_dir.resolve(value.toString())
+    }
+    if (!f.exists()) {
+        error("Seeds samplesheet entry '${id}': file not found: ${value}")
+    }
+    return f
 }
