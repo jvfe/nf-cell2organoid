@@ -9,7 +9,9 @@ are created in the results directory after the pipeline has finished.
 
 The pipeline runs the cell2organoid scripts 00 to 03 and the seed step 07b once per condition
 (and, for 00, 01 and 07b, once per abundance mode), then phuEGO once per seed set (05), script 06 per condition and mode, script 09 once on the reference
-networks, and steps 11, 11b and 12 per mode across conditions:
+networks, and steps 11, 11b and 12 per mode across conditions. A phuEGO-only run writes the
+seed steps' outputs (with `--analysis phuego`) or nothing before phuEGO (with `--seeds`), then
+[phuEGO only](#phuego-only), MultiQC and the pipeline information:
 
 - [Ligand-receptor table](#ligand-receptor-table) - the table used for scoring, when receptors were excluded
 - [Communication scoring](#communication-scoring) - script 00
@@ -18,6 +20,7 @@ networks, and steps 11, 11b and 12 per mode across conditions:
 - [Markers](#markers) - scripts 03 and 03b
 - [Seed nodes](#seed-nodes) - step 07b
 - [phuEGO networks](#phuego-networks) - script 05
+- [phuEGO only](#phuego-only) - with `--seeds` or `--analysis phuego`, instead of script 05 and everything after it
 - [Communication after phuEGO](#communication-after-phuego) - script 06
 - [Reference enrichment](#reference-enrichment) - script 09
 - [Enrichment against the reference](#enrichment-against-the-reference) - steps 11 and 11b

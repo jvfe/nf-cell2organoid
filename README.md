@@ -31,7 +31,8 @@ every change is listed in [bin/PROVENANCE.md](bin/PROVENANCE.md). The pipeline a
 one process per script, per-process conda environments and containers, parameters with the
 published defaults, a samplesheet, a test profile and resume. The authors' downstream analyses of
 the networks (communication figures, Sankeys, module coupling and dynamics, target scoring) are
-kept apart from this pipeline.
+kept apart from this pipeline. The pipeline can also run phuEGO alone, on the user's own seed lists
+or after the seed steps (see [phuEGO alone](#phuego-alone)).
 
 1. Optional: drop excluded receptors from the ligand-receptor table (`filter_lr_db.py`)
 2. Communication scoring with competition, receptor saturation and a permutation null (script 00), once per condition and abundance mode
@@ -47,11 +48,15 @@ kept apart from this pipeline.
 12. Optional, with `--spatial_input` and `--spatial_mode`: Visium evidence as spatial weights inside the communication scoring (`in_loop`), as a mapping of the final networks and interactions onto the slides (`end`), or both (`both`); see [docs/usage.md](docs/usage.md)
 13. Software versions and the parameter summary in a MultiQC report
 
+phuEGO alone (`--seeds`, or `--input --analysis phuego`): each seed list, the user's own or from
+step 07b, cut to the seeds the support folder has similarities for, then phuEGO 2.0.0 with a fixed
+preset, and the MultiQC report; no step after phuEGO runs.
+
 The map above is drawn with [nf-metro](https://github.com/seqeralabs/nf-metro) from
 `docs/images/nf_cell2organoid_metro.mmd`; its stations are mapped to the process names, so
 `nf-metro serve docs/images/nf_cell2organoid_metro.mmd` together with `-with-weblog` shows a live run
-on it. Regenerate it with
-`nf-metro render docs/images/nf_cell2organoid_metro.mmd -o docs/images/nf_cell2organoid_metro.svg -o docs/images/nf_cell2organoid_metro.png`.
+on it. Regenerate it with nf-metro 2.1.0 (later versions fail to route this map):
+`uvx nf-metro@2.1.0 render docs/images/nf_cell2organoid_metro.mmd -o docs/images/nf_cell2organoid_metro.svg -o docs/images/nf_cell2organoid_metro.png -o docs/images/nf_cell2organoid_metro.html`.
 
 ### Roadmap
 
@@ -93,7 +98,7 @@ nextflow run /path/to/nf-cell2organoid \
 ```
 
 with `params.yaml` naming at least `input`, `outdir`, `reference_condition`, `collectri` and
-`phuego_support`. Every
+`phuego_support` for the full analysis (phuEGO alone needs less, see below). Every
 scientific parameter defaults to the value of the published run (human heart); the parameter groups
 follow the scripts (`--help_full`). Nextflow 26.04 or later. `-profile test` needs nothing
 else: the test data are in `assets/test_data/`.

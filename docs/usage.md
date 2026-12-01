@@ -146,12 +146,13 @@ Every run propagates its seed sets with phuEGO, so `--phuego_support` is require
 support data folder (`support_data_045`). With the authors' settings (`--phuego_semsim resnikbma`) a run
 reads `uniprot_to_gene.tab`, `resnikbma_mean_std.txt`, `networks/resnikbma*.txt`, the 1,000
 random networks in `networks/resnikbma_random/`, `intact/` and one `resnikbma_sim/<UniProt>.txt`
-per seed; the `gic*` and `consensus*` folders are not read. The folder is linked into each task,
+per seed; the `gic*` and `consensus*` folders are not read (the `phospho` preset of a phuEGO-only
+run reads the `gic*` files and `pfam_domains.txt` instead, see [Running phuEGO alone](#running-phuego-alone)). The folder is linked into each task,
 not copied, so keep it on storage the compute nodes see. phuEGO reads the 1,000 random networks
 once per seed set, so its tasks are I/O-bound and run on one CPU each.
 
-The same stage also needs `--reference_condition`, the samplesheet condition used as control (for
-example `control` or `healthy`). The enrichment analyses after phuEGO read three Enrichr libraries,
+The full analysis also needs `--reference_condition`, the samplesheet condition used as control
+(for example `control` or `healthy`); phuEGO-only runs do not. The enrichment analyses after phuEGO read three Enrichr libraries,
 `Reactome_Pathways_2024` (`--reactome_gmt`), `GO_Biological_Process_2025` (`--gobp_gmt`) and
 `BioPlanet_2019` (`--bioplanet_gmt`), which the pipeline ships in `assets/gene_sets/`: Enrichr
 changes a library's contents without renaming it, so a fixed copy keeps runs comparable (see

@@ -1,5 +1,5 @@
 %%metro title: jvfe/nf-cell2organoid
-%%metro caption: The cell2organoid method as a Nextflow pipeline: scripts 00 to 06, 09 and steps 07b, 11, 11b and 12
+%%metro caption: The cell2organoid method as a Nextflow pipeline: scripts 00 to 06, 09 and steps 07b, 11, 11b and 12; or phuEGO alone, on seed lists or after the seed steps
 %%metro style: nfcore
 %%metro legend: bl
 %%metro line_order: definition
@@ -7,9 +7,12 @@
 %%metro line: priors | Cell-type priors (scripts 02, 03, 03b) | #0570b0
 %%metro line: phuego | phuEGO networks and comparison (scripts 05, 06, 09, 11 to 12) | #e6550d
 %%metro line: spatial | Visium evidence (optional, --spatial_mode in_loop, end or both) | #756bb1 | dashed
+%%metro line: phuegoonly | phuEGO alone (--seeds, or --input --analysis phuego) | #d4a017
 %%metro file: samplesheet | CSV | samplesheet
 %%metro files: h5ad | h5ad | one per condition
 %%metro file: spatial_sheet | CSV | spatial_input
+%%metro file: seedsheet | CSV | seeds
+%%metro files: seed_lists | TXT | seed lists
 %%metro files: visium_h5ad | h5ad | Visium slides
 %%metro file: lrdb | LR | ligand-receptor table
 %%metro file: collectri | TF | CollecTRI regulons
@@ -46,6 +49,7 @@
 %%metro process: filtermarkers | CELL2ORGANOID_FILTERMARKERS
 %%metro process: seednodes | CELL2ORGANOID_SEEDNODES
 %%metro process: phuego | CELL2ORGANOID_PHUEGO
+%%metro process: phuegoalone | PHUEGO
 %%metro process: cccafterphuego | CELL2ORGANOID_CCCAFTERPHUEGO
 %%metro process: enrichreference | CELL2ORGANOID_ENRICHREFERENCE
 %%metro process: enrichdiff | CELL2ORGANOID_ENRICHDIFF
@@ -62,8 +66,11 @@ graph LR
         gmts[ ]
         spatial_sheet[ ]
         visium_h5ad[ ]
+        seedsheet[ ]
+        seed_lists[ ]
         samplesheet -->|ccc,priors| h5ad
         spatial_sheet -->|spatial| visium_h5ad
+        seedsheet -->|phuegoonly| seed_lists
     end
     subgraph scoring [Communication scoring]
         filterlrdb[Exclude receptors]
@@ -88,6 +95,7 @@ graph LR
     subgraph seeds_section [Seed assembly]
         seednodes[Seed nodes 07b]
         seeds_out[ ]
+        phuegoalone[phuEGO 2.0.0]
         seednodes -->|ccc,priors,spatial| seeds_out
     end
     subgraph networks_section [phuEGO networks]
@@ -109,7 +117,7 @@ graph LR
     subgraph reporting [Reporting]
         multiqc[MultiQC]
         report[ ]
-        multiqc -->|ccc,priors,phuego| report
+        multiqc -->|ccc,priors,phuego,phuegoonly| report
     end
     lrdb -->|ccc,spatial| filterlrdb
     visium_h5ad -->|spatial| spatialprior
@@ -126,3 +134,6 @@ graph LR
     reactome -->|phuego| enrichreference
     enrichbands -->|phuego| multiqc
     seednodes -->|ccc,priors| multiqc
+    seed_lists -->|phuegoonly| phuegoalone
+    seeds_out -->|phuegoonly| phuegoalone
+    phuegoalone -->|phuegoonly| multiqc
