@@ -4,14 +4,14 @@
             [
                 [
                     "global",
-                    "decision_summary__control_vs_diseases_fisher.csv:md5,f701d4f78524740ad6cd08fadc42bd19"
+                    "decision_summary__control_vs_diseases_fisher.csv:md5,361b81ad5a1c657d6e85331595e5143d"
                 ]
             ]
         ],
-        "timestamp": "2026-11-20T17:04:49.943538446",
+        "timestamp": "2026-12-01T09:08:37.506653998",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.3"
         }
     },
     "kuppe networks - stub": {
