@@ -82,8 +82,12 @@ def discover_celltypes(root: Path) -> dict[str, dict[str, Path]]:
     return out
 
 
-def pick_sig_col(cond_files: dict[str, Path], forced: str | None = None) -> str:
-    cols = set(pd.read_csv(next(iter(cond_files.values())), nrows=0).columns)
+def pick_sig_col(cond_files: dict[str, Path], forced: str | None = None) -> str | None:
+    """The significance column of the cell type's tables, or None when no table has terms: step 11
+    writes only the ORA columns when neither network of a pair enriches any term."""
+    cols = set().union(*(pd.read_csv(f, nrows=0).columns for f in cond_files.values()))
+    if DELTA_COL not in cols:
+        return None
     if forced:
         if forced not in cols:
             raise SystemExit(f"[error] --sig-col {forced} not in {sorted(cols)}")
@@ -99,6 +103,8 @@ def load_matrices(cond_files: dict[str, Path], sig_col: str = "sig_diff"):
     delta, sig = {}, {}
     for c in conds:
         d = pd.read_csv(cond_files[c]).drop_duplicates("Term").set_index("Term")
+        if DELTA_COL not in d.columns:     # no term enriched in either network of the pair
+            d = d.iloc[0:0].assign(**{DELTA_COL: pd.Series(dtype=float)})
         delta[c] = d[DELTA_COL]
         sig[c] = (d[sig_col].astype(bool) if sig_col in d.columns
                   else pd.Series(False, index=d.index, dtype=bool))
@@ -398,6 +404,9 @@ def run(root, out_dir=None, fig_dir=None, cell_type=None,
     combined = []
     for cell, cond_files in sorted(catalog.items()):
         sc = pick_sig_col(cond_files, sig_col)
+        if sc is None:
+            print(f"[skip] {cell}: no term enriched in any pair")
+            continue
         delta, sig, conds = load_matrices(cond_files, sc)
         if cond_order:
             conds = [c for c in cond_order if c in conds] + [c for c in conds if c not in cond_order]
