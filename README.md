@@ -67,7 +67,7 @@ To build only phuEGO networks, give your own seed lists with `--seeds`, or your 
 
 ### Run it with an agent
 
-[nf-cell2organoid-agent](https://github.com/jvfe/nf-cell2organoid-agent) checks and prepares your
+[phuego-agent](https://github.com/jvfe/phuego-agent) checks and prepares your
 data, writes the samplesheet and settings, launches the run and reads the results with you.
 
 ## Credits
