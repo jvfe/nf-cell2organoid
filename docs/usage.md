@@ -129,11 +129,24 @@ The defaults reproduce the published method; `--help_full` lists every parameter
 
 ## Running phuEGO alone
 
-Both routes build phuEGO networks and stop: they need `--phuego_support` but no
-`--reference_condition`. They use phuEGO 2.0.0.
+If you only want phuEGO networks, without the communication and pathway analyses, there are two
+ways to run the pipeline:
 
-**Your own seed lists (`--seeds`)**, for example from phosphoproteomics, bulk differential
-expression or your own single-cell analysis. `--seeds` replaces `--input`:
+- **From your own seed lists**, such as phosphoproteomics or bulk differential expression
+  results: give them with `--seeds` instead of `--input`.
+- **From your h5ads**: add `--analysis phuego` to a normal run. The pipeline builds the seed sets
+  as usual, runs phuEGO on them and stops there.
+
+Both need `--phuego_support`. `--reference_condition` is not needed.
+
+### From your own seed lists
+
+Write one seed file per sample: tab-separated, no header, a UniProt accession and a score per
+line. Positive scores build the `increased` network, negative scores the `decreased` one. A
+protein listed with both a positive and a negative score (e.g. phosphosites going up and down)
+goes into both; a protein listed twice with the same sign keeps its largest score.
+
+Then list the files in a samplesheet:
 
 ```csv title="seeds.csv"
 sample,seeds,layers
@@ -141,33 +154,31 @@ egf_15min,egf_15min.txt,
 my_bulk_de,bulk_de_seeds.txt,bulk_de_layers.txt
 ```
 
-- `sample`: a name used in output paths (letters, digits, `_`, `.`, `-`).
-- `seeds`: a tab-separated file without a header: UniProt accession and score. Positive scores
-  seed the `increased` network, negative ones the `decreased`. A protein with both a positive and
-  a negative score (e.g. phosphosites going up and down) seeds both; if it is repeated in the
-  same direction, the largest score is kept.
-- `layers` (optional): phuEGO's layer file, up to two lines of a layer name and its accessions,
-  tab-separated. It replaces the preset's layers.
+- `sample`: a name for the results folder (letters, digits, `_`, `.`, `-`).
+- `seeds`: the seed file.
+- `layers` (optional): phuEGO's layer file, to group the seeds yourself: up to two lines, each a
+  layer name followed by its accessions, tab-separated.
 
-`--phuego_preset` fixes every phuEGO option:
+Choose the settings for your data with `--phuego_preset`:
 
-| Preset         | For                                  | phuEGO settings                                                                  |
-| -------------- | ------------------------------------ | -------------------------------------------------------------------------------- |
-| `sc` (default) | single-cell or other expression data | those of the full analysis; layers: receptors, TFs, the rest                      |
-| `phospho`      | phosphoproteomics                    | phuEGO's defaults: gic similarity; layers: tyrosine kinases, ser/thr kinases, the rest |
+| Preset         | Use for                              | phuEGO settings                                                     |
+| -------------- | ------------------------------------ | ------------------------------------------------------------------- |
+| `sc` (default) | single-cell or other expression data | the full analysis's; seeds grouped as receptors, TFs and the rest    |
+| `phospho`      | phosphoproteomics                    | phuEGO's defaults; seeds grouped as tyrosine kinases, ser/thr kinases and the rest |
 
-Seeds without similarity data in the support folder are dropped and listed in
-`phuego_input/<sample>/dropped.txt`; a list with fewer than 5 seeds left is skipped.
+Seeds that phuEGO has no data for are dropped and listed in `phuego_input/<sample>/dropped.txt`.
+A sample with fewer than 5 seeds left is skipped.
 
 ```bash
 nextflow run nf-cell2organoid -profile singularity \
-    --seeds seeds.csv --phuego_preset phospho --phuego_support /path/to/support_data_045 \
-    --outdir results
+    --seeds seeds.csv --phuego_preset phospho \
+    --phuego_support /path/to/support_data_045 --outdir results
 ```
 
-**From h5ads (`--input` with `--analysis phuego`)**: the pipeline's seed steps on your
-samplesheet, then phuEGO on each seed set with the `sc` preset. It needs `--collectri`, and no
-spatial mode.
+### From your h5ads
+
+Use the samplesheet and references of a normal run, without `--reference_condition`, and add
+`--analysis phuego`. phuEGO runs with the `sc` preset. Spatial modes are not available here.
 
 ## Running the pipeline
 
