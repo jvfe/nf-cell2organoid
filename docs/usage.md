@@ -91,7 +91,10 @@ Nothing is downloaded during a run, so give these once:
   ```
 
 - `--phuego_support`: the phuEGO support folder (`support_data_045`). Keep it on storage the
-  compute nodes can read; each phuEGO task links it rather than copying it.
+  compute nodes can read; each phuEGO task links it rather than copying it. To build your own,
+  for example from newer IntAct and GO releases, use
+  [phuego_support](https://github.com/jvfe/phuego_support/tree/v2); networks from another
+  support folder are not comparable with the published method's.
 - `--reference_condition`: the samplesheet condition used as control, for example `control`.
 
 The ligand-receptor table, the UniProt map and the Reactome, GO BP and BioPlanet libraries ship
