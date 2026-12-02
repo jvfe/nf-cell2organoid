@@ -1,11 +1,11 @@
 %%metro title: jvfe/nf-cell2organoid
-%%metro caption: The cell2organoid method as a Nextflow pipeline: scripts 00 to 06, 09 and steps 07b, 11, 11b and 12; or phuEGO alone, on seed lists or after the seed steps
+%%metro caption: The cell2organoid method as a Nextflow pipeline, or phuEGO alone, on seed lists or after the seed steps
 %%metro style: nfcore
 %%metro legend: bl
 %%metro line_order: definition
-%%metro line: ccc | Communication scoring (scripts 00, 01) | #2db572
-%%metro line: priors | Cell-type priors (scripts 02, 03, 03b) | #0570b0
-%%metro line: phuego | phuEGO networks and comparison (scripts 05, 06, 09, 11 to 12) | #e6550d
+%%metro line: ccc | Communication scoring | #2db572
+%%metro line: priors | Cell-type priors | #0570b0
+%%metro line: phuego | phuEGO networks and comparison | #e6550d
 %%metro line: spatial | Visium evidence (optional, --spatial_mode in_loop, end or both) | #756bb1 | dashed
 %%metro line: phuegoonly | phuEGO alone (--seeds, or --input --analysis phuego) | #d4a017
 %%metro file: samplesheet | CSV | samplesheet
@@ -73,11 +73,11 @@ graph LR
     end
     subgraph scoring [Communication scoring]
         filterlrdb[Exclude receptors]
-        ccc[Scoring 00]
-        receptoractivity[Receptors 01]
+        ccc[Scoring]
+        receptoractivity[Receptor ranking]
         lrrange[Signalling ranges]
         spatialprior[Spatial priors B/D]
-        cccspatial[Scoring 00, spatial weights]
+        cccspatial[Spatial scoring]
         filterlrdb -->|ccc| ccc
         filterlrdb -->|spatial| lrrange
         lrrange -->|spatial| spatialprior
@@ -86,30 +86,30 @@ graph LR
         cccspatial -->|spatial| receptoractivity
     end
     subgraph priors_section [Cell-type priors]
-        tfactivity[TF activity 02]
-        degs[Markers 03]
-        filtermarkers[Marker blacklist 03b]
+        tfactivity[TF activity]
+        degs[Markers]
+        filtermarkers[Marker blacklist]
         degs -->|priors| filtermarkers
     end
     subgraph seeds_section [Seed assembly]
-        seednodes[Seed nodes 07b]
+        seednodes[Seed nodes]
         seeds_out[ ]
         phuegoalone[phuEGO 2.0.0]
         seednodes -->|ccc,priors,spatial| seeds_out
     end
     subgraph networks_section [phuEGO networks]
-        phuego[phuEGO 05]
-        cccafterphuego[CCC in networks 06]
+        phuego[phuEGO]
+        cccafterphuego[CCC in networks]
         spatialnetwork[Networks on slides]
         phuego -->|phuego,spatial| cccafterphuego
         cccafterphuego -->|spatial| spatialnetwork
     end
     subgraph comparison [Comparison across conditions]
         %%metro direction: TB
-        enrichreference[Reference enrichment 09]
-        enrichdiff[Enrichment vs reference 11]
-        enrichdiffplots[Enrichment plots 11b]
-        enrichbands[Pathway bands 12]
+        enrichreference[Reference enrichment]
+        enrichdiff[Enrichment vs reference]
+        enrichdiffplots[Enrichment plots]
+        enrichbands[Pathway bands]
         enrichreference -->|phuego| enrichdiff
         enrichdiff -->|phuego| enrichdiffplots
         enrichdiffplots -->|phuego| enrichbands
