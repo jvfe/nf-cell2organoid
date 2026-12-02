@@ -72,9 +72,9 @@ data, writes the samplesheet and settings, launches the run and reads the result
 
 ## Credits
 
-jvfe/nf-cell2organoid was written by João Vitor Cavalcante (Bioinformatics
-Multidisciplinary Environment, UFRN). The method and the analysis scripts are by Iguaracy
-Sousa (EMBL-EBI).
+The method and the analysis scripts are by Iguaracy
+Sousa (EMBL-EBI). jvfe/nf-cell2organoid was written by João Vitor Cavalcante (Bioinformatics
+Multidisciplinary Environment, UFRN).
 
 ## Contributions and Support
 
