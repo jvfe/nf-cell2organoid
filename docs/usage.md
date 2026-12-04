@@ -90,7 +90,8 @@ Nothing is downloaded during a run, so give these once:
   net.assign(weight=net["mor"]).to_csv("collectri_human.csv", index=False)
   ```
 
-- `--phuego_support`: the phuEGO support folder (`support_data_045`). Keep it on storage the
+- `--phuego_support`: the phuEGO support folder, `support_data_045` (about 30 GB), from
+  [Zenodo](https://doi.org/10.5281/zenodo.24835194). Keep it on storage the
   compute nodes can read; each phuEGO task links it rather than copying it. To build your own,
   for example from newer IntAct and GO releases, use
   [phuego_support](https://github.com/jvfe/phuego_support/tree/v2); networks from another
@@ -173,7 +174,7 @@ Seeds that phuEGO has no data for are dropped and listed in `phuego_input/<sampl
 A sample with fewer than 5 seeds left is skipped.
 
 ```bash
-nextflow run nf-cell2organoid -profile singularity \
+nextflow run jvfe/nf-cell2organoid -r v1.6.0 -profile singularity \
     --seeds seeds.csv --phuego_preset phospho \
     --phuego_support /path/to/support_data_045 --outdir results
 ```
@@ -198,11 +199,10 @@ filter_markers: true
 ```
 
 ```bash
-git -C nf-cell2organoid checkout v1.6.0
-nextflow run nf-cell2organoid -profile singularity -params-file params.yaml
+nextflow run jvfe/nf-cell2organoid -r v1.6.0 -profile singularity -params-file params.yaml
 ```
 
-Check out a release tag and keep `params.yaml` with the results. Nextflow 26.04 or later is
+Pin a release with `-r` and keep `params.yaml` with the results. Nextflow 26.04 or later is
 required. `-profile test` runs the whole pipeline on small bundled test data; its networks only
 exercise the code.
 
@@ -221,7 +221,7 @@ Choose with `-profile`; several can be combined, e.g. `-profile slurm,singularit
   ```bash
   module load nextflow singularityce
   export NXF_SINGULARITY_CACHEDIR=/hps/software/users/<group>/<user>/nextflow_software_cache/singularity
-  sbatch -c 2 --mem 8G -t 48:00:00 --wrap 'nextflow run nf-cell2organoid -profile codon -params-file params.yaml'
+  sbatch -c 2 --mem 8G -t 48:00:00 --wrap 'nextflow run jvfe/nf-cell2organoid -r v1.6.0 -profile codon -params-file params.yaml'
   ```
 
 - `npad`: the NPAD cluster (UFRN). Submit the Nextflow job with `sbatch`.

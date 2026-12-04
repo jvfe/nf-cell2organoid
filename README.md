@@ -42,7 +42,8 @@ disease,/data/disease.h5ad
 
 Each h5ad needs log1p(CP10k) in `layers['lognorm']`, raw counts in `layers['counts']`, gene
 symbols as `var_names` and the cell type in `obs['cell_type']`. You also need the CollecTRI
-regulons and the phuEGO support folder ([usage](docs/usage.md#reference-tables)).
+regulons and the phuEGO support folder, `support_data_045`, from [Zenodo](https://doi.org/10.5281/zenodo.24835194)
+([usage](docs/usage.md#reference-tables)).
 
 ```yaml title="params.yaml"
 input: samplesheet.csv
@@ -53,8 +54,7 @@ phuego_support: /path/to/support_data_045
 ```
 
 ```bash
-git clone git@github.com:jvfe/nf-cell2organoid.git && git -C nf-cell2organoid checkout v1.6.0
-nextflow run nf-cell2organoid -profile <docker/singularity/institute> -params-file params.yaml
+nextflow run jvfe/nf-cell2organoid -r v1.6.0 -profile <docker/singularity/institute> -params-file params.yaml
 ```
 
 The scientific settings default to the published method. See [usage](docs/usage.md) for the
