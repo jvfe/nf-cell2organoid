@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### `Fixed`
+
+- phuEGO runs with leidenalg 0.11.0 (was 0.12.0), scipy 1.14.1 (was 1.18.1) and numpy 2.2.6 (was 2.3.5, which scipy 1.14 does not support), in the full analysis and the phuEGO-only routes. These versions reproduce the published networks: leidenalg 0.12 groups the same network into different modules, and from scipy 1.15 on rounding differences can drop a seed and its neighbours
+
 ## v1.6.0 - 2026-12-01
 
 ### `Added`

@@ -7,8 +7,8 @@ process PHUEGO {
     // containers are those of the phuego2 module (same dependencies)
     conda "${moduleDir}/environment.yml"
     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/de/dec2c9507fe75df4fc11e61598d6804ba2bbbe2d9a047b5ae3573faf759a211b/data'
-        : 'community.wave.seqera.io/library/click_leidenalg_numpy_pandas_pruned:c2c81514edc4bc94'}"
+        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/20/203a9759dfdcaf80765df964bd5f5c77f81aec56085928f99d835d2231e12265/data'
+        : 'community.wave.seqera.io/library/click_leidenalg_numpy_pandas_pruned:e2bf5fa62175cbf1'}"
 
     input:
     // meta.run: the results' path under phuego/ (default meta.id); layers: [] when not given
