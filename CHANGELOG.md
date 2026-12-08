@@ -12,7 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - communication: `<condition>_CCC/original_scores.csv` and `CCI_significant_*.csv` (was `<condition>_CCC_no_spatial/original_scores_no_spatial.csv` and `CCI_significant_no_spatial_*.csv`), also in `ccc_spatial/`
   - communication after phuEGO: `ccc_after_phuego/<mode>/<condition>/allLR` and `secretedLigand`, without the `custom_layers_top20_receptors` folder
   - reference enrichment: `tables/<mode>/...` and `figures/<mode>/...`, without the `new` folder, with plain cell-type names; `decision_summary__*_only.csv` has no `net_label` column
+- `--ccc_complex_rule` defaults to `all` (was `exact`): multi-subunit ligands and receptors (e.g. `TGFBR1_TGFBR2`) are kept when every subunit is in the network, instead of never. This is the rule that gives the published healthy-heart interactions (1,977; `exact` gives 1,657). Runs with the defaults keep more interactions after phuEGO than before
 - The heart-specific names left inside the scripts (comments, help texts, variables, default paths) are gone; scripts 06 and 07b require their input paths
+
+### `Fixed`
+
+- Script 06 with `--ccc_complex_rule exact`: a cell type without a network no longer borrows the network of another whose name is part of its own (`Mast_cell` took that of `T_cell`); its interactions are dropped, as with `all` and `any`
+- Script 06 finds the network of cell types whose label has characters that file names replace (`CD4+ T cell`)
 
 ## v1.6.1 - 2026-12-07
 

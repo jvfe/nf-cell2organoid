@@ -124,8 +124,8 @@ The defaults reproduce the published method; `--help_full` lists every parameter
 - **Communication after phuEGO.** Ligands are ranked towards every receiver cell type;
   `--ccc_targets` limits the ranking to some receivers (`--ccc_targets Ductal_cell,Endothelial_cell`).
   `--ccc_complex_rule` decides how multi-subunit ligands and receptors (e.g. `TGFBR1_TGFBR2`)
-  are matched against the networks: `exact` (default, as published; such pairs never match),
-  `all` (every subunit) or `any` (at least one).
+  are matched against the networks: `all` (default, gives the published interactions; every subunit
+  must be in the network), `any` (at least one) or `exact` (such pairs never match).
 - **Comparison with the reference.** A pathway counts as differential when a Fisher test on the
   genes found in only one of the two networks passes `--enrich_diff_q`, with an odds ratio of at
   least `--enrich_diff_min_or` and at least `--enrich_diff_min_hits` such genes. The common and

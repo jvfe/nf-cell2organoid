@@ -121,11 +121,10 @@ EPS               = 1e-9
 OUT_SUBDIR_NAME = "after_phuego"
 
 # Multi-subunit ligands / receptors (e.g. TGFBR1_TGFBR2), env COMPLEX_RULE:
-#   exact  old behaviour: the whole string must be a network gene, so no multi-subunit pair can pass
-#   all    every subunit must be in the network
+#   all    every subunit must be in the network (default)
 #   any    at least one subunit must be in the network
-# exact keeps the old cell-type substring fallback; all / any match cell types exactly.
-COMPLEX_RULE = os.environ.get("COMPLEX_RULE", "exact")
+#   exact  the whole string must be a network gene, so no multi-subunit pair can pass
+COMPLEX_RULE = os.environ.get("COMPLEX_RULE", "all")
 if COMPLEX_RULE not in ("exact", "all", "any"):
     raise ValueError(f"COMPLEX_RULE must be exact, all or any, got {COMPLEX_RULE}")
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"   # compare the three rules, write one table, change nothing else
@@ -254,8 +253,8 @@ def _extract_ct_from_run_folder(folder_name: str) -> str:
     return folder_name
 
 def _norm_ct(s: str) -> str:
-    s = str(s).strip().lower()
-    s = s.replace(" ", "_").replace("-", "_")
+    # labels become file names with other characters replaced by _ (safe_name in 07b), so the same here
+    s = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(s)).lower().replace("-", "_")
     s = re.sub(r"_+", "_", s).strip("_")
     return s
 
@@ -407,7 +406,7 @@ def network_mask(df, scope_map, ligand_set, receptor_set, rule, missing=None):
     def genes_of(ct):
         key = _norm_ct(ct)
         if key not in upper:
-            g = _get_ct_genes(scope_map, key, strict=rule != "exact")
+            g = scope_map.get(key, set())
             upper[key] = {x.upper() for x in g}
             if not g and missing is not None:
                 missing.add(str(ct))
@@ -456,21 +455,6 @@ def filter_cci_by_networks(
     if missing:
         print(f"    [network filter] cell types with no network, their edges are dropped: {sorted(missing)}")
     return df.loc[keep_mask].copy()
-
-
-def _get_ct_genes(scope_map: dict, ct_norm: str, strict: bool = False) -> set:
-    """
-    Gene set of a cell type by exact normalised key. strict=False also tries the old substring
-    fallback, which can give the wrong network: mast_cell contains t_cell.
-    """
-    if ct_norm in scope_map:
-        return scope_map[ct_norm]
-    if strict:
-        return set()
-    for key, genes in scope_map.items():
-        if ct_norm in key or key in ct_norm:
-            return genes
-    return set()
 
 
 def compare_rules(csv_files, network_genes, ligand_set, receptor_set, out_tsv):

@@ -42,9 +42,9 @@ nextflow_process {
         }
     }
 
-    test("kuppe subset - global - complex rule all") {
+    test("kuppe subset - global - complex rule exact") {
 
-        config "./complex_all.config"
+        config "./complex_exact.config"
 
         when {
             process {
