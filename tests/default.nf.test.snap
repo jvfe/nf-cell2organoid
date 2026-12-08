@@ -43,7 +43,7 @@
                     "python": "3.11.17"
                 },
                 "Workflow": {
-                    "jvfe/nf-cell2organoid": "v1.6.1"
+                    "jvfe/nf-cell2organoid": "v2.0.0"
                 }
             },
             [

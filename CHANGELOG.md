@@ -3,11 +3,11 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## v2.0.0 - 2026-12-08
 
 ### `Changed`
 
-- Output names no longer carry the name parts of the authors' own runs; code that reads these files needs the new names. The results are unchanged
+- Output names no longer carry the name parts of the authors' own runs; code that reads these files needs the new names. The renaming itself changes no result
   - seed sets and phuEGO results: `<cell type>_seed_nodes__<condition>__<mode>` (was `<cell type>_no_ST_seed_nodes_phuego_activity_cci__<condition>__<mode>`)
   - communication: `<condition>_CCC/original_scores.csv` and `CCI_significant_*.csv` (was `<condition>_CCC_no_spatial/original_scores_no_spatial.csv` and `CCI_significant_no_spatial_*.csv`), also in `ccc_spatial/`
   - communication after phuEGO: `ccc_after_phuego/<mode>/<condition>/allLR` and `secretedLigand`, without the `custom_layers_top20_receptors` folder
