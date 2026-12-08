@@ -19,8 +19,8 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     [
-                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true)
+                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_seed_nodes__control__global", checkIfExists: true)
                     ]
                 ]
                 input[1] = file("${baseDir}/assets/test_data/phuego_support", checkIfExists: true)
@@ -49,7 +49,7 @@ nextflow_process {
                 """
                 input[0] = [
                     [ id: 'control' ],
-                    [ file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true) ]
+                    [ file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_seed_nodes__control__global", checkIfExists: true) ]
                 ]
                 input[1] = file("${baseDir}/assets/test_data", checkIfExists: true)
                 input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)

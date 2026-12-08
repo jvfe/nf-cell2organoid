@@ -19,15 +19,15 @@ nextflow_process {
                     'global',
                     [ 'control', 'fibrotic', 'ischemia' ],
                     [
-                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/control/global/Fibroblast_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/fibrotic/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__fibrotic__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/fibrotic/global/Fibroblast_no_ST_seed_nodes_phuego_activity_cci__fibrotic__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/fibrotic/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__fibrotic__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__ischemia__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Fibroblast_no_ST_seed_nodes_phuego_activity_cci__ischemia__global", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Myeloid_no_ST_seed_nodes_phuego_activity_cci__ischemia__global", checkIfExists: true)
+                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Fibroblast_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/fibrotic/global/Cardiomyocyte_seed_nodes__fibrotic__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/fibrotic/global/Fibroblast_seed_nodes__fibrotic__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/fibrotic/global/Myeloid_seed_nodes__fibrotic__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Cardiomyocyte_seed_nodes__ischemia__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Fibroblast_seed_nodes__ischemia__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Myeloid_seed_nodes__ischemia__global", checkIfExists: true)
                     ]
                 ]
                 input[1] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)

@@ -1,5 +1,5 @@
 process CELL2ORGANOID_PHUEGO {
-    tag "${meta.id}:${mode}:${seed_csv.baseName.split('_no_ST_')[0]}"
+    tag "${meta.id}:${mode}:${seed_csv.baseName.split('_seed_nodes')[0]}"
     label 'process_single'
     label 'process_long'
 

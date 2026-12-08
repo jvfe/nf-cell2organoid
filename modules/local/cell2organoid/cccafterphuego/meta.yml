@@ -46,10 +46,10 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors:
+      - ccc/${mode}/${meta.id}_CCC/after_phuego:
           type: directory
           description: Network-filtered CCI, allLR/ and secretedLigand/ ligand rankings, tables and plots per receiver
-          pattern: "custom_layers_top20_receptors"
+          pattern: "after_phuego"
           ontologies: []
   edges:
     - - meta:
@@ -58,7 +58,7 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/allLR/*__edges.csv:
+      - ccc/${mode}/${meta.id}_CCC/after_phuego/allLR/*__edges.csv:
           type: file
           description: Network-filtered edges towards every receiver (input of scripts 07 and 08)
           pattern: "*__edges.csv"

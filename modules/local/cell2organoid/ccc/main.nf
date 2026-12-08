@@ -13,8 +13,8 @@ process CELL2ORGANOID_CCC {
     path lr_db
 
     output:
-    tuple val(meta), val(mode), path("${meta.id}_CCC_no_spatial")                                              , emit: ccc_dir
-    tuple val(meta), val(mode), path("${meta.id}_CCC_no_spatial/CCI_highconf_*.csv")                           , emit: highconf, optional: true
+    tuple val(meta), val(mode), path("${meta.id}_CCC")                                              , emit: ccc_dir
+    tuple val(meta), val(mode), path("${meta.id}_CCC/CCI_highconf_*.csv")                           , emit: highconf, optional: true
     tuple val("${task.process}"), val('python'), eval("python3 --version | sed 's/Python //'")                 , topic: versions, emit: versions_python
     tuple val("${task.process}"), val('scanpy'), eval("python3 -c 'import scanpy; print(scanpy.__version__)'"), topic: versions, emit: versions_scanpy
 
@@ -45,8 +45,8 @@ process CELL2ORGANOID_CCC {
 
     stub:
     """
-    mkdir -p ${meta.id}_CCC_no_spatial
-    touch ${meta.id}_CCC_no_spatial/original_scores_no_spatial.csv
-    touch ${meta.id}_CCC_no_spatial/CCI_highconf_permNorm_q_0.01__rankpct_0.0.csv
+    mkdir -p ${meta.id}_CCC
+    touch ${meta.id}_CCC/original_scores.csv
+    touch ${meta.id}_CCC/CCI_highconf_permNorm_q_0.01__rankpct_0.0.csv
     """
 }

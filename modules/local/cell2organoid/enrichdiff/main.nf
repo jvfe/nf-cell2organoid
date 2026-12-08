@@ -33,14 +33,13 @@ process CELL2ORGANOID_ENRICHDIFF {
     def diseases = conditions.findAll { cond -> cond != reference }.join(' ')
     """
     # script 11 walks <root>/<condition>/<scope>/<run>/increased/<kde>/networks and takes the cell
-    # type from the run name up to '_seed_nodes'; the runs are named
-    # <cell type>_no_ST_seed_nodes_...__<condition>__<mode>, so the links drop the '_no_ST'
+    # type from the run name (<cell type>_seed_nodes__<condition>__<mode>) up to '_seed_nodes'
     for run in networks/*; do
         name=\$(basename \$run)
         stem=\${name%__*}
         cond=\${stem##*__}
         mkdir -p net/\$cond/${mode}
-        ln -s \$(readlink -f \$run) net/\$cond/${mode}/\${name/_no_ST_seed_nodes/_seed_nodes}
+        ln -s \$(readlink -f \$run) net/\$cond/${mode}/\$name
     done
 
     # local GMT files keep gseapy off the network: get_library reads a path only when it ends in .gmt

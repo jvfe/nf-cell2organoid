@@ -12,8 +12,8 @@ process CELL2ORGANOID_CCCAFTERPHUEGO {
     path lr_db
 
     output:
-    tuple val(meta), val(mode), path("ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors"), emit: results
-    tuple val(meta), val(mode), path("ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/allLR/*__edges.csv"), emit: edges, optional: true
+    tuple val(meta), val(mode), path("ccc/${mode}/${meta.id}_CCC/after_phuego"), emit: results
+    tuple val(meta), val(mode), path("ccc/${mode}/${meta.id}_CCC/after_phuego/allLR/*__edges.csv"), emit: edges, optional: true
     tuple val("${task.process}"), val('python'), eval("python3 --version | sed 's/Python //'")                 , topic: versions, emit: versions_python
     tuple val("${task.process}"), val('pandas'), eval("python3 -c 'import pandas; print(pandas.__version__)'"), topic: versions, emit: versions_pandas
 
@@ -28,8 +28,8 @@ process CELL2ORGANOID_CCCAFTERPHUEGO {
     """
     # script 06 walks <root>/<condition>/<scope>/<run>/increased/<kde>/networks and writes next to the
     # CCI file, so both trees are rebuilt here as real folders (pathlib does not descend directory links)
-    mkdir -p ccc/${mode}/${meta.id}_CCC_no_spatial phuego/${meta.id}/${mode}
-    ln -s \$(readlink -f ${cci}) ccc/${mode}/${meta.id}_CCC_no_spatial/${cci.name}
+    mkdir -p ccc/${mode}/${meta.id}_CCC phuego/${meta.id}/${mode}
+    ln -s \$(readlink -f ${cci}) ccc/${mode}/${meta.id}_CCC/${cci.name}
     for run in networks/*; do
         cp -rs \$(readlink -f \$run) phuego/${meta.id}/${mode}/
     done
@@ -44,20 +44,20 @@ process CELL2ORGANOID_CCCAFTERPHUEGO {
         --modes ${mode} \\
         --keep-file ${cci.name} \\
         --conditions ${meta.id} \\
-        --out-subdir custom_layers_top20_receptors \\
+        --out-subdir after_phuego \\
         ${target_arg} \\
         ${args}
 
     # the script catches every error into ERROR.txt and still exits 0
-    if [[ -f ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/ERROR.txt ]]; then
-        cat ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/ERROR.txt >&2
+    if [[ -f ccc/${mode}/${meta.id}_CCC/after_phuego/ERROR.txt ]]; then
+        cat ccc/${mode}/${meta.id}_CCC/after_phuego/ERROR.txt >&2
         exit 1
     fi
     """
 
     stub:
     """
-    mkdir -p ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/allLR ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/secretedLigand
-    touch ccc/${mode}/${meta.id}_CCC_no_spatial/custom_layers_top20_receptors/allLR/stub_${mode}_CCI__edges.csv
+    mkdir -p ccc/${mode}/${meta.id}_CCC/after_phuego/allLR ccc/${mode}/${meta.id}_CCC/after_phuego/secretedLigand
+    touch ccc/${mode}/${meta.id}_CCC/after_phuego/allLR/stub_${mode}_CCI__edges.csv
     """
 }

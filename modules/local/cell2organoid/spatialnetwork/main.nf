@@ -29,7 +29,7 @@ process CELL2ORGANOID_SPATIALNETWORK {
     def link_edges = [edge_conditions, edge_list].transpose().collect { cond, dir -> "ln -s \$(readlink -f ${dir}) edges/${cond}" }.join('\n    ')
     def slide_csv  = (['condition,slide_id,visium_h5ad'] + slide_rows.collect { row -> "${row[0]},${row[1]},slides/${row[2]}" }).join('\\n')
     """
-    # the phuEGO run folders are named <cell type>_..._seed_nodes_...__<condition>__<mode>
+    # the phuEGO run folders are named <cell type>_seed_nodes__<condition>__<mode>
     for run in networks/*; do
         name=\$(basename \$run)
         stem=\${name%__*}

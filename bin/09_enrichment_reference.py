@@ -6,7 +6,7 @@
 
 ORA enrichment of the reference condition's networks (--baseline names it).
 
-For each (network_root, scope, cell_type, kde) combination:
+For each (scope, cell_type, kde) combination:
   - find the reference condition's node file
   - map IDs to genes
   - run ORA against the global background
@@ -518,8 +518,7 @@ def plot_reference_top_terms(
 # ============================================================
 def main() -> None:
     ap = argparse.ArgumentParser(description="ORA enrichment of the reference condition: top pathways per cell type")
-    ap.add_argument("--old_net_dir", required=True)
-    ap.add_argument("--new_net_dir", required=True)
+    ap.add_argument("--net_dir", required=True, help="phuEGO networks, laid out as above")
     ap.add_argument("--out_dir", required=True)
     ap.add_argument("--fig_dir", required=True)
     ap.add_argument("--support_dir", required=True)
@@ -609,8 +608,8 @@ def main() -> None:
     # ------------------------------------------------------------
     summary_rows = []
 
-    for net_label, net_dir in [("old", Path(args.old_net_dir)), ("new", Path(args.new_net_dir))]:
-        print(f"\n[NET] {net_label} → {net_dir}")
+    for net_dir in [Path(args.net_dir)]:
+        print(f"\n[NET] {net_dir}")
 
         if not net_dir.is_dir():
             print(f"  [SKIP] not a valid directory: {net_dir}")
@@ -649,7 +648,7 @@ def main() -> None:
             gene_set = map_ids_to_genes(nodes, prot2gene)
             q_ref = sorted(g for g in gene_set if g in gene_bg_set)
 
-            print(f"\n  [{net_label}] {scope}/{cell_type}/{kde} | {args.baseline}={len(q_ref)} genes")
+            print(f"\n  {scope}/{cell_type}/{kde} | {args.baseline}={len(q_ref)} genes")
 
             if len(q_ref) < 3:
                 print("    [SKIP] too few genes for ORA")
@@ -660,8 +659,8 @@ def main() -> None:
                 res = res[res["FDR"] <= args.alpha].copy()
                 res = res.sort_values("score", ascending=False).reset_index(drop=True)
 
-                base_out = out_dir / net_label / scope / kde / lib_tag / cell_type
-                base_fig = fig_dir / net_label / scope / kde / lib_tag / cell_type
+                base_out = out_dir / scope / kde / lib_tag / cell_type
+                base_fig = fig_dir / scope / kde / lib_tag / cell_type
                 safe_mkdir(base_out)
                 safe_mkdir(base_fig)
 
@@ -678,7 +677,7 @@ def main() -> None:
                 plot_png = base_fig / f"{args.baseline}_top_pathways__alpha{args.alpha}__top{args.top_terms}.png"
                 title = (
                     f"{lib_tag} | {args.baseline} top pathways | "
-                    f"{cell_type} | {net_label} | {scope} | {kde} | alpha={args.alpha}"
+                    f"{cell_type} | {scope} | {kde} | alpha={args.alpha}"
                 )
                 plot_df = plot_reference_top_terms(
                     df=res,
@@ -697,7 +696,6 @@ def main() -> None:
                     )
 
                 summary_rows.append({
-                    "net_label": net_label,
                     "scope": scope,
                     "cell_type": cell_type,
                     "kde": kde,

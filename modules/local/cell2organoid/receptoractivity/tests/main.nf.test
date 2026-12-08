@@ -19,7 +19,7 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${baseDir}/assets/test_data/ccc/global/control_CCC_no_spatial/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true)
+                    file("${baseDir}/assets/test_data/ccc/global/control_CCC/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true)
                 ]
                 """
             }
@@ -43,7 +43,7 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${baseDir}/assets/test_data/ccc/global/control_CCC_no_spatial/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true)
+                    file("${baseDir}/assets/test_data/ccc/global/control_CCC/CCI_highconf_permNorm_q_0.05__rankpct_0.0.csv", checkIfExists: true)
                 ]
                 """
             }

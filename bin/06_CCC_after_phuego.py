@@ -45,7 +45,7 @@ For each dataset (condition × mode) found under RESULTS:
      Save filtered table as the "after_phuego" CCI.
 
   5. OUTPUT FOLDER
-     <RESULTS>/<mode>/<COND>_CCC_no_spatial/<OUT_SUBDIR_NAME>/
+     <RESULTS>/<mode>/<COND>_CCC/<OUT_SUBDIR_NAME>/
          allLR/          ← network-filtered, all LR
          secretedLigand/ ← network-filtered + non-intracellular only
                             (uses `is_intracellular` flag from CCC v3.2+
@@ -171,7 +171,7 @@ def dataset_folder_from_path(path: str) -> str:
 def infer_cond_from_dataset(dataset_folder: str) -> str:
     """
     Extract the condition (one of KNOWN_CONDS) from the dataset folder name, e.g.:
-        'disease_a_CCC_no_spatial' -> 'disease_a'
+        'disease_a_CCC' -> 'disease_a'
 
     Sorts candidates by length descending so that 'disease_a' is
     tested before a shorter name like 'disease' would ever be, preventing
@@ -244,12 +244,11 @@ def harmonize_columns(df: pd.DataFrame) -> pd.DataFrame:
 # ── phuego network discovery ────────────────────────────────────────────
 def _extract_ct_from_run_folder(folder_name: str) -> str:
     """
-    'B_cell_no_ST_seed_nodes_phuego_activity_cci__control__global'
-    -> 'B_cell_no_ST'  (everything before _seed_nodes_phuego)
+    'B_cell_seed_nodes__control__global' -> 'B_cell'  (everything before _seed_nodes)
     Falls back to splitting on first '__'.
     """
-    if "_seed_nodes_phuego" in folder_name:
-        return folder_name.split("_seed_nodes_phuego")[0]
+    if "_seed_nodes" in folder_name:
+        return folder_name.split("_seed_nodes")[0]
     if "__" in folder_name:
         return folder_name.split("__")[0]
     return folder_name
@@ -257,18 +256,8 @@ def _extract_ct_from_run_folder(folder_name: str) -> str:
 def _norm_ct(s: str) -> str:
     s = str(s).strip().lower()
     s = s.replace(" ", "_").replace("-", "_")
-    s = re.sub(r"_+", "_", s)
-    s = re.sub(r"_?no_st_?", "_", s)
     s = re.sub(r"_+", "_", s).strip("_")
     return s
-
-def strip_no_st(ct: str) -> str:
-    ct0 = str(ct).strip()
-    ct0 = re.sub(r"(?i)_no_st$",  "",  ct0)
-    ct0 = re.sub(r"(?i)_no_st_",  "_", ct0)
-    ct0 = re.sub(r"(?i)no_st",    "",  ct0)
-    ct0 = re.sub(r"_+", "_", ct0).strip("_")
-    return ct0
 
 def discover_network_genes(phuego_root: str) -> dict:
     """
@@ -311,10 +300,9 @@ def discover_network_genes(phuego_root: str) -> dict:
                 if not os.path.isfile(node_path):
                     continue
 
-                ct_raw  = _extract_ct_from_run_folder(run_folder)
-                ct_clean = strip_no_st(ct_raw)
-                ct_norm  = _norm_ct(ct_clean)
-                ct_raw_lookup[ct_norm] = ct_clean
+                ct_raw = _extract_ct_from_run_folder(run_folder)
+                ct_norm = _norm_ct(ct_raw)
+                ct_raw_lookup[ct_norm] = ct_raw
 
                 # load gene names
                 try:
@@ -1263,13 +1251,13 @@ def main():
 
     candidates = []
     for mode in MODES:
-        # Primary: <dataset>_<COND>_CCC_no_spatial/<KEEP_FILE>
+        # Primary: <dataset>_<COND>_CCC/<KEEP_FILE>
         candidates.extend(
-            glob.glob(os.path.join(RESULTS, mode, "*_CCC_no_spatial", KEEP_FILE))
+            glob.glob(os.path.join(RESULTS, mode, "*_CCC", KEEP_FILE))
         )
         # Secondary: one sub-folder deeper
         candidates.extend(
-            glob.glob(os.path.join(RESULTS, mode, "*_CCC_no_spatial", "*", KEEP_FILE))
+            glob.glob(os.path.join(RESULTS, mode, "*_CCC", "*", KEEP_FILE))
         )
         # Fallback: fully recursive (catches any other layout)
         candidates.extend(
@@ -1356,7 +1344,7 @@ def _build_parser():
         description="Filter CCI edges by phuEGO network support and rank ligands per receiver cell type "
                     "(cell2organoid script 06).")
     p.add_argument("--results-dir", required=True,
-                   help="Root holding <mode>/<dataset>_CCC_no_spatial/<keep-file>; outputs are written "
+                   help="Root holding <mode>/<dataset>_CCC/<keep-file>; outputs are written "
                         "next to each CCI file, the manifest in this folder")
     p.add_argument("--phuego-root", required=True,
                    help="phuEGO results laid out as <condition>/<scope>/<run>/increased/<kde>/networks/")

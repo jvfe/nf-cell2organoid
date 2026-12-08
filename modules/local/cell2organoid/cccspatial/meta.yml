@@ -38,7 +38,7 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - ${meta.id}_CCC_no_spatial:
+      - ${meta.id}_CCC:
           type: directory
           description: Spatially weighted CCC score tables
   highconf:
@@ -48,7 +48,7 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - ${meta.id}_CCC_no_spatial/CCI_highconf_*.csv:
+      - ${meta.id}_CCC/CCI_highconf_*.csv:
           type: file
           description: Spatially weighted high-confidence edge table
 authors:

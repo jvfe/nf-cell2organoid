@@ -15,7 +15,7 @@ process CELL2ORGANOID_SEEDNODES {
 
     output:
     tuple val(meta), val(mode), path("seeds/${meta.id}/${mode}")                                               , emit: seed_dir
-    tuple val(meta), val(mode), path("seeds/${meta.id}/${mode}/*_seed_nodes_phuego_activity_cci__*.csv")       , emit: seeds
+    tuple val(meta), val(mode), path("seeds/${meta.id}/${mode}/*_seed_nodes__*.csv")       , emit: seeds
     tuple val("${task.process}"), val('python'), eval("python3 --version | sed 's/Python //'")                 , topic: versions, emit: versions_python
     tuple val("${task.process}"), val('pandas'), eval("python3 -c 'import pandas; print(pandas.__version__)'"), topic: versions, emit: versions_pandas
 
@@ -45,8 +45,8 @@ process CELL2ORGANOID_SEEDNODES {
     def prefix = task.ext.prefix ?: "${meta.id}__${mode}"
     """
     mkdir -p seeds/${meta.id}/${mode}
-    touch seeds/${meta.id}/${mode}/stub_no_ST_seed_nodes_phuego_activity_cci__${prefix}.csv
-    touch seeds/${meta.id}/${mode}/stub_no_ST_seed_nodes_phuego_activity_cci__${prefix}.txt
+    touch seeds/${meta.id}/${mode}/stub_seed_nodes__${prefix}.csv
+    touch seeds/${meta.id}/${mode}/stub_seed_nodes__${prefix}.txt
     touch seeds/${meta.id}/${mode}/seed_summary__${prefix}.tsv
     """
 }

@@ -383,7 +383,7 @@ def plot_styled_heatmap(long, conds, title, out_png, star_caption=None, cond_col
 # --------------------------------------------------------------------------- runner
 def run(root, out_dir=None, fig_dir=None, cell_type=None,
         n_common_healthy=5, n_diff_healthy=5, n_common_disease=5, n_disease_per_cond=3,
-        min_universal=3, diff_healthy_per_cond=0, plot=False, title_tags="new | global | KDE_0.7 | alpha=0.01",
+        min_universal=3, diff_healthy_per_cond=0, plot=False, title_tags="global | KDE_0.7 | alpha=0.01",
         star_caption=None, sig_col=None, cond_order=None):
     root = Path(root)
     if not root.is_dir():

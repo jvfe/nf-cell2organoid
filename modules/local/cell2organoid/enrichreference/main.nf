@@ -29,7 +29,7 @@ process CELL2ORGANOID_ENRICHREFERENCE {
     def args = task.ext.args ?: ''
     """
     # script 09 walks <root>/<condition>/<scope>/<run>/increased/<kde>/networks; the run folders are
-    # named <cell type>_..._seed_nodes_...__<condition>__<mode>, and pathlib does not descend
+    # named <cell type>_seed_nodes__<condition>__<mode>, and pathlib does not descend
     # directory links, so the tree is rebuilt here as real folders
     for run in networks/*; do
         name=\$(basename \$run)
@@ -47,8 +47,7 @@ process CELL2ORGANOID_ENRICHREFERENCE {
 
     export MPLBACKEND=Agg
     09_enrichment_reference.py \\
-        --old_net_dir /dev/null \\
-        --new_net_dir net \\
+        --net_dir net \\
         --out_dir enrichment/tables \\
         --fig_dir enrichment/figures \\
         --support_dir ${support_dir} \\

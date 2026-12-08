@@ -19,9 +19,9 @@ The results folder (`--outdir`) holds one folder per stage. `<mode>` is the abun
 
 ### Communication scoring
 
-- `ccc/<mode>/<condition>_CCC_no_spatial/`
-  - `original_scores_no_spatial.csv`: every ligand-receptor pair between every sender and receiver, with its score.
-  - `CCI_significant_no_spatial_permNorm_q_<q>.csv`: the edges significant in the permutation test.
+- `ccc/<mode>/<condition>_CCC/`
+  - `original_scores.csv`: every ligand-receptor pair between every sender and receiver, with its score.
+  - `CCI_significant_permNorm_q_<q>.csv`: the edges significant in the permutation test.
   - `CCI_highconf_permNorm_q_<q>__rankpct_<r>.csv`: the high-confidence edges used in the rest of the pipeline.
 - `ccc_spatial/<mode>/...` (`--spatial_mode in_loop` or `both`): the same tables, scored with spatial weights.
 - `spatial_prior/` (`in_loop` or `both`): the spatial weights per cell-type pair and ligand-receptor pair.
@@ -47,7 +47,7 @@ The results folder (`--outdir`) holds one folder per stage. `<mode>` is the abun
 ### Seed sets
 
 - `seeds/<condition>/<mode>/`
-  - `<cell_type>_..._seed_nodes_...csv`: the seed set of each cell type (`Protein`, `SYMBOL`, weight, and whether it came from the receptors, TFs or markers).
+  - `<cell_type>_seed_nodes__<condition>__<mode>.csv`: the seed set of each cell type (`Protein`, `SYMBOL`, weight, and whether it came from the receptors, TFs or markers).
   - `seed_summary__<condition>__<mode>.tsv`: how many receptors, TFs and markers became seeds per cell type.
 
 ### phuEGO networks
@@ -60,7 +60,7 @@ The results folder (`--outdir`) holds one folder per stage. `<mode>` is the abun
 
 ### Communication after phuEGO
 
-- `ccc_after_phuego/<mode>/<condition>/custom_layers_top20_receptors/`
+- `ccc_after_phuego/<mode>/<condition>/`
   - `<mode>_<cci>_CCI_after_phuego_net.csv`: the high-confidence edges whose ligand is in the sender's network and receptor in the receiver's.
   - `allLR/` and `secretedLigand/`: all edges, and those with a secreted ligand: `<mode>_<cci>__edges.csv` and, per receiver cell type, its ligand ranking with tables and plots.
 

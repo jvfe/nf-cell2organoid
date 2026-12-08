@@ -46,12 +46,15 @@ nextflow_pipeline {
 
         then {
             def paths = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*'])*.toString()
-            def receivers = paths.findAll { it ==~ /ccc_after_phuego\/global\/healthy\/.*\/allLR\/[^\/]+_ligand_rank\.csv/ && !it.contains('_autocrine_') && !it.contains('_paracrine_') }
+            def receivers = paths.findAll { it ==~ /ccc_after_phuego\/global\/healthy\/allLR\/[^\/]+_ligand_rank\.csv/ && !it.contains('_autocrine_') && !it.contains('_paracrine_') }
                                  .collect { it.tokenize('/')[-1].tokenize('_')[0] }.unique()
             def cardiac = paths.findAll { p -> p.toLowerCase() =~ /cardi|heart/ || p.tokenize('/_.-').contains('NH') }
+            // name parts of the authors' own runs that say nothing about this one
+            def leftover = paths.findAll { p -> p =~ /no_ST|no_spatial|custom_layers|activity_cci/ || p.tokenize('/').contains('new') }
             assert workflow.success
             assertAll(
                 { assert cardiac.isEmpty() },
+                { assert leftover.isEmpty() },
                 { assert receivers.size() >= 2 },
                 { assert receivers.every { it in ['Hepatocyte', 'LSEC-like', 'Stellate', 'Kupffer.cell', 'Cholangiocyte'] } },
                 { assert path("$outputDir/enrichment_reference/healthy/tables/decision_summary__healthy_only.csv").exists() },

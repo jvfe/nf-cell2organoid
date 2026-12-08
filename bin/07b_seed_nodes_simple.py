@@ -19,10 +19,10 @@ Seed scores (phuEGO rescales each layer):
   receptors = 07's min-max rescaled receptor score; TFs = rank score 1.0 -> 0.5; DEGs = DEG score
   (rank score 1.0 -> 0.5 instead when any DEG score is <= 0).
 
-Output names are identical to 07, so 08 / 09 / 10 / 11 / 11b run unchanged on OUT_DIR:
-  <out-dir>/<CT>_no_ST_seed_nodes_phuego_activity_cci__<run_tag>.csv   Protein,SYMBOL,RWRS,seed_source
-  <out-dir>/<CT>_no_ST_seed_nodes_phuego_activity_cci__<run_tag>.txt   Protein<TAB>RWRS
-  <out-dir>/seed_summary__<run_tag>.tsv                                one row per cell type / source
+Outputs (the later steps take the cell type from the name, up to '_seed_nodes'):
+  <out-dir>/<CT>_seed_nodes__<run_tag>.csv     Protein,SYMBOL,RWRS,seed_source
+  <out-dir>/<CT>_seed_nodes__<run_tag>.txt     Protein<TAB>RWRS
+  <out-dir>/seed_summary__<run_tag>.tsv        one row per cell type / source
 
 Jupyter:
     import importlib.util
@@ -252,7 +252,8 @@ def build_one(ct, source_tag, rec_df, tf_syms, deg_df, s2p, args, lr_set, tf_uni
                 seen.add(p); out.append((p, s, float(v), src))
     seeds = pd.DataFrame(out, columns=["Protein", "SYMBOL", "RWRS", "seed_source"])
 
-    stem = f"{ct}_no_ST_seed_nodes_phuego_activity_{source_tag}__{run_tag}"
+    source = "" if source_tag == "cci" else f"_{source_tag}"
+    stem = f"{ct}_seed_nodes{source}__{run_tag}"
     seeds.to_csv(os.path.join(args.out_dir, stem + ".csv"), index=False, float_format="%.6g")
     seeds[["Protein", "RWRS"]].to_csv(os.path.join(args.out_dir, stem + ".txt"), sep="\t", index=False,
                                       header=False, float_format="%.6g")
@@ -276,7 +277,7 @@ def parse(argv=None):
     ap.add_argument("--prefix", default="")
     ap.add_argument("--run-tag", default="")
     ap.add_argument("--celltypes", nargs="*", default=None)
-    ap.add_argument("--sources", default="cci", help="cci, deg or cci,deg (08 only reads activity_cci)")
+    ap.add_argument("--sources", default="cci", help="cci, deg or cci,deg (the pipeline uses cci)")
     ap.add_argument("--n-rec", type=int, default=20)
     ap.add_argument("--n-tf", type=int, default=5)
     ap.add_argument("--n-deg", type=int, default=100)

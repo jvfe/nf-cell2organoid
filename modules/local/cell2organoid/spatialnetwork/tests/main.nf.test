@@ -18,11 +18,11 @@ nextflow_process {
                 """
                 input[0] = [
                     'global',
-                    [ file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global", checkIfExists: true) ],
+                    [ file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_seed_nodes__control__global", checkIfExists: true) ],
                     [ 'control', 'ischemia' ],
                     [
-                        file("${baseDir}/assets/test_data/ccc_after_phuego/control/custom_layers_top20_receptors", checkIfExists: true),
-                        file("${baseDir}/assets/test_data/ccc_after_phuego/ischemia/custom_layers_top20_receptors", checkIfExists: true)
+                        file("${baseDir}/assets/test_data/ccc_after_phuego/control/after_phuego", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/ccc_after_phuego/ischemia/after_phuego", checkIfExists: true)
                     ]
                 ]
                 input[1] = [

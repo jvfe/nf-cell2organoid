@@ -138,7 +138,7 @@ small enough for the repo is cut.
   gene panel so that the two halves share a vocabulary.
 - Script 00 (`bin/00_ccc.py`) computes, per ligand-receptor pair and sender-receiver
   pair, supply × demand / competing demand, with saturation, evidence weights and a label
-  permutation null. Its outputs are `<cond>_CCC_no_spatial/original_scores_no_spatial.csv`
+  permutation null. Its outputs are `<cond>_CCC/original_scores.csv`
   and the significant and high-confidence tables. The pipeline's `CELL2ORGANOID_CCC` module
   wraps it unchanged; its `ext.args` in `conf/modules.config` is where new flags would be
   passed.

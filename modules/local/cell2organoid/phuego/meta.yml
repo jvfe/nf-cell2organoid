@@ -28,7 +28,7 @@ input:
     - seed_csv:
         type: file
         description: Seed set of one cell type written by script 04 (Protein, SYMBOL, RWRS, seed_source)
-        pattern: "*_seed_nodes_phuego_activity_cci__*.csv"
+        pattern: "*_seed_nodes__*.csv"
         ontologies:
           - edam: http://edamontology.org/format_3752
   - support_dir:

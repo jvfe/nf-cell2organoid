@@ -3,6 +3,17 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### `Changed`
+
+- Output names no longer carry the name parts of the authors' own runs; code that reads these files needs the new names. The results are unchanged
+  - seed sets and phuEGO results: `<cell type>_seed_nodes__<condition>__<mode>` (was `<cell type>_no_ST_seed_nodes_phuego_activity_cci__<condition>__<mode>`)
+  - communication: `<condition>_CCC/original_scores.csv` and `CCI_significant_*.csv` (was `<condition>_CCC_no_spatial/original_scores_no_spatial.csv` and `CCI_significant_no_spatial_*.csv`), also in `ccc_spatial/`
+  - communication after phuEGO: `ccc_after_phuego/<mode>/<condition>/allLR` and `secretedLigand`, without the `custom_layers_top20_receptors` folder
+  - reference enrichment: `tables/<mode>/...` and `figures/<mode>/...`, without the `new` folder, with plain cell-type names; `decision_summary__*_only.csv` has no `net_label` column
+- The heart-specific names left inside the scripts (comments, help texts, variables, default paths) are gone; scripts 06 and 07b require their input paths
+
 ## v1.6.1 - 2026-12-07
 
 ### `Fixed`

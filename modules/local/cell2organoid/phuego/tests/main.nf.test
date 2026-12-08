@@ -19,7 +19,7 @@ nextflow_process {
                 input[0] = [
                     [ id: 'control' ],
                     'global',
-                    file("${baseDir}/assets/test_data/seeds/control/global/Cardiomyocyte_no_ST_seed_nodes_phuego_activity_cci__control__global.csv", checkIfExists: true)
+                    file("${baseDir}/assets/test_data/seeds/control/global/Cardiomyocyte_seed_nodes__control__global.csv", checkIfExists: true)
                 ]
                 input[1] = file("${baseDir}/assets/test_data", checkIfExists: true)
                 """

@@ -37,10 +37,10 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - ${meta.id}_CCC_no_spatial:
+      - ${meta.id}_CCC:
           type: directory
           description: Score tables (original scores, z-score table, permutation tables)
-          pattern: "*_CCC_no_spatial"
+          pattern: "*_CCC"
           ontologies: []
   highconf:
     - - meta:
@@ -49,7 +49,7 @@ output:
       - mode:
           type: string
           description: Abundance mode
-      - ${meta.id}_CCC_no_spatial/CCI_highconf_*.csv:
+      - ${meta.id}_CCC/CCI_highconf_*.csv:
           type: file
           description: High-confidence edge table (written only when n_perm > 0)
           pattern: "CCI_highconf_*.csv"

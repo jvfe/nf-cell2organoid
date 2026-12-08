@@ -68,10 +68,10 @@ Everything preserved from v3.2:
   - CHANGE 3: autocrine/paracrine denominator split
   - CHANGE 4: separate saturation pools (secreted vs intracellular)
 
-OUTPUTS in <out_dir>/<stem>_CCC_no_spatial/ (same as v3.2):
-  - original_scores_no_spatial.csv
-  - CCI_significant_no_spatial_zscore_<zthr>.csv
-  - CCI_significant_no_spatial_permNorm_q_<qthr>.csv            (if --n-perm > 0)
+OUTPUTS in <out_dir>/<stem>_CCC/ (same as v3.2):
+  - original_scores.csv
+  - CCI_significant_zscore_<zthr>.csv
+  - CCI_significant_permNorm_q_<qthr>.csv            (if --n-perm > 0)
   - CCI_highconf_permNorm_q_<qthr>__rankpct_<r>.csv             (if --n-perm > 0)
 """
 
@@ -644,7 +644,7 @@ def main():
     out_base = os.path.abspath(args.out_dir)
     os.makedirs(out_base, exist_ok=True)
     stem = os.path.splitext(os.path.basename(in_path))[0]
-    out_dir = os.path.join(out_base, stem + "_CCC_no_spatial")
+    out_dir = os.path.join(out_base, stem + "_CCC")
     os.makedirs(out_dir, exist_ok=True)
 
     print(f"▶ Loading: {in_path}")
@@ -682,7 +682,7 @@ def main():
 
     keep_lr = filter_to_lr_genes(genes_all, lr_pairs)
     if not keep_lr.any():
-        pd.DataFrame().to_csv(os.path.join(out_dir, "original_scores_no_spatial.csv"), index=False)
+        pd.DataFrame().to_csv(os.path.join(out_dir, "original_scores.csv"), index=False)
         print("No LR genes present. Exiting.")
         return
     genes = genes_all[keep_lr]
@@ -703,7 +703,7 @@ def main():
     pct_pos_obs_kept = pct_pos_obs[keep_genes, :]
 
     if X_gxc.shape[0] == 0:
-        pd.DataFrame().to_csv(os.path.join(out_dir, "original_scores_no_spatial.csv"), index=False)
+        pd.DataFrame().to_csv(os.path.join(out_dir, "original_scores.csv"), index=False)
         print("Genes after filter: 0. Exiting.")
         return
     print(f"▶ Genes after filter: {X_gxc.shape[0]:,}")
@@ -711,7 +711,7 @@ def main():
     expr_gene_set = set(genes.tolist())
     lr_pairs = filter_lr_pairs_by_gene_presence(expr_gene_set, lr_pairs)
     if lr_pairs.empty:
-        pd.DataFrame().to_csv(os.path.join(out_dir, "original_scores_no_spatial.csv"), index=False)
+        pd.DataFrame().to_csv(os.path.join(out_dir, "original_scores.csv"), index=False)
         print("LR pairs after gene presence: 0. Exiting.")
         return
     print(f"▶ LR pairs after gene-presence filter: {len(lr_pairs):,}")
@@ -736,7 +736,7 @@ def main():
         lr_pairs["ligand"].isin(allowed_complexes) & lr_pairs["receptor"].isin(allowed_complexes)
     ].reset_index(drop=True)
     if lr_pairs.empty:
-        pd.DataFrame().to_csv(os.path.join(out_dir, "original_scores_no_spatial.csv"), index=False)
+        pd.DataFrame().to_csv(os.path.join(out_dir, "original_scores.csv"), index=False)
         print("LR pairs after resolvable complexes: 0. Exiting.")
         return
     n_intra_kept = int((lr_pairs["annotation_primary_category"] == INTRACELLULAR_LABEL).sum())
@@ -977,7 +977,7 @@ def main():
     print(f"  pct_pos filter (>= {pct_pos_floor:.2f}): kept {len(original):,}/{n_edges_built:,} "
           f"edges (dropped {n_edges_dropped_pctpos:,})")
 
-    orig_path = os.path.join(out_dir, "original_scores_no_spatial.csv")
+    orig_path = os.path.join(out_dir, "original_scores.csv")
     if original.empty:
         pd.DataFrame().to_csv(orig_path, index=False)
         print("✅ Done (no rows).")
@@ -1195,7 +1195,7 @@ def main():
     original["rank_pct_logscore"] = original["log_score"].rank(pct=True, ascending=True).astype(float)
 
     sig_z = original.loc[(original["z_score"] >= float(args.z_threshold)) & pass_support_mask].copy()
-    sig_path = os.path.join(out_dir, f"CCI_significant_no_spatial_zscore_{args.z_threshold}.csv")
+    sig_path = os.path.join(out_dir, f"CCI_significant_zscore_{args.z_threshold}.csv")
     sig_z.drop(columns=["src_idx", "trg_idx"], errors="ignore").to_csv(sig_path, index=False)
     print(f"  Saved: {sig_path}  (rows={len(sig_z):,})")
 
@@ -1381,7 +1381,7 @@ def main():
         original["q_perm_norm"] = q
 
         sig = original.loc[(original["q_perm_norm"] <= q_thr) & pass_support_mask].copy()
-        sig_path = os.path.join(out_dir, f"CCI_significant_no_spatial_permNorm_q_{q_thr}.csv")
+        sig_path = os.path.join(out_dir, f"CCI_significant_permNorm_q_{q_thr}.csv")
         sig.drop(columns=["src_idx", "trg_idx"], errors="ignore").to_csv(sig_path, index=False)
         print(f"  Saved: {sig_path}  (rows={len(sig):,})")
 

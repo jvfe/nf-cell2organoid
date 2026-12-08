@@ -92,10 +92,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def celltype_from_run(run_name: str) -> str:
-    for token in ("_no_ST_seed_nodes", "_ST_seed_nodes", "_seed_nodes"):
-        if token in run_name:
-            return run_name.split(token)[0]
-    return run_name.split("__")[0]
+    return run_name.split("_seed_nodes" if "_seed_nodes" in run_name else "__")[0]
 
 
 def load_networks(root: str, mode: str, kde: str) -> pd.DataFrame:

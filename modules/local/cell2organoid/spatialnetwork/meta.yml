@@ -17,7 +17,7 @@ input:
         description: Abundance mode, global or within_ct
     - networks:
         type: directory
-        description: phuEGO result folders of every condition for this mode, named <cell type>_..._seed_nodes_...__<condition>__<mode>
+        description: phuEGO result folders of every condition for this mode, named <cell type>_seed_nodes__<condition>__<mode>
         pattern: "*"
         ontologies: []
     - edge_conditions:
@@ -25,7 +25,7 @@ input:
         description: Condition names, in the order of the script 06 folders
     - edge_dirs:
         type: directory
-        description: Script 06 result folders (custom_layers_top20_receptors), one per condition
+        description: Script 06 result folders (after_phuego), one per condition
         pattern: "*"
         ontologies: []
   - - slide_rows:
