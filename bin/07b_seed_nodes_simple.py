@@ -42,8 +42,6 @@ import numpy as np
 import pandas as pd
 
 STRESS_TFS = {"JUN", "JUNB", "FOS", "FOSB", "EGR1", "ATF3", "NR4A1", "NR4A2", "NR4A3"}
-DEFAULT_LR_DB = ("/nfs/research/petsalaki/users/iguaracy/scRNA_seq_analysis/R/L_R_databases/"
-                 "LIANA_CellChatDB_CellphoneDB_database.csv")
 
 
 # ───────────────────────── helpers copied from 07_seed_nodes.py (same behaviour) ─────────────────────────
@@ -284,7 +282,7 @@ def parse(argv=None):
     ap.add_argument("--n-deg", type=int, default=100)
     ap.add_argument("--keep-stress-tfs", action="store_true")
     ap.add_argument("--keep-complex", action="store_true", help="as in 07 (complex strings never become seeds)")
-    ap.add_argument("--lr-db", default=DEFAULT_LR_DB)
+    ap.add_argument("--lr-db", required=True, help="ligand-receptor table; its receptors are kept out of the DEG layer")
     ap.add_argument("--tf-universe", default="", help="wide TF matrix; its TFs are kept out of the DEG layer")
     return ap.parse_args(argv)
 

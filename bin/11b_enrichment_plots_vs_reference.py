@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-11b_enrichment_plots_vs_reference.py (originally 11b_enrichment_plots_vs_NH.py)
+11b_enrichment_plots_vs_reference.py (original name in bin/PROVENANCE.md)
 
 The plots of the author's original step 07 (mirror single-pair, split,
 all-diseases, Δ heatmap), redrawn from the step-11 tables, with the ★ / * taken from the
@@ -231,7 +231,7 @@ def mirror_plot_split_pair(
     if "sig_perm" not in df.columns:
         df["sig_perm"] = False
 
-    nh_block = (df[df["delta_ref_minus_dis"] > 0]
+    ref_block = (df[df["delta_ref_minus_dis"] > 0]
                 .nlargest(block_n, "delta_ref_minus_dis")
                 .sort_values("delta_ref_minus_dis", ascending=True)
                 .reset_index(drop=True))
@@ -241,27 +241,27 @@ def mirror_plot_split_pair(
                  .sort_values("delta_ref_minus_dis", ascending=False)
                  .reset_index(drop=True))
 
-    if nh_block.empty and dis_block.empty:
+    if ref_block.empty and dis_block.empty:
         return pd.DataFrame()
 
-    all_scores = pd.concat([nh_block, dis_block])
+    all_scores = pd.concat([ref_block, dis_block])
     max_score = max(
         all_scores["ref_score"].abs().max(),
         all_scores["dis_score"].abs().max(),
         1.0,
     )
 
-    n_nh  = len(nh_block)
+    n_ref  = len(ref_block)
     n_dis = len(dis_block)
 
     row_h   = 0.52
     fig_w   = 14
     leg_h   = 1.10
-    n_total = n_nh + n_dis
+    n_total = n_ref + n_dis
     fig_h   = max(6.0, n_total * row_h + 3.5)
-    hr      = [max(n_nh, 1), max(n_dis, 1)]
+    hr      = [max(n_ref, 1), max(n_dis, 1)]
 
-    fig, (ax_nh, ax_dis) = plt.subplots(
+    fig, (ax_ref, ax_dis) = plt.subplots(
         2, 1,
         figsize=(fig_w, fig_h),
         facecolor=COLORS["bg"],
@@ -275,20 +275,20 @@ def mirror_plot_split_pair(
     fig.suptitle(title, color=COLORS["text"], fontsize=13,
                  fontweight="bold", x=0.67, y=0.985, ha="center")
 
-    ax_nh.set_facecolor(COLORS["bg"])
-    if n_nh > 0:
-        _draw_overlapping_bars(ax_nh, nh_block, dis_color, max_score)
-        _style_bar_ax(ax_nh, n_nh, max_score)
+    ax_ref.set_facecolor(COLORS["bg"])
+    if n_ref > 0:
+        _draw_overlapping_bars(ax_ref, ref_block, dis_color, max_score)
+        _style_bar_ax(ax_ref, n_ref, max_score)
     else:
-        ax_nh.text(0.5, 0.5, f"no terms more enriched in {baseline}",
-                   ha="center", va="center", transform=ax_nh.transAxes,
+        ax_ref.text(0.5, 0.5, f"no terms more enriched in {baseline}",
+                   ha="center", va="center", transform=ax_ref.transAxes,
                    color=COLORS["muted"], fontsize=13)
-    ax_nh.set_title(
-        f"More enriched in {baseline}  —  top {n_nh} by Δ ({baseline} − {disease})",
+    ax_ref.set_title(
+        f"More enriched in {baseline}  —  top {n_ref} by Δ ({baseline} − {disease})",
         color=COLORS["ref"], fontsize=12, fontweight="bold", loc="left", pad=5,
     )
-    ax_nh.tick_params(labelbottom=False)
-    ax_nh.set_xlabel("")
+    ax_ref.tick_params(labelbottom=False)
+    ax_ref.set_xlabel("")
 
     ax_dis.set_facecolor(COLORS["bg"])
     if n_dis > 0:
@@ -315,9 +315,9 @@ def mirror_plot_split_pair(
     plt.close()
     print(f"  [plot] → {out_png}")
 
-    nh_out  = nh_block.copy();  nh_out["block"]  = baseline; nh_out["plot_order"]  = range(len(nh_out))
+    ref_out  = ref_block.copy();  ref_out["block"]  = baseline; ref_out["plot_order"]  = range(len(ref_out))
     dis_out = dis_block.copy(); dis_out["block"] = disease;  dis_out["plot_order"] = range(len(dis_out))
-    return pd.concat([nh_out, dis_out], ignore_index=True)
+    return pd.concat([ref_out, dis_out], ignore_index=True)
 
 
 # ============================================================
@@ -385,7 +385,7 @@ def _select_heatmap_terms(
 
     Returns
     -------
-    nh_terms  : List[str] — reference-dominant terms in display order
+    ref_terms  : List[str] — reference-dominant terms in display order
     dis_terms : List[str] — disease-dominant terms in display order
     """
     n_consistent = max(1, int(round(block_n * consistent_frac)))
@@ -409,26 +409,26 @@ def _select_heatmap_terms(
         return float(vals.max() - vals.drop(vals.idxmax()).mean())
 
     # ── reference block ──────────────────────────────────────────────────────
-    nh_sign_count = (delta_table[dis_cols] > 0).sum(axis=1)
-    nh_cons_pool  = mean_delta[
-        (mean_delta > 0) & (nh_sign_count >= min_conditions_consistent)
+    ref_sign_count = (delta_table[dis_cols] > 0).sum(axis=1)
+    ref_cons_pool  = mean_delta[
+        (mean_delta > 0) & (ref_sign_count >= min_conditions_consistent)
     ]
-    nh_cons_cands = _deduplicate_by_profile(
-        _ranked(nh_cons_pool)[:block_n * 4], delta_table, dis_cols
+    ref_cons_cands = _deduplicate_by_profile(
+        _ranked(ref_cons_pool)[:block_n * 4], delta_table, dis_cols
     )
-    consistent_nh = nh_cons_cands[:n_consistent]
+    consistent_ref = ref_cons_cands[:n_consistent]
 
-    spec_nh = delta_table[dis_cols].apply(
+    spec_ref = delta_table[dis_cols].apply(
         lambda row: _specificity(row)
         if not pd.isna(row).all() and row.mean() > 0 else 0.0,   # sign guard
         axis=1,
     )
-    spec_nh_cands = _deduplicate_by_profile(
-        _ranked(spec_nh[~spec_nh.index.isin(consistent_nh)])[:block_n * 4],
+    spec_ref_cands = _deduplicate_by_profile(
+        _ranked(spec_ref[~spec_ref.index.isin(consistent_ref)])[:block_n * 4],
         delta_table, dis_cols,
     )
-    specific_nh = [t for t in spec_nh_cands if t not in consistent_nh][:n_specific]
-    nh_terms    = consistent_nh + specific_nh
+    specific_ref = [t for t in spec_ref_cands if t not in consistent_ref][:n_specific]
+    ref_terms    = consistent_ref + specific_ref
 
     # ── disease block ─────────────────────────────────────────────────
     dis_sign_count = (delta_table[dis_cols] < 0).sum(axis=1)
@@ -445,16 +445,16 @@ def _select_heatmap_terms(
         if not pd.isna(row).all() and row.mean() < 0 else 0.0,   # sign guard
         axis=1,
     )
-    excluded = set(consistent_dis + nh_terms)
+    excluded = set(consistent_dis + ref_terms)
     spec_dis_cands = _deduplicate_by_profile(
         _ranked(spec_dis[~spec_dis.index.isin(excluded)])[:block_n * 4],
         delta_table, dis_cols,
     )
     specific_dis = [t for t in spec_dis_cands
-                    if t not in consistent_dis + nh_terms][:n_specific]
+                    if t not in consistent_dis + ref_terms][:n_specific]
     dis_terms    = consistent_dis + specific_dis
 
-    return nh_terms, dis_terms
+    return ref_terms, dis_terms
 
 
 # ============================================================
@@ -488,14 +488,14 @@ def mirror_plot_delta_heatmap(
         return pd.DataFrame()
 
     # ── term selection ─────────────────────────────────────────────────
-    nh_terms, dis_terms = _select_heatmap_terms(
+    ref_terms, dis_terms = _select_heatmap_terms(
         delta_table, sig_table, dis_cols, block_n
     )
-    all_row_terms = nh_terms + dis_terms
+    all_row_terms = ref_terms + dis_terms
     if not all_row_terms:
         return pd.DataFrame()
 
-    nh_block_size  = len(nh_terms)
+    ref_block_size  = len(ref_terms)
     dis_block_size = len(dis_terms)
     n_rows = len(all_row_terms)
     n_cols = len(dis_cols)
@@ -536,7 +536,7 @@ def mirror_plot_delta_heatmap(
     pad_in     = 0.30
 
     fig_w     = label_w_in + n_cols * cell_w_in + pad_in * 2
-    content_h = (header_h + block_h + nh_block_size * row_h
+    content_h = (header_h + block_h + ref_block_size * row_h
                  + sep_h + block_h + dis_block_size * row_h)
     fig_h     = suptitle_h + pad_top + content_h + pad_bot + legend_h
 
@@ -549,7 +549,7 @@ def mirror_plot_delta_heatmap(
 
     cpad = 0.04
 
-    def draw_row(y_top, term, ri, is_nh_block):
+    def draw_row(y_top, term, ri, is_ref_block):
         y_bot = y_top - row_h
         yc    = (y_top + y_bot) / 2
         if ri % 2 == 1:
@@ -561,7 +561,7 @@ def mirror_plot_delta_heatmap(
         ax.text(-cpad * 2, yc, term_s,
                 ha="right", va="center", color=COLORS["text"],
                 fontsize=8.5,
-                fontweight="bold" if is_nh_block else "normal", zorder=3)
+                fontweight="bold" if is_ref_block else "normal", zorder=3)
         for ci, dis in enumerate(dis_cols):
             x0  = ci * cell_w_in
             val = (delta_table.loc[term, dis]
@@ -606,9 +606,9 @@ def mirror_plot_delta_heatmap(
             ha="left", va="center", color=COLORS["ref"],
             fontsize=8.5, fontweight="bold", zorder=3)
 
-    for ri, term in enumerate(nh_terms):
+    for ri, term in enumerate(ref_terms):
         y -= row_h
-        draw_row(y + row_h, term, ri, is_nh_block=True)
+        draw_row(y + row_h, term, ri, is_ref_block=True)
 
     # separator
     y -= sep_h
@@ -627,7 +627,7 @@ def mirror_plot_delta_heatmap(
 
     for ri, term in enumerate(dis_terms):
         y -= row_h
-        draw_row(y + row_h, term, ri, is_nh_block=False)
+        draw_row(y + row_h, term, ri, is_ref_block=False)
 
     # suptitle
     fig.text(0.5, 1.0 - 0.02 / fig_h, title,
@@ -676,7 +676,7 @@ def mirror_plot_delta_heatmap(
     out_rows = []
     for ri, term in enumerate(all_row_terms):
         row = {"Term": term,
-               "block": baseline if ri < nh_block_size else "disease"}
+               "block": baseline if ri < ref_block_size else "disease"}
         for dis in dis_cols:
             row[f"delta_{dis}"] = (
                 delta_table.loc[term, dis]
@@ -766,8 +766,8 @@ def mirror_plot_all_diseases(
     bar_h = 0.40
 
     for i, term in enumerate(terms):
-        nh_val = float(mat.loc[term, baseline])
-        ax.barh(i, -nh_val, height=bar_h,
+        ref_val = float(mat.loc[term, baseline])
+        ax.barh(i, -ref_val, height=bar_h,
                 color=COLORS["ref"], alpha=0.85, zorder=2,
                 edgecolor="none", linewidth=0)
 
@@ -783,9 +783,9 @@ def mirror_plot_all_diseases(
                     color=col, alpha=alpha, zorder=2 + layer,
                     edgecolor="none", linewidth=0)
 
-    max_nh_bar  = mat[baseline].abs().max()
+    max_ref_bar  = mat[baseline].abs().max()
     max_dis_bar = mat[dis_cols].abs().max().max()
-    left_limit  = -(max_nh_bar  * 1.005)
+    left_limit  = -(max_ref_bar  * 1.005)
     right_limit =   max_dis_bar * 1.02
 
     if sig_terms:
@@ -798,7 +798,7 @@ def mirror_plot_all_diseases(
                         color=COLORS["sig"], fontsize=17,
                         fontweight="bold", va="center", zorder=10)
 
-    label_x = -(max_nh_bar * 0.025)
+    label_x = -(max_ref_bar * 0.025)
     for i, term in enumerate(terms):
         is_sig = bool(sig_terms and term in sig_terms)
         term_s = term if len(term) <= 55 else term[:53] + "…"
@@ -902,7 +902,7 @@ def main(argv=None) -> None:
             if not found:
                 continue
             tag = f"{ct} | {args.layout_tag} | {args.scope} | {args.kde} | alpha={args.alpha}"
-            nh_scores: Dict[str, float] = {}
+            ref_scores: Dict[str, float] = {}
             dis_scores: Dict[str, pd.Series] = {}
             hm_delta: Dict[str, pd.Series] = {}
             hm_sig: Dict[str, pd.Series] = {}
@@ -933,7 +933,7 @@ def main(argv=None) -> None:
                 ms = m.set_index("Term")
                 for t, v in ms.ref_score.items():          # the reference network is the same in every pair
                     if v != 0:
-                        nh_scores[t] = v
+                        ref_scores[t] = v
                 dis_scores[dis] = ms.dis_score
                 hm_delta[dis] = ms.delta_ref_minus_dis
                 hm_sig[dis] = ms.sig_perm
@@ -941,8 +941,8 @@ def main(argv=None) -> None:
 
             if not dis_scores:
                 continue
-            terms = sorted(set(nh_scores) | set().union(*[s.index for s in dis_scores.values()]))
-            mat = pd.DataFrame({args.baseline: pd.Series(nh_scores).reindex(terms).fillna(0.0)}, index=terms)
+            terms = sorted(set(ref_scores) | set().union(*[s.index for s in dis_scores.values()]))
+            mat = pd.DataFrame({args.baseline: pd.Series(ref_scores).reindex(terms).fillna(0.0)}, index=terms)
             for dis, s in dis_scores.items():
                 mat[dis] = s[~s.index.duplicated()].reindex(terms).fillna(0.0)
             order = [d for d in args.diseases if d in dis_scores]

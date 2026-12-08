@@ -64,8 +64,7 @@ import pandas as pd
 # helpers
 # ---------------------------------------------------------------------
 def infer_condition_from_path(path: str) -> str:
-    # nf-cell2organoid: the original read the condition from a Heart_<cond>_ folder name; the
-    # pipeline always passes --condition, so without it the condition is unknown on any tissue
+    # nf-cell2organoid: the pipeline always passes --condition; without it the condition is unknown
     return "UNK"
 
 

@@ -12,8 +12,8 @@ type. Outputs (unchanged format):
 
 FIX vs 02_tf_activity.py
     The old run_ulm_legacy() first called dc.mt.ulm(adata, net) WITHOUT a layer; that call succeeded,
-    so --layer was never used and ULM always ran on adata.X (raw counts in the old NH object, z-scored
-    data in the old DCM/HCM/MI objects). Now:
+    so --layer was never used and ULM always ran on adata.X (raw counts or
+    z-scored data, depending on the object). Now:
       * the layer is passed explicitly to decoupler (no silent fallback to .X)
       * the layer must exist (no copying .X into it) and must look log-normalised
         (min >= 0, max <= 30, non-integer values) -- otherwise the script stops
@@ -23,7 +23,7 @@ Jupyter:
     import importlib.util
     spec = importlib.util.spec_from_file_location("tf", ".../scripts/pipeline/05_tf_activity.py")
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-    m.main(["--adata", ".../sn_Heart_NH_lognorm.h5ad", "--layer", "lognorm", "--tf-dir", ".../Table_TF_activities/NH"])
+    m.main(["--adata", ".../control.h5ad", "--layer", "lognorm", "--tf-dir", ".../tf_activity/control"])
 Cluster:  05_tf_activity.slurm
 """
 import os
@@ -157,9 +157,9 @@ def main(argv=None):
     ap.add_argument("--min-tf-expr-frac", type=float, default=0.05,
                     help="keep only TFs whose own gene is detected (expr > 0) in at least this fraction of the "
                          "cell type's cells (0 = off). Removes TFs scored only through shared targets "
-                         "(e.g. skeletal-muscle MYOD1/MYOG/MYF6 in cardiomyocytes, which share targets with cardiac TFs).")
+                         "(e.g. a TF of another lineage that shares targets with the cell type's own TFs).")
     ap.add_argument("--exclude-tfs", default="",
-                    help="comma-separated TFs never reported in the top-N (e.g. MYOD1,MYOG,MYF5,MYF6)")
+                    help="comma-separated TFs never reported in the top-N (e.g. TF1,TF2)")
     ap.add_argument("--min-z", type=float, default=1.0,
                     help="with --rank-by specific: minimum cell-type z-score of the TF")
     ap.add_argument("--min-activity", type=float, default=0.0,
@@ -185,8 +185,8 @@ def main(argv=None):
 
     # Cell-type specificity: z-score each TF across the cell types of this condition.
     # Mean ULM on log-normalised data ranks TFs with large, broadly expressed regulons (SP1, TP53, AR, ESR1 ...)
-    # high in EVERY cell type; the z-score ranks what is specific to the cell type (ERG in EC, SPI1 in myeloid,
-    # MEF2/NKX2-5/GATA4 in CM). --rank-by specific (default) keeps TFs with z >= --min-z and ranks them by mean activity; --min-activity keeps only
+    # high in EVERY cell type; the z-score ranks what is specific to the cell type (e.g. ERG in endothelial,
+    # SPI1 in myeloid cells). --rank-by specific (default) keeps TFs with z >= --min-z and ranks them by mean activity; --min-activity keeps only
     # TFs whose mean score in that cell type is above the threshold (activity must also be positive).
     sd = grouped.std(axis=0, ddof=0).replace(0, np.nan)
     z = (grouped - grouped.mean(axis=0)) / sd

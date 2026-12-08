@@ -6,7 +6,7 @@ keywords:
   - single-cell
 tools:
   - cell2organoid:
-      description: "Script 00_ccc.py (originally 00_ccc_heart_3.py) of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored with only tissue-neutral wording changed (see bin/PROVENANCE.md)"
+      description: "Script 00_ccc.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored with only tissue-neutral wording changed (see bin/PROVENANCE.md)"
       homepage: https://github.com/jvfe/nf-cell2organoid
       documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]

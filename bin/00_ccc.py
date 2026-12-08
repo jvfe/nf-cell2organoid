@@ -2,11 +2,11 @@
 # -*- coding: utf-8 -*-
 
 """
-00_ccc.py (originally 00_ccc_heart_3.py; the author's ccc_heart_v3_3.py) — any tissue, despite
-the original name. v3.2 + per-edge evidence-tier weighting (CHANGE 5)
+00_ccc.py — cell-cell communication scoring v3.3 (any tissue; original name in bin/PROVENANCE.md):
+v3.2 + per-edge evidence-tier weighting (CHANGE 5)
 ================================================================================
 
-Changes vs ccc_heart_v3_2.py:
+Changes vs v3.2:
 
   CHANGE 5 — Per-edge evidence-tier weighting (soft prior on LR pair existence)
 

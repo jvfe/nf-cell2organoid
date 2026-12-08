@@ -2,27 +2,24 @@
 # -*- coding: utf-8 -*-
 #
 # Modified for nf-cell2organoid (nf-core style pipeline task); analysis/plotting logic unchanged:
-#   - argparse CLI (cli()) sets the existing module-level globals; defaults equal the
-#     original hard-coded values: --results-dir (RESULTS), --phuego-root (NEW_PHUEGO_ROOT),
+#   - argparse CLI (cli()) sets the existing module-level globals; the input paths and
+#     conditions are required: --results-dir (RESULTS), --phuego-root (PHUEGO_ROOT),
 #     --lr-db (LR_DB_PATH), --modes (MODES), --keep-file (KEEP_FILE), --conditions
 #     (KNOWN_CONDS), --kde-target (KDE_TARGET), --targets (TARGETS),
 #     --out-subdir (OUT_SUBDIR_NAME), --top-ligands (TOP_LIGANDS).
 #   - receivers: the ligand ranking runs for every receiver cell type by default (--targets limits
-#     it), instead of one cardiomyocyte-like label picked from CM_PRIORITY, so the script works on
-#     any tissue; the receiver-independent outputs (the network-filtered edges, the in/out table,
+#     it), so the script works on any tissue; the receiver-independent outputs (the network-filtered edges, the in/out table,
 #     the score histogram) are written once per CCI file, named without a receiver.
-#   - any tissue: no default condition names (the cardiac set of the original is gone; --conditions
-#     is required), short condition names match only as whole tokens of the folder name, the
-#     DCM/HCM-specific skip of superseded 14k-gene CCC folders is removed, and the manifest is
-#     named phuego_validated_cci__manifest__<subdir>.csv instead of cardiac_...
+#   - any tissue: no default paths or condition names, and short condition names match only as whole
+#     tokens of the folder name. bin/PROVENANCE.md lists the edits to the original.
 #   - main() itself is otherwise unchanged and still runs under `if __name__ == "__main__":`.
 #
 
 """
-cardiac_phuego_validated_cci_analysis.py
-=========================================
+06_CCC_after_phuego.py
+======================
 Pipeline that filters CCI interactions by downstream phuego network support,
-then runs the full liver-style ligand prioritisation analysis for each
+then runs the full ligand prioritisation analysis for each
 receiver cell type (all of them unless --targets limits them).
 
 OVERVIEW
@@ -32,8 +29,8 @@ For each dataset (condition × mode) found under RESULTS:
   1. LOAD CCI
      Load CCI_highconf_permNorm_q_0.01__rankpct_0.0zz.csv
 
-  2. LOAD PHUEGO NETWORKS (KDE_0.7, NEW networks only)
-     Crawl NEW_PHUEGO_ROOT/<cond>/<scope>/<run_folder>/increased/KDE_0.7/
+  2. LOAD PHUEGO NETWORKS (KDE_0.7)
+     Crawl PHUEGO_ROOT/<cond>/<scope>/<run_folder>/increased/KDE_0.7/
          networks/module_net_nodes_attribute.csv
      Collect all network genes per cell type.
 
@@ -48,18 +45,17 @@ For each dataset (condition × mode) found under RESULTS:
      Save filtered table as the "after_phuego" CCI.
 
   5. OUTPUT FOLDER
-     <RESULTS>/<mode>/sn_Heart_<COND>_CCC_no_spatial/CCI_highconf_permNorm_q_0.01__rankpct_0.00_after_phuego_net/
+     <RESULTS>/<mode>/<COND>_CCC_no_spatial/<OUT_SUBDIR_NAME>/
          allLR/          ← network-filtered, all LR
          secretedLigand/ ← network-filtered + non-intracellular only
                             (uses `is_intracellular` flag from CCC v3.2+
                             output; no separate secreted-ligand DB needed)
 
-  6. LIVER-STYLE ANALYSIS (×2: allLR and secretedLigand)
-     Full ligand ranking, all plots, all CSVs — identical to the liver
-     pipeline, once per receiver cell type.
+  6. LIGAND ANALYSIS (×2: allLR and secretedLigand)
+     Full ligand ranking, all plots, all CSVs, once per receiver cell type.
 
 KEY SETTINGS  (top of script)
-  RESULTS, NEW_PHUEGO_ROOT, LR_DB_PATH,
+  RESULTS, PHUEGO_ROOT, LR_DB_PATH,
   TARGETS, TOP_LIGANDS, OUT_SUBDIR_NAME
 """
 
@@ -87,30 +83,21 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 # ==================== USER SETTINGS ====================
 plt.style.use("classic")
 
-BASE    = "/nfs/research/petsalaki/users/iguaracy/scRNA_seq_analysis/R/Cardiac_organoid/project"
-RESULTS = os.path.join(BASE, "results", "CCC_results_v3_3_lognorm")
+RESULTS = ""            # set by --results-dir
 MODES   = ["global", "within_ct"]
 KEEP_FILE = "CCI_highconf_permNorm_q_0.01__rankpct_0.0.csv"
 
-# New phuego networks root (KDE_0.7 only)
-# RUN_TAG / PHUEGO_NET_DIR / CCC_SUBDIR can be set from the environment (run_paper_pipeline.sh does this)
-RUN_TAG = os.environ.get("RUN_TAG", "simple_idTF_275DEG_withStress")
-NEW_PHUEGO_ROOT = os.environ.get(
-    "PHUEGO_NET_DIR",
-    os.path.join(BASE, "results", "scphuego_networks", f"custom_layers_{RUN_TAG}"),
-)
+# phuEGO networks root, set by --phuego-root
+PHUEGO_ROOT = ""
 
-# Full LIANA LR database (ligand + receptor columns)
-LR_DB_PATH = (
-    "/nfs/research/petsalaki/users/iguaracy/scRNA_seq_analysis/R/L_R_databases/"
-    "LIANA_CellChatDB_CellphoneDB_database_curated.csv"
-)
+# Full LIANA LR database (ligand + receptor columns), set by --lr-db
+LR_DB_PATH = ""
 
 # Note: the separate secreted-ligand DB (LIANA_..._secreted_ligands_only.csv)
 # is no longer used. CCC v3.2+ writes an `is_intracellular` boolean per edge
 # that we use directly to split secreted vs intracellular interactions.
 
-# Condition names, set by --conditions (must match folder names under NEW_PHUEGO_ROOT)
+# Condition names, set by --conditions (must match folder names under PHUEGO_ROOT)
 KNOWN_CONDS: set = set()
 # run_config.sh exports CCC_FOLDER_MAP (cond=folder;...): conditions of the data version and their exact folders
 _FOLDER_TO_COND = {kv.split("=", 1)[1]: kv.split("=", 1)[0]
@@ -131,7 +118,7 @@ TITLE_PAD         = 6
 EPS               = 1e-9
 
 # Output folder name created inside each dataset run directory
-OUT_SUBDIR_NAME = os.environ.get("CCC_SUBDIR", f"custom_layers_{RUN_TAG}")
+OUT_SUBDIR_NAME = "after_phuego"
 
 # Multi-subunit ligands / receptors (e.g. TGFBR1_TGFBR2), env COMPLEX_RULE:
 #   exact  old behaviour: the whole string must be a network gene, so no multi-subunit pair can pass
@@ -143,7 +130,7 @@ if COMPLEX_RULE not in ("exact", "all", "any"):
     raise ValueError(f"COMPLEX_RULE must be exact, all or any, got {COMPLEX_RULE}")
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"   # compare the three rules, write one table, change nothing else
 
-# Tags (mirror liver script)
+# Tags
 ALL_TAG = "allLR"
 SEC_TAG = "secretedLigand"
 LOG_TAG = "logScore"
@@ -204,7 +191,7 @@ def infer_cond_from_dataset(dataset_folder: str) -> str:
     return "unknown"
 
 
-# ── column harmonization (from liver script v5) ─────────────────────────────
+# ── column harmonization ────────────────────────────────────────────────────
 def _pick_col(df, candidates, required=True, label="column"):
     low = {c.lower(): c for c in df.columns}
     for c in candidates:
@@ -254,11 +241,11 @@ def harmonize_columns(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-# ── phuego network discovery (KDE_0.7, new only) ────────────────────────────
+# ── phuego network discovery ────────────────────────────────────────────
 def _extract_ct_from_run_folder(folder_name: str) -> str:
     """
-    'Act_FB_no_ST_seed_nodes_phuego_activity_cci__DCM__global'
-    -> 'Act_FB_no_ST'  (everything before _seed_nodes_phuego)
+    'B_cell_no_ST_seed_nodes_phuego_activity_cci__control__global'
+    -> 'B_cell_no_ST'  (everything before _seed_nodes_phuego)
     Falls back to splitting on first '__'.
     """
     if "_seed_nodes_phuego" in folder_name:
@@ -285,7 +272,7 @@ def strip_no_st(ct: str) -> str:
 
 def discover_network_genes(phuego_root: str) -> dict:
     """
-    Crawl NEW_PHUEGO_ROOT for KDE_0.7 node files.
+    Crawl PHUEGO_ROOT for the node files of KDE_TARGET.
     Returns nested dict:
         {cond: {scope: {cell_type_norm: set(gene_names)}}}
 
@@ -486,7 +473,7 @@ def filter_cci_by_networks(
 def _get_ct_genes(scope_map: dict, ct_norm: str, strict: bool = False) -> set:
     """
     Gene set of a cell type by exact normalised key. strict=False also tries the old substring
-    fallback, which can give the wrong network: mast_cell has no network in MI and contains t_cell.
+    fallback, which can give the wrong network: mast_cell contains t_cell.
     """
     if ct_norm in scope_map:
         return scope_map[ct_norm]
@@ -505,9 +492,7 @@ def compare_rules(csv_files, network_genes, ligand_set, receptor_set, out_tsv):
               "multi_subunit": lambda d: d.receptor.str.contains(_SUBUNIT_SEP) | d.ligand.str.contains(_SUBUNIT_SEP),
               "TGFBR": lambda d: d.receptor.str.contains("TGFBR"),
               "TGFBR1_or_2": lambda d: d.receptor.str.contains("TGFBR1|TGFBR2"),
-              "integrin": lambda d: d.receptor.str.contains("ITG"),
-              "into_FB": lambda d: d.target == "FB", "into_Act_FB": lambda d: d.target == "Act_FB",
-              "into_Ventr_CM": lambda d: d.target == "Ventr_CM"}
+              "integrin": lambda d: d.receptor.str.contains("ITG")}
     for fp in csv_files:
         if infer_mode_from_path(fp) != "global":
             continue
@@ -553,7 +538,7 @@ def filter_to_secreted_interactions(df: pd.DataFrame) -> pd.DataFrame:
     if "is_intracellular" not in df.columns:
         raise ValueError(
             "Column 'is_intracellular' not found in CCI output. "
-            "This filter requires ccc_heart v3.2 or later. "
+            "This filter requires the output of 00_ccc.py v3.2 or later. "
             "Older outputs would need the legacy secreted-DB lookup."
         )
 
@@ -566,7 +551,7 @@ def filter_to_secreted_interactions(df: pd.DataFrame) -> pd.DataFrame:
     return df.loc[mask].copy()
 
 
-# ── stats helpers (from liver script v5) ─────────────────────────────────────
+# ── stats helpers ────────────────────────────────────────────────────────────
 def bh_fdr(pvals: np.ndarray) -> np.ndarray:
     p  = np.asarray(pvals, dtype=float)
     q  = np.full_like(p, np.nan, dtype=float)
@@ -672,7 +657,7 @@ def write_ligand_receptor_table(edges: pd.DataFrame, out_csv: str) -> None:
     out.to_csv(out_csv, index=False)
 
 
-# ── plotting functions (from liver script v5) ────────────────────────────────
+# ── plotting functions ───────────────────────────────────────────────────────
 def plot_logscore_distribution(df_full: pd.DataFrame, out_png: str):
     x = pd.to_numeric(df_full["log_score"], errors="coerce").fillna(0.0).values
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
@@ -852,7 +837,7 @@ def stacked_sender_fraction(out_png, target, ligands_df, sub_tgt, title_prefix):
     plt.close(fig)
 
 
-# ── ligand ranking (from liver script v5) ────────────────────────────────────
+# ── ligand ranking ───────────────────────────────────────────────────────────
 RANK_COLS = [
     "ligand","total_log_score","total_score","n_sources_total","n_receptors",
     "pref_to_tgt","paracrine_sender_entropy",
@@ -994,8 +979,8 @@ def pick_rank_col(lig_rank: pd.DataFrame, prefix: str) -> str:
     return log_col
 
 
-# ── liver-style full analysis (runs on any filtered edge table) ──────────────
-def run_liver_analysis(
+# ── full ligand analysis (runs on any filtered edge table) ───────────────────
+def run_ligand_analysis(
     df_edges: pd.DataFrame,
     tag: str,
     label: str,
@@ -1006,7 +991,7 @@ def run_liver_analysis(
     write_shared: bool = True,
 ):
     """
-    Full liver-script v5 analysis for a given edge table and tag (allLR / secretedLigand).
+    Full ligand analysis for a given edge table and tag (allLR / secretedLigand).
     out_dir: base output directory — a subfolder named <tag> is created inside it.
     """
     tag_dir = os.path.join(out_dir, tag)
@@ -1221,7 +1206,7 @@ def process_csv_file(
         for k, target in enumerate(targets):
             tgt_pref = f"{safe_slug(target)}_{slug_pref}"
             # ── Step 3: allLR analysis (network-filtered) ─────────────────
-            run_liver_analysis(
+            run_ligand_analysis(
                 df_edges     = df_net,
                 tag          = ALL_TAG,
                 label        = "allLR (network-filtered)",
@@ -1232,7 +1217,7 @@ def process_csv_file(
                 write_shared = k == 0,
             )
             # ── Step 4: secretedLigand analysis ──────────────────────────
-            run_liver_analysis(
+            run_ligand_analysis(
                 df_edges     = df_sec,
                 tag          = SEC_TAG,
                 label        = "secretedLigand (network + non-intracellular)",
@@ -1260,8 +1245,8 @@ def process_csv_file(
 def main():
     # ── 1. Load phuego network genes ──────────────────────────────────────
     print(f"\n{'='*60}")
-    print("Step 1: Discovering phuego network genes (KDE_0.7, NEW)...")
-    network_genes = discover_network_genes(NEW_PHUEGO_ROOT)
+    print(f"Step 1: Discovering phuego network genes ({KDE_TARGET})...")
+    network_genes = discover_network_genes(PHUEGO_ROOT)
 
     # ── 2. Load LR database ───────────────────────────────────────────────
     print(f"\n{'='*60}")
@@ -1323,7 +1308,7 @@ def main():
 
     if DRY_RUN:
         compare_rules(csv_files, network_genes, ligand_set, receptor_set,
-                      os.path.join(RESULTS, f"complex_rule_comparison__{RUN_TAG}.tsv"))
+                      os.path.join(RESULTS, "complex_rule_comparison.tsv"))
         return
 
     # ── 4. Process each file ──────────────────────────────────────────────
@@ -1369,13 +1354,13 @@ def _build_parser():
     import argparse
     p = argparse.ArgumentParser(
         description="Filter CCI edges by phuEGO network support and rank ligands per receiver cell type "
-                    "(cell2organoid script 06). Defaults are the original hard-coded settings.")
-    p.add_argument("--results-dir", default=RESULTS,
+                    "(cell2organoid script 06).")
+    p.add_argument("--results-dir", required=True,
                    help="Root holding <mode>/<dataset>_CCC_no_spatial/<keep-file>; outputs are written "
                         "next to each CCI file, the manifest in this folder")
-    p.add_argument("--phuego-root", default=NEW_PHUEGO_ROOT,
+    p.add_argument("--phuego-root", required=True,
                    help="phuEGO results laid out as <condition>/<scope>/<run>/increased/<kde>/networks/")
-    p.add_argument("--lr-db", default=LR_DB_PATH, help="Ligand-receptor table (ligand and receptor columns)")
+    p.add_argument("--lr-db", required=True, help="Ligand-receptor table (ligand and receptor columns)")
     p.add_argument("--modes", nargs="+", default=list(MODES), help="Abundance modes to look for")
     p.add_argument("--keep-file", default=KEEP_FILE, help="Name of the high-confidence CCI file")
     p.add_argument("--conditions", nargs="+", required=True,
@@ -1389,10 +1374,10 @@ def _build_parser():
 
 
 def _configure_from_args(args) -> None:
-    global RESULTS, NEW_PHUEGO_ROOT, LR_DB_PATH, MODES, KEEP_FILE, KNOWN_CONDS
+    global RESULTS, PHUEGO_ROOT, LR_DB_PATH, MODES, KEEP_FILE, KNOWN_CONDS
     global KDE_TARGET, TARGETS, OUT_SUBDIR_NAME, TOP_LIGANDS
     RESULTS         = args.results_dir
-    NEW_PHUEGO_ROOT = args.phuego_root
+    PHUEGO_ROOT     = args.phuego_root
     LR_DB_PATH      = args.lr_db
     MODES           = list(args.modes)
     KEEP_FILE       = args.keep_file

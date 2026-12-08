@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-11_enrichment_diff_vs_reference.py (originally 11_enrichment_diff_vs_NH.py; the author's
-07.03_enrichment_diff_vs_NH.py)
+11_enrichment_diff_vs_reference.py (original name in bin/PROVENANCE.md)
 
 Differential pathway enrichment, each condition vs the reference condition (--baseline), per
 cell type. Drop-in replacement for the permutation step of the author's earlier script: writes
@@ -134,13 +133,13 @@ def bh(p: np.ndarray) -> np.ndarray:
     return out
 
 
-def diff_test(terms: List[str], gene_sets: dict, nh_only: Set[str], dis_only: Set[str],
+def diff_test(terms: List[str], gene_sets: dict, ref_only: Set[str], dis_only: Set[str],
               bg: Set[str]) -> pd.DataFrame:
-    nA, nB = len(nh_only), len(dis_only)
+    nA, nB = len(ref_only), len(dis_only)
     rows = []
     for t in terms:
         gs = set(gene_sets.get(t, ())) & bg
-        a = len(nh_only & gs); c = len(dis_only & gs)
+        a = len(ref_only & gs); c = len(dis_only & gs)
         b = nA - a; d = nB - c
         if nA == 0 or nB == 0:
             p = 1.0
@@ -153,25 +152,25 @@ def diff_test(terms: List[str], gene_sets: dict, nh_only: Set[str], dis_only: Se
     return df
 
 
-def compare(nh_g, dis_g, gs, bg_list, bg_set, alpha, q_alpha, min_or, min_hits):
-    nh_q = sorted(nh_g & bg_set); dis_q = sorted(dis_g & bg_set)
-    REF = normalize(run_ora(nh_q, gs, bg_list)).rename(columns={"FDR": "ref_FDR", "OR": "ref_OR", "score": "ref_score"})
+def compare(ref_g, dis_g, gs, bg_list, bg_set, alpha, q_alpha, min_or, min_hits):
+    ref_q = sorted(ref_g & bg_set); dis_q = sorted(dis_g & bg_set)
+    REF = normalize(run_ora(ref_q, gs, bg_list)).rename(columns={"FDR": "ref_FDR", "OR": "ref_OR", "score": "ref_score"})
     DS = normalize(run_ora(dis_q, gs, bg_list)).rename(columns={"FDR": "dis_FDR", "OR": "dis_OR", "score": "dis_score"})
     REF = REF[REF.ref_FDR <= alpha]; DS = DS[DS.dis_FDR <= alpha]
     m = REF.merge(DS, on="Term", how="outer")
     if m.empty:
-        return m, len(nh_q), len(dis_q), 0, 0
+        return m, len(ref_q), len(dis_q), 0, 0
     for c in ["ref_score", "dis_score"]:
         m[c] = m[c].fillna(0.0)
     m["delta_ref_minus_dis"] = m.ref_score - m.dis_score
-    nh_only, dis_only = set(nh_q) - set(dis_q), set(dis_q) - set(nh_q)
-    t = diff_test(m.Term.tolist(), gs, nh_only, dis_only, bg_set)
+    ref_only, dis_only = set(ref_q) - set(dis_q), set(dis_q) - set(ref_q)
+    t = diff_test(m.Term.tolist(), gs, ref_only, dis_only, bg_set)
     m = m.merge(t, on="Term", how="left")
     eff = (m.diff_OR >= min_or) | (m.diff_OR <= 1 / min_or)
     agree = np.sign(np.log(m.diff_OR)) == np.sign(m.delta_ref_minus_dis)
     m["sig_diff"] = (m.q_diff < q_alpha) & eff & ((m.a_hits + m.c_hits) >= min_hits) & agree
-    m["n_ref_only"], m["n_dis_only"] = len(nh_only), len(dis_only)
-    return m.sort_values("delta_ref_minus_dis", ascending=False), len(nh_q), len(dis_q), len(nh_only), len(dis_only)
+    m["n_ref_only"], m["n_dis_only"] = len(ref_only), len(dis_only)
+    return m.sort_values("delta_ref_minus_dis", ascending=False), len(ref_q), len(dis_q), len(ref_only), len(dis_only)
 
 
 def main(argv=None):
@@ -222,11 +221,11 @@ def main(argv=None):
         byc = dict(zip(g.cond, g.node_file))
         if args.baseline not in byc:
             continue
-        nh_g = to_genes(load_node_set(Path(byc[args.baseline])), p2g)
+        ref_g = to_genes(load_node_set(Path(byc[args.baseline])), p2g)
         for dis in [d for d in args.diseases if d in byc]:
             dis_g = to_genes(load_node_set(Path(byc[dis])), p2g)
             for lib, gs in libs.items():
-                m, nn, nd, no, do = compare(nh_g, dis_g, gs, bg_list, bg_set, args.alpha,
+                m, nn, nd, no, do = compare(ref_g, dis_g, gs, bg_list, bg_set, args.alpha,
                                             args.q_alpha, args.min_diff_or, args.min_hits)
                 od = out_root / lib / ct; od.mkdir(parents=True, exist_ok=True)
                 m.to_csv(od / f"ORxFDR__{args.baseline}_vs_{dis}__alpha{args.alpha}__ALL.csv", index=False)

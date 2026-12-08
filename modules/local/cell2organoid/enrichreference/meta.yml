@@ -6,7 +6,7 @@ keywords:
   - pathways
 tools:
   - cell2organoid:
-      description: "Script 09_enrichment_reference.py (originally 09_summarize_enrichr_NH.py) of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored with only tissue-neutral wording changed (see bin/PROVENANCE.md)"
+      description: "Script 09_enrichment_reference.py of the cell2organoid pipeline (Iguaracy Sousa, EMBL-EBI), vendored with only tissue-neutral wording changed (see bin/PROVENANCE.md)"
       homepage: https://github.com/jvfe/nf-cell2organoid
       documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]

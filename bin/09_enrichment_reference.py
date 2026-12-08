@@ -2,8 +2,7 @@
 # -*- coding: utf-8 -*-
 
 """
-09_enrichment_reference.py (originally 09_summarize_enrichr_NH.py; the author's
-07c_enrichment_NH_only_top20.py)
+09_enrichment_reference.py (original name in bin/PROVENANCE.md)
 
 ORA enrichment of the reference condition's networks (--baseline names it).
 
