@@ -8,9 +8,9 @@ phuEGO seed set. phuEGO propagates each seed set into a network. The networks th
 communication edges, and their pathway enrichment is compared between each condition and the
 reference condition.
 
-**Scope.** Human data of any tissue. The ligand-receptor table, CollecTRI, the gene-set
-libraries and phuEGO's protein network are human, so give human gene symbols; other species are
-not supported. The scientific defaults are those of the published method, calibrated on human
+**Scope.** Human data of any tissue. The ligand-receptor table, CollecTRI and the gene-set
+libraries are human, so give human gene symbols. The exception is
+[phuEGO alone on your own seed lists](#from-your-own-seed-lists), which also works for mouse. The scientific defaults are those of the published method, calibrated on human
 heart snRNA-seq (about 35,000 to 41,000 nuclei per condition). For shallow data (few genes per
 cell), check how often known ligands and receptors are detected: `--pct_pos_floor` (default
 0.10) drops genes detected in fewer cells than that.
@@ -95,7 +95,8 @@ Nothing is downloaded during a run, so give these once:
   compute nodes can read; each phuEGO task links it rather than copying it. To build your own,
   for example from newer IntAct and GO releases, use
   [phuego_support](https://github.com/jvfe/phuego_support/tree/v2); networks from another
-  support folder are not comparable with the published method's.
+  support folder are not comparable with the published method's. The mouse folder on the same
+  page, `support_data_03`, works only with `--seeds`.
 - `--reference_condition`: the samplesheet condition used as control, for example `control`.
 
 The ligand-receptor table, the UniProt map and the Reactome, GO BP and BioPlanet libraries ship
@@ -169,6 +170,12 @@ Choose the settings for your data with `--phuego_preset`:
 | -------------- | ------------------------------------ | ------------------------------------------------------------------- |
 | `sc` (default) | single-cell or other expression data | the full analysis's; seeds grouped as receptors, TFs and the rest    |
 | `phospho`      | phosphoproteomics                    | phuEGO's defaults; seeds grouped as tyrosine kinases, ser/thr kinases and the rest |
+
+**Mouse seeds.** Give mouse UniProt accessions and the mouse support folder, `support_data_03`
+(about 3 GB to download, 9 GB unpacked), from the same
+[Zenodo page](https://doi.org/10.5281/zenodo.24835194). Both presets work. The mouse protein
+network is smaller than the human one (9,437 proteins against 15,179), so network sizes are not
+comparable between the two.
 
 Seeds that phuEGO has no data for are dropped and listed in `phuego_input/<sample>/dropped.txt`.
 A sample with fewer than 5 seeds left is skipped.
