@@ -1,15 +1,6 @@
 {
-    "kuppe subset - global - real networks": {
+    "kuppe subset - global - complex rule exact": {
         "content": [
-            [
-                [
-                    {
-                        "id": "control"
-                    },
-                    "global",
-                    "custom_layers_top20_receptors"
-                ]
-            ],
             [
                 [
                     {
@@ -20,14 +11,23 @@
                 ]
             ]
         ],
-        "timestamp": "2026-11-27T08:01:34.529552602",
+        "timestamp": "2026-12-08T12:34:08.99144893",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.3"
         }
     },
-    "kuppe subset - global - complex rule all": {
+    "kuppe subset - global - real networks": {
         "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "global",
+                    "after_phuego"
+                ]
+            ],
             [
                 [
                     {
@@ -38,7 +38,7 @@
                 ]
             ]
         ],
-        "timestamp": "2026-11-27T08:02:13.562954145",
+        "timestamp": "2026-12-08T12:33:46.500413818",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.3"
@@ -52,7 +52,7 @@
                         "id": "control"
                     },
                     "global",
-                    "custom_layers_top20_receptors"
+                    "after_phuego"
                 ]
             ],
             [
@@ -65,7 +65,7 @@
                 ]
             ]
         ],
-        "timestamp": "2026-11-27T08:02:28.05173004",
+        "timestamp": "2026-12-08T12:34:17.26929208",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.3"
