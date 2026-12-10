@@ -98,6 +98,7 @@ Nothing is downloaded during a run, so give these once:
   support folder are not comparable with the published method's. The mouse folder on the same
   page, `support_data_03`, works only with `--seeds`.
 - `--reference_condition`: the samplesheet condition used as control, for example `control`.
+  See [The reference condition](#the-reference-condition).
 
 The ligand-receptor table, the UniProt map and the Reactome, GO BP and BioPlanet libraries ship
 with the pipeline. `--excluded_receptors` takes a file of receptor symbols, one per line, to drop
@@ -105,8 +106,14 @@ from the ligand-receptor table.
 
 ## Main options
 
-The defaults reproduce the published method; `--help_full` lists every parameter.
+The defaults follow the published method, except for the KDE network (below); `--help_full`
+lists every parameter.
 
+- **KDE network.** phuEGO writes one network per KDE cutoff (`--phuego_kde_cutoff`, by default
+  `optimal`, `0.7` and `0.5`). `--ccc_kde_target` picks the one that filters the interactions
+  and is compared between conditions; `--spatial_network_kde` picks the one mapped onto the
+  slides. Both default to `KDE_optimal`, the cutoff phuEGO chose for each network. Use `KDE_0.7`
+  to match the paper, or `KDE_0.5` for larger networks.
 - **Abundance modes.** Communication is scored twice, with expression fractions over all cells
   (`global`) and within each cell type (`within_ct`). `--abundance_modes global` halves the work.
 - **Permutations.** `--n_perm` (default 500) sets the permutation test of the communication
@@ -131,6 +138,19 @@ The defaults reproduce the published method; `--help_full` lists every parameter
   genes found in only one of the two networks passes `--enrich_diff_q`, with an odds ratio of at
   least `--enrich_diff_min_or` and at least `--enrich_diff_min_hits` such genes. The common and
   condition-specific pathway bands need at least two conditions besides the reference.
+
+## The reference condition
+
+The full analysis compares every condition with one reference, set with `--reference_condition`.
+It must be one of the `condition` values of the samplesheet, written exactly the same way. For
+a samplesheet with the conditions `control`, `MASLD` and `MASH`:
+
+```yaml
+reference_condition: control
+```
+
+The reference is not picked by name or order: the run stops at the start if it is missing or not
+in the samplesheet. In the comparison plots, the other conditions appear in alphabetical order.
 
 ## Running phuEGO alone
 
