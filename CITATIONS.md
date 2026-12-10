@@ -10,7 +10,7 @@
 
 ## Pipeline tools
 
-- cell2organoid (scripts 00 to 13, Iguaracy Sousa, EMBL-EBI; unpublished at the time of writing, see `bin/PROVENANCE.md`)
+- cell2organoid (steps 00 to 10, Iguaracy Sousa, EMBL-EBI; unpublished at the time of writing, see `bin/PROVENANCE.md`)
 
 - [phuEGO](https://doi.org/10.1101/2023.08.07.552249)
 
@@ -36,9 +36,13 @@
 
   > Müller-Dott S, Tsirvouli E, Vazquez M, Ramirez Flores RO, Badia-i-Mompel P, Fallegger R, Türei D, Lauber B, Dugourd A, Gabor A, Valdeolivas A, Theis F, Saez-Rodriguez J. Expanding the coverage of regulons from high-confidence prior knowledge for accurate estimation of transcription factor activities. Nucleic Acids Res. 2023;51(20):10934-10949. doi: 10.1093/nar/gkad841. PubMed PMID: 37843125.
 
-- [GSEApy](https://pubmed.ncbi.nlm.nih.gov/36426870/)
+- [Reactome](https://pubmed.ncbi.nlm.nih.gov/37941124/)
 
-  > Fang Z, Liu X, Peltz G. GSEApy: a comprehensive package for performing gene set enrichment analysis in Python. Bioinformatics. 2023;39(1):btac757. doi: 10.1093/bioinformatics/btac757. PubMed PMID: 36426870.
+  > Milacic M, Beavers D, Conley P, Gong C, Gillespie M, Griss J, Haw R, Jassal B, Matthews L, May B, Petryszak R, Ragueneau E, Rothfels K, Sevilla C, Shamovsky V, Stephan R, Tiwari K, Varusai T, Weiser J, Wright A, Wu G, Stein L, Hermjakob H, D'Eustachio P. The Reactome Pathway Knowledgebase 2024. Nucleic Acids Res. 2024;52(D1):D672-D678. doi: 10.1093/nar/gkad1025. PubMed PMID: 37941124.
+
+- [Enrichr](https://pubmed.ncbi.nlm.nih.gov/27141961/) (the Reactome_2022 gene-set library)
+
+  > Kuleshov MV, Jones MR, Rouillard AD, Fernandez NF, Duan Q, Wang Z, Koplev S, Jenkins SL, Jagodnik KM, Lachmann A, McDermott MG, Monteiro CD, Gundersen GW, Ma'ayan A. Enrichr: a comprehensive gene set enrichment analysis web server 2016 update. Nucleic Acids Res. 2016;44(W1):W90-7. doi: 10.1093/nar/gkw377. PubMed PMID: 27141961.
 
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 

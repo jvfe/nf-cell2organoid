@@ -2,7 +2,6 @@
 input: /home/jvfcavalcante/scratch/c2s_routes/data/samplesheet.csv
 spatial_input: /home/jvfcavalcante/scratch/c2s_routes/data/spatial_samplesheet.csv
 collectri: /mnt/beegfs/scratch/jvfcavalcante/cell2seeds_testdata/data/cell2seeds/collectri_human.csv
-reactome_gmt: /mnt/beegfs/scratch/jvfcavalcante/cell2seeds_testdata/data/cell2seeds/Reactome_Pathways_2024.gmt
 excluded_receptors: /mnt/beegfs/scratch/jvfcavalcante/cell2seeds_testdata/spatial_bench/data/excluded_receptors.txt
 filter_markers: true
 abundance_modes: global
@@ -14,5 +13,3 @@ spatial_lambda_secreted: 1.0
 spatial_max_hops_secreted: 2.5
 phuego_support: /home/jvfcavalcante/scratch/cell2seeds_ref/support_data_045
 reference_condition: control
-gobp_gmt: /home/jvfcavalcante/scratch/cell2seeds_ref/GO_Biological_Process_2025.gmt
-bioplanet_gmt: /home/jvfcavalcante/scratch/cell2seeds_ref/BioPlanet_2019.gmt

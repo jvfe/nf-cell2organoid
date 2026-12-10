@@ -5,8 +5,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### `Added`
+
+- `--condition_order` sets the order of the conditions in the pathway tables and heatmaps (default: the reference, then the samplesheet's order)
+- `--enrich_floor_conditions` names two conditions, for example two healthy groups; a pathway is then marked as changed only when its change against the reference is larger than the difference between those two. Off by default
+- Gene detection per cell type (`network_enrichment/detection/`), computed from each condition's h5ad, for the identity pathways of step 10
+
 ### `Changed`
 
+- The comparison of pathways across conditions is one step, step 10, in place of scripts 09, 11, 11b and 12. For each cell type and condition, Reactome pathways are tested in the whole phuEGO network and in its proteins supported by each seed layer, against random protein sets matched on network degree, with FDR over the pathways with at least `--enrich_min_hits` network proteins. Each cell type gets the same rows in every condition, in three themes (identity, tissue interface, signalling), with up and down marks where the score changes by `--enrich_min_fold` against the reference. All conditions are compared in one table and heatmap per cell type, in `network_enrichment/<mode>/`; `enrichment_reference/`, `enrichment_diff/` and `enrichment_bands/` are gone. The step reads the `--ccc_kde_target` network (default `KDE_optimal`)
+- Gene sets: Reactome_2022 with Reactome's pathway hierarchy (`--reactome_gmt`, `--reactome_relation`) replace Reactome_Pathways_2024, GO Biological Process 2025 and BioPlanet 2019
+- Removed parameters: `--gobp_gmt`, `--bioplanet_gmt`, `--enrich_kde_tags`, `--enrich_alpha`, `--enrich_top_terms`, `--enrich_diff_q`, `--enrich_diff_min_or`, `--enrich_diff_min_hits`. New: `--enrich_fdr`, `--enrich_min_hits`, `--enrich_layer_support`, `--enrich_rows_per_theme`, `--enrich_min_fold`
 - `--ccc_kde_target` and `--spatial_network_kde` now default to `KDE_optimal`, the cutoff phuEGO chose for each network (was `KDE_0.7`). Interactions after phuEGO, the comparison with the reference, its plots and the spatial mapping change, and their output folders are named `KDE_optimal`. Set both to `KDE_0.7` to reproduce earlier runs
 - Docs: how to set the reference condition
 

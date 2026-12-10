@@ -5,11 +5,11 @@
 The pipeline takes one AnnData file per condition. For each condition and cell type it scores
 ligand-receptor communication, ranks receptors, scores TF activity, finds markers and builds a
 phuEGO seed set. phuEGO propagates each seed set into a network. The networks then filter the
-communication edges, and their pathway enrichment is compared between each condition and the
-reference condition.
+communication edges, and the Reactome pathways enriched in each cell type's networks are compared
+between each condition and the reference condition.
 
 **Scope.** Human data of any tissue. The ligand-receptor table, CollecTRI and the gene-set
-libraries are human, so give human gene symbols. The exception is
+gene sets are human, so give human gene symbols. The exception is
 [phuEGO alone on your own seed lists](#from-your-own-seed-lists), which also works for mouse. The scientific defaults were calibrated on human
 heart snRNA-seq (about 35,000 to 41,000 nuclei per condition). For shallow data (few genes per
 cell), check how often known ligands and receptors are detected: `--pct_pos_floor` (default
@@ -100,7 +100,7 @@ Nothing is downloaded during a run, so give these once:
 - `--reference_condition`: the samplesheet condition used as control, for example `control`.
   See [The reference condition](#the-reference-condition).
 
-The ligand-receptor table, the UniProt map and the Reactome, GO BP and BioPlanet libraries ship
+The ligand-receptor table, the UniProt map and the Reactome gene sets and pathway hierarchy ship
 with the pipeline. `--excluded_receptors` takes a file of receptor symbols, one per line, to drop
 from the ligand-receptor table.
 
@@ -132,10 +132,23 @@ from the ligand-receptor table.
   `--ccc_targets` limits the ranking to some receivers (`--ccc_targets Ductal_cell,Endothelial_cell`).
   `--ccc_complex_rule` decides how multi-subunit ligands and receptors (e.g. `TGFBR1_TGFBR2`)
   are matched against the networks: `all` (default; every subunit must be in the network), `any` (at least one) or `exact` (such pairs never match).
-- **Comparison with the reference.** A pathway counts as differential when a Fisher test on the
-  genes found in only one of the two networks passes `--enrich_diff_q`, with an odds ratio of at
-  least `--enrich_diff_min_or` and at least `--enrich_diff_min_hits` such genes. The common and
-  condition-specific pathway bands need at least two conditions besides the reference.
+- **Pathways in the networks.** For each cell type and condition, a Reactome pathway is enriched
+  when its network proteins exceed those of random protein sets matched on network degree, with
+  FDR below `--enrich_fdr` (default 0.05). Only pathways with at least `--enrich_min_hits`
+  (default 3) network proteins enter the FDR correction: pathways with fewer cannot reach a small
+  p-value, and leaving them out keeps the correction from diluting the others. The same test runs
+  on the network proteins supported by each seed layer (receptors, TFs, DEGs), those beating at
+  least `--enrich_layer_support` of phuEGO's 1,000 random seed sets.
+- **Rows of the tables and heatmaps.** Each cell type gets up to `--enrich_rows_per_theme`
+  (default 6) pathways in three themes, the same rows in every condition: identity (pathways
+  enriched among the cell type's most specific genes, from the fraction of its cells expressing
+  each gene), tissue interface (under Extracellular matrix organization or Cell-Cell
+  communication) and signalling (under Signal Transduction).
+- **Changes against the reference.** A pathway is marked up or down in a condition when its score
+  differs from the reference's by a fold of at least `--enrich_min_fold` (default 1.5).
+  `--enrich_floor_conditions` takes two conditions, for example two groups of healthy donors;
+  a change must then also be larger than the difference between those two, so that differences
+  within the healthy range are not marked. The marks are a rule on the scores, not a test.
 
 ## The reference condition
 
@@ -148,7 +161,16 @@ reference_condition: control
 ```
 
 The reference is not picked by name or order: the run stops at the start if it is missing or not
-in the samplesheet. In the comparison plots, the other conditions appear in alphabetical order.
+in the samplesheet.
+
+The tables and heatmaps of the pathway comparison show the reference first, then the other
+conditions in the samplesheet's order. `--condition_order` sets another order; it must list every
+condition of the samplesheet once:
+
+```yaml
+reference_condition: control
+condition_order: control,MASLD,MASH
+```
 
 ## Running phuEGO alone
 
