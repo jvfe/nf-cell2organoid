@@ -182,7 +182,7 @@ def main(argv=None):
     ap.add_argument("--baseline", required=True, help="the reference condition")
     ap.add_argument("--diseases", nargs="+", required=True, help="the conditions compared with the reference")
     ap.add_argument("--scope", default="global")
-    ap.add_argument("--kde", default="KDE_0.7")
+    ap.add_argument("--kde", default="KDE_optimal")
     ap.add_argument("--reactome_lib", default="Reactome_Pathways_2024")
     ap.add_argument("--gobp_lib", default="GO_Biological_Process_2025")
     ap.add_argument("--bioplanet_lib", default="BioPlanet_2019")

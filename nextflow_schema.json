@@ -494,9 +494,9 @@
                 },
                 "ccc_kde_target": {
                     "type": "string",
-                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 11, 12 and 13 read.",
+                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 11, 11b and 12 read. KDE_optimal uses the cutoff phuEGO chose for each network; the paper used KDE_0.7.",
                     "fa_icon": "fas fa-font",
-                    "default": "KDE_0.7"
+                    "default": "KDE_optimal"
                 },
                 "ccc_targets": {
                     "type": "string",
@@ -815,7 +815,7 @@
                     "type": "string",
                     "description": "phuEGO KDE folder whose networks are mapped onto the slides (spatial_mode end or both).",
                     "fa_icon": "fas fa-font",
-                    "default": "KDE_0.7"
+                    "default": "KDE_optimal"
                 },
                 "spatial_network_n_null": {
                     "type": "integer",

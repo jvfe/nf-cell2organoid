@@ -29,8 +29,8 @@ For each dataset (condition × mode) found under RESULTS:
   1. LOAD CCI
      Load CCI_highconf_permNorm_q_0.01__rankpct_0.0zz.csv
 
-  2. LOAD PHUEGO NETWORKS (KDE_0.7)
-     Crawl PHUEGO_ROOT/<cond>/<scope>/<run_folder>/increased/KDE_0.7/
+  2. LOAD PHUEGO NETWORKS (KDE_optimal by default, env KDE)
+     Crawl PHUEGO_ROOT/<cond>/<scope>/<run_folder>/increased/<KDE>/
          networks/module_net_nodes_attribute.csv
      Collect all network genes per cell type.
 
@@ -104,7 +104,7 @@ _FOLDER_TO_COND = {kv.split("=", 1)[1]: kv.split("=", 1)[0]
                    for kv in os.environ.get("CCC_FOLDER_MAP", "").split(";") if "=" in kv}
 KNOWN_CONDS |= set(_FOLDER_TO_COND.values())
 SCOPE_TOKENS = {"global", "within_ct"}
-KDE_TARGET   = os.environ.get("KDE", "KDE_0.7")   # only this KDE is used (env KDE)
+KDE_TARGET   = os.environ.get("KDE", "KDE_optimal")   # only this KDE is used (env KDE)
 NODE_FILE    = "module_net_nodes_attribute.csv"
 
 # Receivers of the ligand ranking: None ranks ligands for every receiver cell type in the CCI file

@@ -383,7 +383,7 @@ def plot_styled_heatmap(long, conds, title, out_png, star_caption=None, cond_col
 # --------------------------------------------------------------------------- runner
 def run(root, out_dir=None, fig_dir=None, cell_type=None,
         n_common_healthy=5, n_diff_healthy=5, n_common_disease=5, n_disease_per_cond=3,
-        min_universal=3, diff_healthy_per_cond=0, plot=False, title_tags="global | KDE_0.7 | alpha=0.01",
+        min_universal=3, diff_healthy_per_cond=0, plot=False, title_tags="global | KDE_optimal | alpha=0.01",
         star_caption=None, sig_col=None, cond_order=None):
     root = Path(root)
     if not root.is_dir():
@@ -450,7 +450,7 @@ def main(argv=None):
     ap.add_argument("--min-universal", type=int, default=3)
     ap.add_argument("--diff-healthy-per-cond", type=int, default=0,
                     help="0 = top-N healthy-specific overall; >0 = that many per condition")
-    ap.add_argument("--title-tags", default="new | global | KDE_0.7 | alpha=0.01")
+    ap.add_argument("--title-tags", default="global | KDE_optimal | alpha=0.01")
     ap.add_argument("--star-caption", default=None)
     ap.add_argument("--sig-col", default=None, help="default: sig_diff if present, else sig_perm")
     ap.add_argument("--cond-order", nargs="+", default=None, help="column order of the heatmap (default: as found)")
