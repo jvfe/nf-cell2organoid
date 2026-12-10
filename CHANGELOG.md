@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - communication: `<condition>_CCC/original_scores.csv` and `CCI_significant_*.csv` (was `<condition>_CCC_no_spatial/original_scores_no_spatial.csv` and `CCI_significant_no_spatial_*.csv`), also in `ccc_spatial/`
   - communication after phuEGO: `ccc_after_phuego/<mode>/<condition>/allLR` and `secretedLigand`, without the `custom_layers_top20_receptors` folder
   - reference enrichment: `tables/<mode>/...` and `figures/<mode>/...`, without the `new` folder, with plain cell-type names; `decision_summary__*_only.csv` has no `net_label` column
-- `--ccc_complex_rule` defaults to `all` (was `exact`): multi-subunit ligands and receptors (e.g. `TGFBR1_TGFBR2`) are kept when every subunit is in the network, instead of never. This is the rule that gives the published healthy-heart interactions (1,977; `exact` gives 1,657). Runs with the defaults keep more interactions after phuEGO than before
+- `--ccc_complex_rule` defaults to `all` (was `exact`): multi-subunit ligands and receptors (e.g. `TGFBR1_TGFBR2`) are kept when every subunit is in the network, instead of never. On healthy-heart data it keeps 1,977 interactions (`exact` keeps 1,657). Runs with the defaults keep more interactions after phuEGO than before
 - The heart-specific names left inside the scripts (comments, help texts, variables, default paths) are gone; scripts 06 and 07b require their input paths
 
 ### `Fixed`
@@ -36,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
-- phuEGO runs with leidenalg 0.11.0 (was 0.12.0), scipy 1.14.1 (was 1.18.1) and numpy 2.2.6 (was 2.3.5, which scipy 1.14 does not support), in the full analysis and the phuEGO-only routes. These versions reproduce the published networks: leidenalg 0.12 groups the same network into different modules, and from scipy 1.15 on rounding differences can drop a seed and its neighbours
+- phuEGO runs with leidenalg 0.11.0 (was 0.12.0), scipy 1.14.1 (was 1.18.1) and numpy 2.2.6 (was 2.3.5, which scipy 1.14 does not support), in the full analysis and the phuEGO-only routes. These versions reproduce the networks of the authors' runs: leidenalg 0.12 groups the same network into different modules, and from scipy 1.15 on rounding differences can drop a seed and its neighbours
 
 ## v1.6.0 - 2026-12-01
 

@@ -57,8 +57,7 @@ phuego_support: /path/to/support_data_045
 nextflow run jvfe/nf-cell2organoid -r v2.0.0 -profile <docker/singularity/institute> -params-file params.yaml
 ```
 
-The scientific settings default to the published method. See [usage](docs/usage.md) for the
-inputs, options and cluster profiles, and [output](docs/output.md) for the results.
+See [usage](docs/usage.md) for the inputs, options and cluster profiles, and [output](docs/output.md) for the results.
 
 ### phuEGO alone
 

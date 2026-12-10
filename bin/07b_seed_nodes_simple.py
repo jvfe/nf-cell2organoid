@@ -5,7 +5,7 @@
 
 Per cell type, three layers:
   receptor_activity : top --n-rec receptors from the receptor-activity table (same table, ranking,
-                      complex splitting and UniProt filter as 07_seed_nodes.py -> the paper's 20 receptors)
+                      complex splitting and UniProt filter as 07_seed_nodes.py -> 20 receptors)
   tf_activity       : top --n-tf identity TFs from <ct>_TF_activity_top20.csv (ranked by group_t),
                       dissociation-stress TFs (JUN/JUNB/FOS/FOSB/EGR1/ATF3/NR4A1-3) removed
   deg_fill          : top --n-deg DEGs by the DEG table's score, after removing every receptor in the
