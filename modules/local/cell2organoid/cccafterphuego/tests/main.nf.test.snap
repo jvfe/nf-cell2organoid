@@ -7,14 +7,14 @@
                         "id": "control"
                     },
                     "global",
-                    "global_CCI_highconf_permNorm_q_0.05__rankpct_0.0__edges.csv:md5,96f2b126fe8375a006d512fe4c9c7bcc"
+                    "global_CCI_highconf_permNorm_q_0.05__rankpct_0.0__edges.csv:md5,ccf1cdfe684c206ab033053c56d09c5c"
                 ]
             ]
         ],
-        "timestamp": "2026-12-08T12:34:08.99144893",
+        "timestamp": "2026-12-10T17:45:32.166760905",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.3"
+            "nextflow": "26.04.6"
         }
     },
     "kuppe subset - global - real networks": {
@@ -34,14 +34,14 @@
                         "id": "control"
                     },
                     "global",
-                    "global_CCI_highconf_permNorm_q_0.05__rankpct_0.0__edges.csv:md5,e07a3b545f8d8fdcb03b77e71fd040ef"
+                    "global_CCI_highconf_permNorm_q_0.05__rankpct_0.0__edges.csv:md5,f9ed32aa2c03f31bc709992d6eef45c2"
                 ]
             ]
         ],
-        "timestamp": "2026-12-08T12:33:46.500413818",
+        "timestamp": "2026-12-10T17:45:12.658177316",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.3"
+            "nextflow": "26.04.6"
         }
     },
     "kuppe subset - global - stub": {
