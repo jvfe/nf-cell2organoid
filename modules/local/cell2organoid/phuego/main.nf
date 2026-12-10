@@ -51,10 +51,13 @@ process CELL2ORGANOID_PHUEGO {
     stub:
     def experiment = seed_csv.baseName
     """
-    mkdir -p prep/${experiment} phuego/${meta.id}/${mode}/${experiment}/increased/KDE_0.7/networks
+    mkdir -p prep/${experiment}
     touch prep/${experiment}/layer_definition_supported.txt
+    for kde in KDE_optimal KDE_0.7 KDE_0.5; do
+        net=phuego/${meta.id}/${mode}/${experiment}/increased/\$kde/networks
+        mkdir -p \$net
+        touch \$net/module_net_nodes_attribute.csv \$net/module_net_edgelist.csv
+    done
     touch phuego/${meta.id}/${mode}/${experiment}/rwr_scores.txt
-    touch phuego/${meta.id}/${mode}/${experiment}/increased/KDE_0.7/networks/module_net_nodes_attribute.csv
-    touch phuego/${meta.id}/${mode}/${experiment}/increased/KDE_0.7/networks/module_net_edgelist.csv
     """
 }
