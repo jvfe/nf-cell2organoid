@@ -1,0 +1,19 @@
+{
+    "kuppe subset": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "control"
+                    },
+                    "detection_control.tsv.gz:md5,22cff958591a47df52a30d11ad8d2760"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-10T15:52:38.101144373",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}
