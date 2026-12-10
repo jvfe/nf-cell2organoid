@@ -124,19 +124,27 @@ def cond_colours(conds, reference):
 
 # ----------------------------------------------------------------------------- inputs
 def find_runs(root, conds, mode, kde):
-    """{(condition, cell type): run folder} for the runs with a <kde> network; the cell type is the run name up to
-    '_seed_nodes'."""
-    runs = {}
+    """{(condition, cell type): run folder} for the runs with a non-empty <kde> network, and the number of runs whose
+    <kde> network is empty; the cell type is the run name up to '_seed_nodes'."""
+    runs, empty = {}, 0
     for cond in conds:
         for d in sorted((root / cond / mode).glob("*")):
-            if not (d / "increased" / kde / "networks" / "module_net_nodes_attribute.csv").exists():
+            nodes = d / "increased" / kde / "networks" / "module_net_nodes_attribute.csv"
+            if not nodes.exists():
                 continue
             if not (d / "pvalues.txt").exists():
                 print(f"  [runs] {d.name}: no pvalues.txt, skipped", flush=True)
                 continue
+            # phuEGO writes a file without columns when it finds no module at this cutoff
+            with open(nodes) as fh:
+                header = fh.readline().strip().split(",")
+            if "Protein" not in header:
+                print(f"  [runs] {d.name}: empty {kde} network, skipped", flush=True)
+                empty += 1
+                continue
             cell = d.name.split("_seed_nodes")[0]
             runs[(cond, cell)] = d
-    return runs
+    return runs, empty
 
 
 def read_gmt(path):
@@ -491,9 +499,13 @@ def main(argv=None):
     args = parse_args(argv)
     conds, ref = args.conditions, args.reference
     floor = tuple(args.floor_conditions) if args.floor_conditions else None
-    runs = find_runs(args.net_root, conds, args.mode, args.kde)
-    if not runs:
+    runs, empty = find_runs(args.net_root, conds, args.mode, args.kde)
+    if not runs and not empty:
         sys.exit(f"no phuEGO runs with {args.kde} networks under {args.net_root}/<condition>/{args.mode}")
+    if not runs:
+        args.outdir.mkdir(parents=True, exist_ok=True)
+        print(f"[runs] every {args.kde} network is empty; nothing to compare", flush=True)
+        return
     cells = sorted({c for _, c in runs})
     print(f"[runs] {len(runs)} runs, {len(cells)} cell types, conditions {', '.join(conds)} (reference {ref})", flush=True)
     gs = read_gmt(args.gmt)
