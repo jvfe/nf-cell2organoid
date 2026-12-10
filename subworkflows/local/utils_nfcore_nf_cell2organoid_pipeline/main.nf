@@ -134,6 +134,17 @@ workflow PIPELINE_INITIALISATION {
         : []
 
     //
+    // The reference must be a condition of the samplesheet: otherwise the run would only stop
+    // after phuEGO, when the comparison looks for its networks
+    //
+    if (params.input && params.analysis == 'full') {
+        def conditions = input_rows.collect { row -> row[0].id }.unique()
+        if (!(params.reference_condition in conditions)) {
+            error("--reference_condition '${params.reference_condition}' is not a condition of --input; conditions: ${conditions.join(', ')}")
+        }
+    }
+
+    //
     // Conditions and slides must pair up: the spatial steps join on the condition, so a
     // condition without slides would drop out of in_loop and both runs, and slides of an
     // unknown condition would be ignored, both without a message
