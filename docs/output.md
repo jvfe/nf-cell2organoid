@@ -76,6 +76,9 @@ The results folder (`--outdir`) holds one folder per stage. `<mode>` is the abun
 The conditions appear in the order of `--condition_order`, by default the reference first and then
 the samplesheet's order.
 
+A cell type whose network is empty at `--ccc_kde_target` in every condition gets no folder. When no
+pathway passes in any theme, the folder holds only the full table and the identity markers.
+
 ### Spatial mapping
 
 With `--spatial_mode end` or `both`:
