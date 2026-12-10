@@ -1,0 +1,151 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_NETWORKENRICH"
+    script "../main.nf"
+    process "CELL2ORGANOID_NETWORKENRICH"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/networkenrich"
+
+    config "./nextflow.config"
+
+    setup {
+        run("CELL2ORGANOID_DETECTION") {
+            script "../../detection/main.nf"
+            process {
+                """
+                input[0] = channel.of(
+                    [ [ id: 'control' ], file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true) ],
+                    [ [ id: 'ischemia' ], file("${baseDir}/assets/test_data/kuppe_ischemia.h5ad", checkIfExists: true) ]
+                )
+                """
+            }
+        }
+    }
+
+    test("kuppe networks - ischemia drawn before control") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    'global',
+                    [ 'ischemia', 'control' ],
+                    [
+                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Fibroblast_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Cardiomyocyte_seed_nodes__ischemia__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Fibroblast_seed_nodes__ischemia__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Myeloid_seed_nodes__ischemia__global", checkIfExists: true)
+                    ]
+                ]
+                input[1] = CELL2ORGANOID_DETECTION.out.table.map { meta, table -> table }.collect()
+                input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/gene_sets/Reactome_2022.gmt", checkIfExists: true)
+                input[4] = file("${projectDir}/assets/gene_sets/ReactomePathwaysRelation_human.txt", checkIfExists: true)
+                input[5] = file("${baseDir}/assets/test_data/phuego_support/networks/resnikbma_raw.txt", checkIfExists: true)
+                input[6] = 'control'
+                """
+            }
+        }
+
+        then {
+            def dir   = { process.out.results[0][1].toString() }
+            def rows  = { path(process.out.rows[0][1]).readLines() }
+            def head  = { rows()[0].split('\t') as List }
+            def col   = { name -> head().indexOf(name) }
+            def cells = { rows().drop(1).collect { it.split('\t', -1)[col('cell_type')] }.unique() }
+            assertAll(
+                { assert process.success },
+                // every cell type gets rows, in the three themes, with the conditions in the order given
+                { assert cells() == [ 'Cardiomyocyte', 'Fibroblast', 'Myeloid' ] },
+                { assert rows().drop(1).collect { it.split('\t', -1)[col('theme')] }.unique().toSet() == [ 'Identity', 'Interface', 'Signalling' ].toSet() },
+                { assert head().findAll { it.startsWith('score|Full network|') } == [ 'score|Full network|ischemia', 'score|Full network|control' ] },
+                // the reference is not marked against itself
+                { assert head().findAll { it.startsWith('mark|') } == [ 'mark|ischemia' ] },
+                { assert rows().drop(1).collect { it.split('\t', -1)[col('mark|ischemia')] }.toSet() == [ '', 'up', 'down' ].toSet() },
+                // identity markers come from the detection tables
+                { assert path("${dir()}/Myeloid/Myeloid_identity_markers.tsv").readLines().size() > 10 },
+                { assert path("${dir()}/Myeloid/Myeloid_network_pathways_heatmap.png").exists() },
+                { assert path("${dir()}/Myeloid/Myeloid_network_pathways_layers_heatmap.pdf").exists() },
+                { assert snapshot(
+                    process.out.rows,
+                    path(dir()).list().collect { it.getFileName().toString() }.sort(),
+                    path("${dir()}/Cardiomyocyte/Cardiomyocyte_network_pathways_all.tsv.gz"),
+                    path("${dir()}/Cardiomyocyte/Cardiomyocyte_identity_markers.tsv")
+                ).match() }
+            )
+        }
+    }
+
+    test("kuppe networks - change marks beyond the difference of two conditions") {
+
+        when {
+            params {
+                floor_args = '--floor-conditions control ischemia'
+            }
+            process {
+                """
+                input[0] = [
+                    'global',
+                    [ 'control', 'ischemia' ],
+                    [
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/ischemia/global/Myeloid_seed_nodes__ischemia__global", checkIfExists: true)
+                    ]
+                ]
+                input[1] = CELL2ORGANOID_DETECTION.out.table.map { meta, table -> table }.collect()
+                input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/gene_sets/Reactome_2022.gmt", checkIfExists: true)
+                input[4] = file("${projectDir}/assets/gene_sets/ReactomePathwaysRelation_human.txt", checkIfExists: true)
+                input[5] = file("${baseDir}/assets/test_data/phuego_support/networks/resnikbma_raw.txt", checkIfExists: true)
+                input[6] = 'control'
+                """
+            }
+        }
+
+        then {
+            def rows = { path(process.out.rows[0][1]).readLines() }
+            def head = { rows()[0].split('\t') as List }
+            assertAll(
+                { assert process.success },
+                // the floor is the reference vs ischemia difference itself, so no change can exceed it
+                { assert head().contains('floor') },
+                { assert rows().drop(1).every { it.split('\t', -1)[head().indexOf('mark|ischemia')] == '' } }
+            )
+        }
+    }
+
+    test("kuppe networks - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    'global',
+                    [ 'control', 'ischemia' ],
+                    [ file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_seed_nodes__control__global", checkIfExists: true) ]
+                ]
+                input[1] = []
+                input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/gene_sets/Reactome_2022.gmt", checkIfExists: true)
+                input[4] = file("${projectDir}/assets/gene_sets/ReactomePathwaysRelation_human.txt", checkIfExists: true)
+                input[5] = file("${baseDir}/assets/test_data/phuego_support/networks/resnikbma_raw.txt", checkIfExists: true)
+                input[6] = 'control'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert file(process.out.results[0][1]).name == 'global' }
+            )
+        }
+    }
+}

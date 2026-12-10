@@ -34,14 +34,15 @@ workflow NF_CELL2ORGANOID {
     lr_db              // string: ligand-receptor table
     excluded_receptors // string: optional receptor exclusion list
     collectri          // string: CollecTRI CSV
-    reactome_gmt       // string: Reactome GMT
+    reactome_gmt       // string: Reactome GMT whose term names end in their R-HSA ID (step 10)
+    reactome_relation  // string: Reactome pathway hierarchy (step 10)
     uniprot_map        // string: UniProt accession to symbol map
     abundance_modes    // string: comma-separated abundance modes
     filter_markers     // boolean: apply the marker blacklist
     phuego_support     // string: phuEGO support data folder (required)
-    reference_condition // string: control condition the others are compared with (scripts 07 to 09)
-    gobp_gmt           // string: GO Biological Process GMT (script 09)
-    bioplanet_gmt      // string: BioPlanet GMT (script 09)
+    reference_condition // string: control condition the others are compared with (scripts 06 and 10)
+    condition_order    // list: conditions in the order of the figures; empty puts the reference first, then the samplesheet's order
+    phuego_semsim      // string: semantic similarity of the phuEGO runs
     ccc_targets        // list: receiver cell types of script 06's ligand ranking; empty ranks every receiver
     analysis           // string: 'full', or 'phuego' (the seed steps, then phuEGO 2.0.0, and nothing after)
     multiqc_config
@@ -127,18 +128,29 @@ workflow NF_CELL2ORGANOID {
     }
 
     //
-    // SUBWORKFLOW: phuEGO networks and the analyses that read them (scripts 05, 06, 09, 11, 11b, 12)
+    // SUBWORKFLOW: phuEGO networks and the analyses that read them (scripts 05, 06 and 10)
     //
     if (analysis == 'full') {
+        // the conditions of the figures: --condition_order, or the reference first and the rest in
+        // the samplesheet's order
+        def ch_cond_order = condition_order
+            ? channel.value(condition_order)
+            : ch_samplesheet
+                .map { meta, _h5ad -> meta.id }
+                .toList()
+                .map { ids -> [ reference_condition ] + ids.unique(false).findAll { id -> id != reference_condition } }
+
         PHUEGO_NETWORKS(
             CELL2ORGANOID_SEEDNODES.out.seeds,
             CCC_RECEPTOR_ACTIVITY.out.highconf,
             ch_lr_db,
+            ch_samplesheet,
+            ch_cond_order,
             support_dir,
+            phuego_semsim,
             file(uniprot_map, checkIfExists: true),
             file(reactome_gmt, checkIfExists: true),
-            file(gobp_gmt, checkIfExists: true),
-            file(bioplanet_gmt, checkIfExists: true),
+            file(reactome_relation, checkIfExists: true),
             reference_condition,
             ccc_targets,
         )

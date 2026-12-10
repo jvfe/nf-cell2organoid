@@ -53,7 +53,7 @@ nextflow_pipeline {
             assertAll(
                 { assert tops.containsAll(['ccc', 'receptor_activity', 'degs', 'tf_activity', 'seeds', 'phuego', 'phuego_input']) },
                 // nothing from step 06 on
-                { assert tops.intersect(['ccc_after_phuego', 'enrichment_reference', 'enrichment_diff', 'enrichment_bands']).isEmpty() },
+                { assert tops.intersect(['ccc_after_phuego', 'network_enrichment']).isEmpty() },
                 { assert paths.any { it ==~ /phuego\/control\/global\/[^\/]+\/increased\/KDE_optimal\/networks\/module_net_edgelist\.csv/ } },
                 // the layer file is written from the seed CSV's seed_source, as in script 05
                 { assert paths.any { it ==~ /phuego_input\/control\/global\/[^\/]+\/layers\.txt/ } },

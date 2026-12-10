@@ -142,6 +142,19 @@ workflow PIPELINE_INITIALISATION {
         if (!(params.reference_condition in conditions)) {
             error("--reference_condition '${params.reference_condition}' is not a condition of --input; conditions: ${conditions.join(', ')}")
         }
+        // step 10 draws the conditions in this order, so it must name each of them once
+        if (params.condition_order) {
+            def order = params.condition_order.toString().tokenize(',')*.trim()
+            if (order.size() != order.unique(false).size() || order.toSet() != conditions.toSet()) {
+                error("--condition_order '${params.condition_order}' must list every condition of --input once; conditions: ${conditions.join(', ')}")
+            }
+        }
+        if (params.enrich_floor_conditions) {
+            def floor = params.enrich_floor_conditions.toString().tokenize(',')*.trim()
+            if (floor.size() != 2 || floor[0] == floor[1] || !conditions.containsAll(floor)) {
+                error("--enrich_floor_conditions '${params.enrich_floor_conditions}' must name two different conditions of --input; conditions: ${conditions.join(', ')}")
+            }
+        }
     }
 
     //
