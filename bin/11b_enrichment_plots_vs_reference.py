@@ -876,7 +876,7 @@ def main(argv=None) -> None:
     ap.add_argument("--diseases", nargs="+", required=True,
                     help="the conditions compared with the reference; column order of the heatmap / colour order")
     ap.add_argument("--scope", default="global")
-    ap.add_argument("--kde", default="KDE_0.7")
+    ap.add_argument("--kde", default="KDE_optimal")
     ap.add_argument("--libs", nargs="+", default=["Reactome", "GO_BP", "BioPlanet"])
     ap.add_argument("--alpha", default="0.01", help="as in the step-11 file names")
     ap.add_argument("--top_terms", type=int, default=20)

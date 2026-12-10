@@ -177,7 +177,7 @@
             "title": "Communication scoring (script 00)",
             "type": "object",
             "fa_icon": "fas fa-exchange-alt",
-            "description": "Parameters of the cell-cell communication scoring with competition, receptor saturation and a permutation null. Defaults are the values of the published run (calibrated on human heart snRNA-seq).",
+            "description": "Parameters of the cell-cell communication scoring with competition, receptor saturation and a permutation null. Defaults were calibrated on human heart snRNA-seq.",
             "properties": {
                 "abundance_modes": {
                     "type": "string",
@@ -193,7 +193,7 @@
                     "fa_icon": "fas fa-sliders-h",
                     "minimum": 0,
                     "maximum": 1,
-                    "help_text": "The published run (human heart snRNA-seq) used 0.10. Shallow datasets (low genes per cell) may need a lower floor; check the detection fractions of known ligands and receptors first."
+                    "help_text": "The default, 0.10, was calibrated on human heart snRNA-seq. Shallow datasets (low genes per cell) may need a lower floor; check the detection fractions of known ligands and receptors first."
                 },
                 "z_threshold": {
                     "type": "number",
@@ -494,9 +494,9 @@
                 },
                 "ccc_kde_target": {
                     "type": "string",
-                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 11, 12 and 13 read.",
+                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 11, 11b and 12 read. KDE_optimal uses the cutoff phuEGO chose for each network.",
                     "fa_icon": "fas fa-font",
-                    "default": "KDE_0.7"
+                    "default": "KDE_optimal"
                 },
                 "ccc_targets": {
                     "type": "string",
@@ -514,7 +514,7 @@
                     ],
                     "description": "How script 06 treats multi-subunit ligands and receptors (e.g. TGFBR1_TGFBR2) when checking them against the networks.",
                     "fa_icon": "fas fa-project-diagram",
-                    "help_text": "all: every subunit must be in the network (the rule that gives the published interactions). any: at least one subunit must be. exact: the whole string must be a network gene, so no multi-subunit pair can pass."
+                    "help_text": "all: every subunit must be in the network. any: at least one subunit must be. exact: the whole string must be a network gene, so no multi-subunit pair can pass."
                 },
                 "gobp_gmt": {
                     "type": "string",
@@ -815,7 +815,7 @@
                     "type": "string",
                     "description": "phuEGO KDE folder whose networks are mapped onto the slides (spatial_mode end or both).",
                     "fa_icon": "fas fa-font",
-                    "default": "KDE_0.7"
+                    "default": "KDE_optimal"
                 },
                 "spatial_network_n_null": {
                     "type": "integer",

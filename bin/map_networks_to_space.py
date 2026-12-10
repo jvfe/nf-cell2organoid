@@ -76,7 +76,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--lr-db", required=True)
     ap.add_argument("--mode", required=True, help="Abundance mode of the networks (global, within_ct)")
     ap.add_argument("--out-dir", required=True)
-    ap.add_argument("--kde-target", default="KDE_0.7")
+    ap.add_argument("--kde-target", default="KDE_optimal")
     ap.add_argument("--n-null", type=int, default=1000, help="Random gene sets per unit (A, B, D, C3)")
     ap.add_argument("--n-perm", type=int, default=200, help="Spot permutations per slide (C1, C2)")
     ap.add_argument("--min-genes", type=int, default=5, help="Detected genes a unit needs to be tested")
