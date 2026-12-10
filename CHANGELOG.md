@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed`
 
-- `--ccc_kde_target` and `--spatial_network_kde` now default to `KDE_optimal`, the cutoff phuEGO chose for each network (was `KDE_0.7`). Interactions after phuEGO, the comparison with the reference, its plots and the spatial mapping change, and their output folders are named `KDE_optimal`. Set both to `KDE_0.7` to reproduce earlier runs and the paper
+- `--ccc_kde_target` and `--spatial_network_kde` now default to `KDE_optimal`, the cutoff phuEGO chose for each network (was `KDE_0.7`). Interactions after phuEGO, the comparison with the reference, its plots and the spatial mapping change, and their output folders are named `KDE_optimal`. Set both to `KDE_0.7` to reproduce earlier runs
 - Docs: how to set the reference condition
 
 ### `Fixed`

@@ -112,8 +112,8 @@ lists every parameter.
 - **KDE network.** phuEGO writes one network per KDE cutoff (`--phuego_kde_cutoff`, by default
   `optimal`, `0.7` and `0.5`). `--ccc_kde_target` picks the one that filters the interactions
   and is compared between conditions; `--spatial_network_kde` picks the one mapped onto the
-  slides. Both default to `KDE_optimal`, the cutoff phuEGO chose for each network. Use `KDE_0.7`
-  to match the paper, or `KDE_0.5` for larger networks.
+  slides. Both default to `KDE_optimal`, the cutoff phuEGO chose for each network. `KDE_0.7` and
+  `KDE_0.5` usually give larger networks.
 - **Abundance modes.** Communication is scored twice, with expression fractions over all cells
   (`global`) and within each cell type (`within_ct`). `--abundance_modes global` halves the work.
 - **Permutations.** `--n_perm` (default 500) sets the permutation test of the communication

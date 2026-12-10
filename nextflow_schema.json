@@ -494,7 +494,7 @@
                 },
                 "ccc_kde_target": {
                     "type": "string",
-                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 11, 11b and 12 read. KDE_optimal uses the cutoff phuEGO chose for each network; the paper used KDE_0.7.",
+                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 11, 11b and 12 read. KDE_optimal uses the cutoff phuEGO chose for each network.",
                     "fa_icon": "fas fa-font",
                     "default": "KDE_optimal"
                 },
