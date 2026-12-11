@@ -12,11 +12,7 @@
 
 - cell2organoid (steps 00 to 10, Iguaracy Sousa, EMBL-EBI; unpublished at the time of writing, see `bin/PROVENANCE.md`)
 
-- [phuEGO](https://doi.org/10.1101/2023.08.07.552249)
-
-  > Giudice G, Chen H, Petsalaki E. phuEGO (version 2.0.1, vendored). bioRxiv 2023. doi: 10.1101/2023.08.07.552249.
-
-  phuEGO-only runs (`--seeds`, `--analysis phuego`) use phuEGO 2.0.0, whose publication is:
+- [phuEGO](https://doi.org/10.1016/j.mcpro.2024.100771) (version 2.0.0, from PyPI)
 
   > Giudice G, Chen H, Koutsandreas T, Petsalaki E. phuEGO: A Network-Based Method to Reconstruct Active Signaling Pathways From Phosphoproteomics Datasets. Mol Cell Proteomics. 2024;23(6):100771. doi: [10.1016/j.mcpro.2024.100771](https://doi.org/10.1016/j.mcpro.2024.100771).
 

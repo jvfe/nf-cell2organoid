@@ -18,10 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removed parameters: `--gobp_gmt`, `--bioplanet_gmt`, `--enrich_kde_tags`, `--enrich_alpha`, `--enrich_top_terms`, `--enrich_diff_q`, `--enrich_diff_min_or`, `--enrich_diff_min_hits`. New: `--enrich_fdr`, `--enrich_min_hits`, `--enrich_layer_support`, `--enrich_rows_per_theme`, `--enrich_min_fold`
 - `--ccc_kde_target` and `--spatial_network_kde` now default to `KDE_optimal`, the cutoff phuEGO chose for each network (was `KDE_0.7`). Interactions after phuEGO, the comparison with the reference, its plots and the spatial mapping change, and their output folders are named `KDE_optimal`. Set both to `KDE_0.7` to reproduce earlier runs
 - Docs: how to set the reference condition
+- phuEGO is installed from PyPI (`phuego==2.0.0`) in both phuEGO steps, with new containers. The two vendored copies are gone: `phuego2` 2.0.1 for the full analysis, and phuEGO 2.0.0 from its development branch for phuEGO-only runs. On 16 healthy-heart cell types and phuEGO's EGF example, the networks, RWR scores and modules are byte-identical to those of `phuego2` 2.0.1. The ego and Fisher files list the same members in another order, and each KDE network gets its own Fisher files (`<direction>/KDE_*/fisher/`). The software versions report names `phuego` 2.0.0 (was `phuego2` 2.0.1)
+- Docs: the phuego_support pipeline link points to its release, `haoqichen20/phuego_support` v2.0.0
 
 ### `Fixed`
 
 - A `--reference_condition` that is not a condition of the samplesheet stops the run at the start, not after phuEGO
+- Script 05's log counted no shadow links, because the phuEGO container has no `find`
 - Docs: phuEGO alone on seed lists (`--seeds`) also works for mouse, with the support folder `support_data_03`
 
 ## v2.0.0 - 2026-12-08

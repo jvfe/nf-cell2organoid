@@ -94,7 +94,8 @@ Nothing is downloaded during a run, so give these once:
   [Zenodo](https://doi.org/10.5281/zenodo.24835194). Keep it on storage the
   compute nodes can read; each phuEGO task links it rather than copying it. To build your own,
   for example from newer IntAct and GO releases, use
-  [phuego_support](https://github.com/jvfe/phuego_support/tree/v2); networks from another
+  the [phuego_support](https://github.com/haoqichen20/phuego_support) pipeline
+  (`nextflow run haoqichen20/phuego_support -r v2.0.0`); networks from another
   support folder are not comparable with those from `support_data_045`. The mouse folder on the same
   page, `support_data_03`, works only with `--seeds`.
 - `--reference_condition`: the samplesheet condition used as control, for example `control`.

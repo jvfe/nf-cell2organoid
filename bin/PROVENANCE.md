@@ -71,37 +71,34 @@ The two tables in `assets/` come from the same source: `lr_db_curated.csv` is
 `669adb1dc799bfa99666b3502faaa01d`) and `uniprot_to_gene.tab` is `database/uniprot_to_gene.tab`
 (MD5 `b676cf4ee1fcbb28d8e275c3c577fc8d`).
 
-phuEGO itself (`phuego2` 2.0.1, Giudice, Chen and Petsalaki, EMBL-EBI; bioRxiv
-10.1101/2023.08.07.552249) is not on PyPI or bioconda. The package is vendored in
-`modules/local/cell2organoid/phuego/resources/usr/bin/phuego/`, with a launcher `phuego2` next to it and its
-licence (GPL-3.0-only) in `modules/local/cell2organoid/phuego/resources/LICENSE_phuego2`. Its own
-`--version` prints 2.0.0.
+phuEGO itself (Giudice, Chen, Koutsandreas, Petsalaki and Cavalcante, EMBL-EBI; GPL-3.0-only) is
+installed from PyPI, `phuego==2.0.0` (wheel SHA-256
+`064da96992e6ac22cbb16609eb73dac1e2720be145ad2bf61b3a75dd65da02cd`), in both phuEGO modules
+(`CELL2ORGANOID_PHUEGO` and `PHUEGO`). Its libraries are pinned in the modules' `environment.yml`, and
+the containers are built from that file.
 
-One local change, in `generate_net.py`: the module files of each KDE cutoff are sorted by module
-number before the module network is written (once for the increased and once for the decreased
-network). The original took them in `os.listdir()` order, which depends on the filesystem, so the
-same run wrote a different `module_net.graphml` on NFS than on BeeGFS: the order of the module
-attributes, the module colours and the labels of nodes in two modules changed, while the networks,
-the module memberships and every CSV output stayed the same (the CSV writer already sorts). No
-pipeline step reads the graphml files.
+Before 3.0.0 the pipeline vendored two copies:
+- `phuego2` 2.0.1 for the full analysis. Its one local change, in `generate_net.py`, sorted the module
+  files by module number before the module network was written, so the graphml no longer depended
+  on the filesystem's `os.listdir()` order. phuego 2.0.0 has the same sort.
+- phuEGO 2.0.0 from haoqichen20/phuego, branch `v2`, commit `13e847c`, for phuEGO-only runs.
+  PyPI's 2.0.0 differs from it in two places, neither of which changes a network: it stops with a
+  message when none of the seeds is in the network, and when no two egos are linked it writes the
+  empty supernode file directly instead of through igraph, which warned.
 
-| File | Original MD5 | Patched MD5 |
-|---|---|---|
-| `generate_net.py` | `940e4ba79cbbc584c44949d4ad35a7eb` | `b3b8a0d4eb9480e8d52543839764e3bc` |
-| package (`LC_ALL=C md5sum *.py \| sort \| md5sum` in `phuego/`) | `54a01927dbd271e6abad3a449aa567f1` | `16e5c1e5300985045057105fa3113087` |
+Both copies were compared with PyPI's phuego 2.0.0 in the same container. The inputs were the seed sets of
+16 cell types of a healthy heart, with the full analysis's settings, and phuEGO's EGF example, with
+both phuEGO-only presets (`phospho` and `sc`):
+- against the branch `v2` copy, every output file is byte-identical;
+- against `phuego2` 2.0.1, every network file is byte-identical (`networks/` of each KDE cutoff,
+  `rwr_net.graphml`), and so are `rwr_scores.txt`, `pvalues.txt`, `optimization_results.txt` and the
+  modules. The ego files (`KDE_egos.txt`, `module_egos.txt`) list the same proteins, now sorted; the
+  Fisher files list the same genes for each term in another order, and terms with tied p-values can
+  change places; `start_seeds.txt` lists the seeds in another order. phuego 2.0.0 also writes a Fisher
+  test of each KDE network (`<direction>/KDE_*/fisher/`). No pipeline step reads these files.
 
-(An earlier version of this file gave `8607193f48cd49888ea6719b1695eac2` for the unchanged package,
-computed with a command that was not recorded.)
-
-phuEGO 2.0.0 (the phuEGO package rewritten for single-cell data: `-ld sc`, the optimal KDE
-cutoff search, input validation; Giudice, Chen, Koutsandreas, Petsalaki and Cavalcante, EMBL-EBI)
-runs the phuEGO-only routes (`--seeds`, `--analysis phuego`); the full analysis keeps `phuego2`
-2.0.1. It is not on PyPI yet, so it is vendored unchanged from haoqichen20/phuego, branch `v2`,
-commit `13e847c` ("chore: release 2.0.0 metadata"), in
-`modules/local/phuego/resources/usr/bin/phuego_pkg/phuego/`, with a launcher `phuego` in
-`resources/usr/bin/` and its licence (GPL-3.0-only) in `modules/local/phuego/resources/LICENSE_phuego`.
-Package MD5 (`LC_ALL=C md5sum *.py | sort | md5sum` in `phuego/`): `7c041e72b6b92b923b237cbb3d52fefc`,
-the same as the commit's. Once it is published, the module installs it from PyPI instead.
+In the modules' new container (built from `environment.yml`), phuego 2.0.0 gave the same files,
+byte for byte, as in the old container on all of these inputs.
 
 Licence: the original scripts were shared without a licence file. Redistribution terms are
 being confirmed with the author; until then this repository stays private.
