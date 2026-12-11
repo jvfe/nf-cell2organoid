@@ -16,8 +16,7 @@
 %%metro files: visium_h5ad | h5ad | Visium slides
 %%metro file: lrdb | LR | ligand-receptor table
 %%metro file: collectri | TF | CollecTRI regulons
-%%metro file: reactome | GMT | Reactome library
-%%metro files: gmts | GMT | GO BP, BioPlanet
+%%metro files: reactome | GMT | Reactome pathways and hierarchy
 %%metro files: seeds_out | seeds | per cell type
 %%metro file: report | HTML | MultiQC report
 %%metro marker: filterlrdb | circle, open
@@ -26,7 +25,6 @@
 %%metro marker: cccspatial | circle, open
 %%metro marker: spatialnetwork | circle, open
 %%metro marker: filtermarkers | circle, open
-%%metro marker: enrichbands | circle, open
 %%metro marker_legend: circle, open | optional step
 %%metro grid: inputs | 0,0,2
 %%metro grid: scoring | 1,0
@@ -50,10 +48,8 @@
 %%metro process: phuego | CELL2ORGANOID_PHUEGO
 %%metro process: phuegoalone | PHUEGO
 %%metro process: cccafterphuego | CELL2ORGANOID_CCCAFTERPHUEGO
-%%metro process: enrichreference | CELL2ORGANOID_ENRICHREFERENCE
-%%metro process: enrichdiff | CELL2ORGANOID_ENRICHDIFF
-%%metro process: enrichdiffplots | CELL2ORGANOID_ENRICHDIFFPLOTS
-%%metro process: enrichbands | CELL2ORGANOID_ENRICHBANDS
+%%metro process: detection | CELL2ORGANOID_DETECTION
+%%metro process: networkenrich | CELL2ORGANOID_NETWORKENRICH
 %%metro process: multiqc | MULTIQC
 graph LR
     subgraph inputs [Inputs]
@@ -62,7 +58,6 @@ graph LR
         lrdb[ ]
         collectri[ ]
         reactome[ ]
-        gmts[ ]
         spatial_sheet[ ]
         visium_h5ad[ ]
         seedsheet[ ]
@@ -104,15 +99,11 @@ graph LR
         phuego -->|phuego,spatial| cccafterphuego
         cccafterphuego -->|spatial| spatialnetwork
     end
-    subgraph comparison [Comparison across conditions]
+    subgraph comparison [Pathways across conditions]
         %%metro direction: TB
-        enrichreference[Reference enrichment]
-        enrichdiff[Enrichment vs reference]
-        enrichdiffplots[Enrichment plots]
-        enrichbands[Pathway bands]
-        enrichreference -->|phuego| enrichdiff
-        enrichdiff -->|phuego| enrichdiffplots
-        enrichdiffplots -->|phuego| enrichbands
+        detection[Gene detection per cell type]
+        networkenrich[Pathways in the networks]
+        detection -->|phuego| networkenrich
     end
     subgraph reporting [Reporting]
         multiqc[MultiQC]
@@ -129,10 +120,10 @@ graph LR
     tfactivity -->|priors| seednodes
     filtermarkers -->|priors| seednodes
     seeds_out -->|phuego,spatial| phuego
-    phuego -->|phuego| enrichreference
-    gmts -->|phuego| enrichreference
-    reactome -->|phuego| enrichreference
-    enrichbands -->|phuego| multiqc
+    h5ad -->|phuego| detection
+    phuego -->|phuego| networkenrich
+    reactome -->|phuego| networkenrich
+    networkenrich -->|phuego| multiqc
     seednodes -->|ccc,priors| multiqc
     seed_lists -->|phuegoonly| phuegoalone
     seeds_out -->|phuegoonly| phuegoalone

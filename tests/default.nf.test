@@ -34,13 +34,13 @@ nextflow_pipeline {
     test("-profile test, another tissue: relabelled cells, three conditions, reference 'healthy'") {
 
         // the test cells with liver-like labels and conditions named neither control nor NH:
-        // nothing may depend on cardiac names, and with two conditions besides the reference
-        // step 12 runs too
+        // nothing may depend on cardiac names; the conditions are drawn in the order given
         when {
             params {
                 outdir              = "$outputDir"
                 input               = "${projectDir}/assets/test_data/samplesheet_other_tissue.csv"
                 reference_condition = 'healthy'
+                condition_order     = 'healthy,disease_b,disease_a'
             }
         }
 
@@ -51,16 +51,19 @@ nextflow_pipeline {
             def cardiac = paths.findAll { p -> p.toLowerCase() =~ /cardi|heart/ || p.tokenize('/_.-').contains('NH') }
             // name parts of the authors' own runs that say nothing about this one
             def leftover = paths.findAll { p -> p =~ /no_ST|no_spatial|custom_layers|activity_cci/ || p.tokenize('/').contains('new') }
+            def rows = path("$outputDir/network_enrichment/global/all_cell_types_network_pathway_rows.tsv").readLines()
             assert workflow.success
             assertAll(
                 { assert cardiac.isEmpty() },
                 { assert leftover.isEmpty() },
                 { assert receivers.size() >= 2 },
                 { assert receivers.every { it in ['Hepatocyte', 'LSEC-like', 'Stellate', 'Kupffer.cell', 'Cholangiocyte'] } },
-                { assert path("$outputDir/enrichment_reference/healthy/tables/decision_summary__healthy_only.csv").exists() },
-                { assert path("$outputDir/enrichment_diff/decision_summary__healthy_vs_diseases_fisher__global.csv").readLines().size() > 1 },
-                // step 12 ran; its combined table exists only when some band has a term
-                { assert new File("$outputDir/enrichment_bands/global/tables").isDirectory() }
+                { assert rows.size() > 1 },
+                // the rows table follows --condition_order, and marks every condition but the reference
+                { assert rows[0].split('\t').findAll { it.startsWith('score|Full network|') } == [ 'score|Full network|healthy', 'score|Full network|disease_b', 'score|Full network|disease_a' ] },
+                { assert rows[0].split('\t').findAll { it.startsWith('mark|') } == [ 'mark|disease_b', 'mark|disease_a' ] },
+                { assert paths.any { it ==~ /network_enrichment\/global\/Hepatocyte\/Hepatocyte_network_pathways_heatmap\.png/ } },
+                { assert paths.contains('network_enrichment/detection/detection_disease_a.tsv.gz') }
             )
         }
     }
@@ -77,15 +80,14 @@ nextflow_pipeline {
         }
 
         then {
-            // steps 11 and 11b run once per mode; both modes' outputs must survive publishing
+            // step 10 runs once per mode; both modes' outputs must survive publishing
             assert workflow.success
             assertAll(
-                { assert new File("$outputDir/enrichment_diff/global").isDirectory() },
-                { assert new File("$outputDir/enrichment_diff/within_ct").isDirectory() },
-                { assert path("$outputDir/enrichment_diff/decision_summary__control_vs_diseases_fisher__global.csv").exists() },
-                { assert path("$outputDir/enrichment_diff/decision_summary__control_vs_diseases_fisher__within_ct.csv").exists() },
-                { assert new File("$outputDir/enrichment_diff/plots/global/figures").isDirectory() },
-                { assert new File("$outputDir/enrichment_diff/plots/within_ct/figures").isDirectory() }
+                { assert new File("$outputDir/network_enrichment/global").isDirectory() },
+                { assert new File("$outputDir/network_enrichment/within_ct").isDirectory() },
+                { assert path("$outputDir/network_enrichment/global/all_cell_types_network_pathway_rows.tsv").exists() },
+                { assert path("$outputDir/network_enrichment/within_ct/all_cell_types_network_pathway_rows.tsv").exists() },
+                { assert path("$outputDir/network_enrichment/detection/detection_control.tsv.gz").exists() }
             )
         }
     }

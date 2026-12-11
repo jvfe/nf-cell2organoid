@@ -1,0 +1,63 @@
+nextflow_process {
+
+    name "Test Process CELL2ORGANOID_DETECTION"
+    script "../main.nf"
+    process "CELL2ORGANOID_DETECTION"
+
+    tag "modules"
+    tag "modules_local"
+    tag "cell2organoid"
+    tag "cell2organoid/detection"
+
+    config "./nextflow.config"
+
+    test("kuppe subset") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            def lines = { path(process.out.table[0][1]).linesGzip }
+            assertAll(
+                { assert process.success },
+                // genes x cell types, named as the network folders name them
+                { assert lines()[0] == 'gene\tCardiomyocyte\tEndothelial\tFibroblast\tMyeloid\tPericyte' },
+                { assert lines().size() == 2001 },
+                // fractions of cells, between 0 and 1
+                { assert lines().drop(1).every { l -> l.tokenize('\t').drop(1).every { v -> v.toDouble() >= 0 && v.toDouble() <= 1 } } },
+                { assert snapshot(process.out.table).match() }
+            )
+        }
+    }
+
+    test("kuppe subset - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id: 'control' ],
+                    file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert file(process.out.table[0][1]).name == 'detection_control.tsv.gz' }
+            )
+        }
+    }
+}

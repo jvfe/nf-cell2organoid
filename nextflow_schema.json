@@ -108,7 +108,7 @@
                     "description": "Ligand-receptor table (CSV with `ligand` and `receptor` columns; subunits of complexes joined by '_').",
                     "fa_icon": "fas fa-file",
                     "default": "${projectDir}/assets/lr_db_curated.csv",
-                    "help_text": "Defaults to the curated LIANA + CellChatDB + CellPhoneDB table of cell2organoid shipped in assets/. Read by script 00 for scoring and by script 04 to keep receptors out of the marker fill.",
+                    "help_text": "Defaults to the curated LIANA + CellChatDB + CellPhoneDB table of cell2organoid shipped in assets/. Read by script 00 for scoring and by the seed step (07b) to keep receptors out of the marker fill.",
                     "pattern": "^\\S+\\.csv$"
                 },
                 "excluded_receptors": {
@@ -132,16 +132,26 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "Reactome gene-set library (Enrichr Reactome_Pathways_2024) in GMT format; defaults to the copy shipped in assets/gene_sets/ (downloaded 2026-11-25), for the enrichment analyses after phuEGO (scripts 09, 11 and 12).",
+                    "description": "Reactome gene-set library in GMT format, each term name ending in its Reactome ID (e.g. `Cell-Cell Communication R-HSA-1500931`); defaults to the copy of Enrichr's Reactome_2022 shipped in assets/gene_sets/, for step 10.",
                     "fa_icon": "fas fa-file",
-                    "help_text": "The pipeline ships a fixed copy so that every run uses the same gene sets: Enrichr updates its libraries without renaming them. Pass another file only to reproduce a run made with a different copy.",
-                    "default": "${projectDir}/assets/gene_sets/Reactome_Pathways_2024.gmt"
+                    "help_text": "Step 10 places each pathway in the Reactome hierarchy from the ID in its name, so a replacement must keep the IDs. The pipeline ships a fixed copy so that every run uses the same gene sets: Enrichr updates its libraries without renaming them.",
+                    "pattern": "^\\S+\\.(gmt|txt)$",
+                    "default": "${projectDir}/assets/gene_sets/Reactome_2022.gmt"
+                },
+                "reactome_relation": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "description": "Reactome pathway hierarchy (tab-separated parent and child IDs, no header, as Reactome's ReactomePathwaysRelation.txt); defaults to its human part shipped in assets/gene_sets/, for step 10.",
+                    "fa_icon": "fas fa-file",
+                    "help_text": "Step 10 groups pathways under Extracellular matrix organization, Cell-Cell communication and Signal Transduction with it, and leaves broad parent pathways out of the figures.",
+                    "default": "${projectDir}/assets/gene_sets/ReactomePathwaysRelation_human.txt"
                 },
                 "uniprot_map": {
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "Two-column tab file mapping UniProt accessions to gene symbols (no header), used by script 04 to expand seed symbols to accessions.",
+                    "description": "Two-column tab file mapping UniProt accessions to gene symbols (no header), used by the seed step (07b) to expand seed symbols to accessions and by step 10 to name the network proteins.",
                     "fa_icon": "fas fa-file",
                     "default": "${projectDir}/assets/uniprot_to_gene.tab"
                 }
@@ -485,16 +495,22 @@
             "title": "Network analyses",
             "type": "object",
             "fa_icon": "fas fa-chart-bar",
-            "description": "Analyses of the phuEGO networks (scripts 06 to 09).",
+            "description": "Analyses of the phuEGO networks (scripts 06 and 10).",
             "properties": {
                 "reference_condition": {
                     "type": "string",
                     "description": "Condition the others are compared with (e.g. healthy controls); must be a condition of the samplesheet. Required for the full analysis (--analysis full).",
                     "fa_icon": "fas fa-font"
                 },
+                "condition_order": {
+                    "type": "string",
+                    "description": "Conditions in the order of step 10's figures and tables, comma-separated; must list every condition of the samplesheet once. By default the reference comes first, then the other conditions in the samplesheet's order.",
+                    "pattern": "^[A-Za-z0-9_.-]+(,[A-Za-z0-9_.-]+)*$",
+                    "fa_icon": "fas fa-sort"
+                },
                 "ccc_kde_target": {
                     "type": "string",
-                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks scripts 11, 11b and 12 read. KDE_optimal uses the cutoff phuEGO chose for each network.",
+                    "description": "phuEGO KDE folder whose nodes filter the CCI edges (script 06) and whose networks step 10 reads. KDE_optimal uses the cutoff phuEGO chose for each network.",
                     "fa_icon": "fas fa-font",
                     "default": "KDE_optimal"
                 },
@@ -516,65 +532,48 @@
                     "fa_icon": "fas fa-project-diagram",
                     "help_text": "all: every subunit must be in the network. any: at least one subunit must be. exact: the whole string must be a network gene, so no multi-subunit pair can pass."
                 },
-                "gobp_gmt": {
-                    "type": "string",
-                    "description": "GO Biological Process library (Enrichr GO_Biological_Process_2025) in GMT format; defaults to the copy shipped in assets/gene_sets/ (downloaded 2026-11-25) (script 09).",
-                    "fa_icon": "fas fa-file",
-                    "format": "file-path",
-                    "exists": true,
-                    "pattern": "^\\S+\\.(gmt|txt)$",
-                    "default": "${projectDir}/assets/gene_sets/GO_Biological_Process_2025.gmt"
-                },
-                "bioplanet_gmt": {
-                    "type": "string",
-                    "description": "BioPlanet library (Enrichr BioPlanet_2019) in GMT format; defaults to the copy shipped in assets/gene_sets/ (downloaded 2026-11-25) (script 09).",
-                    "fa_icon": "fas fa-file",
-                    "format": "file-path",
-                    "exists": true,
-                    "pattern": "^\\S+\\.(gmt|txt)$",
-                    "default": "${projectDir}/assets/gene_sets/BioPlanet_2019.gmt"
-                },
-                "enrich_kde_tags": {
-                    "type": "string",
-                    "description": "KDE folders enriched by script 09, comma-separated.",
-                    "fa_icon": "fas fa-font",
-                    "default": "KDE_optimal,KDE_0.7"
-                },
-                "enrich_alpha": {
-                    "type": "number",
-                    "description": "FDR cutoff of the over-representation analyses (scripts 09 and 11).",
-                    "fa_icon": "fas fa-sliders-h",
-                    "default": 0.01,
-                    "minimum": 0,
-                    "maximum": 1
-                },
-                "enrich_top_terms": {
-                    "type": "integer",
-                    "description": "Terms per cell type in the plots of scripts 09 and 11b.",
-                    "fa_icon": "fas fa-sort-numeric-up",
-                    "default": 20,
-                    "minimum": 1
-                },
-                "enrich_diff_q": {
+                "enrich_fdr": {
                     "type": "number",
                     "default": 0.05,
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "BH threshold of the differential enrichment test of each condition against the reference (script 11).",
+                    "description": "FDR below which a pathway counts as enriched in a network, and a pathway among a cell type's identity markers (step 10).",
                     "fa_icon": "fas fa-sliders-h"
                 },
-                "enrich_diff_min_or": {
-                    "type": "number",
-                    "default": 2.0,
-                    "minimum": 1,
-                    "description": "Minimum differential odds ratio (or its inverse) for a term to count as differential (script 11).",
-                    "fa_icon": "fas fa-sliders-h"
-                },
-                "enrich_diff_min_hits": {
+                "enrich_min_hits": {
                     "type": "integer",
                     "default": 3,
+                    "minimum": 1,
+                    "description": "Network proteins a pathway needs to enter the FDR correction and to count as enriched (step 10).",
+                    "help_text": "Pathways with fewer network proteins cannot reach a small p-value; leaving them out of the correction does not look at the test's outcome, so the FDR stays valid.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "enrich_layer_support": {
+                    "type": "integer",
+                    "default": 950,
                     "minimum": 0,
-                    "description": "Minimum number of network-specific genes in a term for it to count as differential (script 11).",
+                    "maximum": 1000,
+                    "description": "Out of phuEGO's 1,000 random seed sets, how many a network protein's score must beat to count as supported by a seed layer (receptors, TFs, DEGs) in step 10's per-layer enrichment.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "enrich_rows_per_theme": {
+                    "type": "integer",
+                    "default": 6,
+                    "minimum": 1,
+                    "description": "Pathways shown per theme (identity, tissue interface, signalling) and cell type in step 10's tables and heatmaps.",
+                    "fa_icon": "fas fa-sort-numeric-up"
+                },
+                "enrich_min_fold": {
+                    "type": "number",
+                    "default": 1.5,
+                    "minimum": 1,
+                    "description": "Fold change of a pathway's score, (max + 10) / (min + 10), between a condition and the reference for step 10 to mark it as changed.",
+                    "fa_icon": "fas fa-sliders-h"
+                },
+                "enrich_floor_conditions": {
+                    "type": "string",
+                    "description": "Two conditions, comma-separated (e.g. two healthy groups): step 10 then marks a change only when it is also larger than the difference between these two. Off by default.",
+                    "pattern": "^[A-Za-z0-9_.-]+,[A-Za-z0-9_.-]+$",
                     "fa_icon": "fas fa-sliders-h"
                 }
             }

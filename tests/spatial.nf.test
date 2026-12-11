@@ -56,10 +56,8 @@ nextflow_pipeline {
                 outdir         = "$outputDir"
                 spatial_input  = "${projectDir}/assets/test_data/spatial_samplesheet_control_only.csv"
                 spatial_mode   = 'end'
-                phuego_support = "${projectDir}/assets/test_data"
+                phuego_support = "${projectDir}/assets/test_data/phuego_support"
                 reference_condition = 'control'
-                gobp_gmt       = "${projectDir}/assets/test_data/GO_Biological_Process_stub.gmt"
-                bioplanet_gmt  = "${projectDir}/assets/test_data/BioPlanet_stub.gmt"
             }
         }
 
@@ -77,10 +75,8 @@ nextflow_pipeline {
                 outdir         = "$outputDir"
                 spatial_input  = "${projectDir}/assets/test_data/spatial_samplesheet_unknown_condition.csv"
                 spatial_mode   = 'end'
-                phuego_support = "${projectDir}/assets/test_data"
+                phuego_support = "${projectDir}/assets/test_data/phuego_support"
                 reference_condition = 'control'
-                gobp_gmt       = "${projectDir}/assets/test_data/GO_Biological_Process_stub.gmt"
-                bioplanet_gmt  = "${projectDir}/assets/test_data/BioPlanet_stub.gmt"
             }
         }
 

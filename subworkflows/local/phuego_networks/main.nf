@@ -1,9 +1,7 @@
 include { CELL2ORGANOID_PHUEGO              } from '../../../modules/local/cell2organoid/phuego/main'
 include { CELL2ORGANOID_CCCAFTERPHUEGO      } from '../../../modules/local/cell2organoid/cccafterphuego/main'
-include { CELL2ORGANOID_ENRICHREFERENCE     } from '../../../modules/local/cell2organoid/enrichreference/main'
-include { CELL2ORGANOID_ENRICHDIFF          } from '../../../modules/local/cell2organoid/enrichdiff/main'
-include { CELL2ORGANOID_ENRICHDIFFPLOTS     } from '../../../modules/local/cell2organoid/enrichdiffplots/main'
-include { CELL2ORGANOID_ENRICHBANDS         } from '../../../modules/local/cell2organoid/enrichbands/main'
+include { CELL2ORGANOID_DETECTION           } from '../../../modules/local/cell2organoid/detection/main'
+include { CELL2ORGANOID_NETWORKENRICH       } from '../../../modules/local/cell2organoid/networkenrich/main'
 
 workflow PHUEGO_NETWORKS {
 
@@ -11,11 +9,13 @@ workflow PHUEGO_NETWORKS {
     ch_seeds       // channel: [ val(meta), val(mode), [ path(csv) ] ] seed sets of step 07b
     ch_highconf    // channel: [ val(meta), val(mode), path(csv) ] high-confidence CCI of script 00
     ch_lr_db       // channel: path(csv), value
+    ch_h5ad        // channel: [ val(meta), path(h5ad) ] one snRNA-seq object per condition
+    ch_cond_order  // channel: [ val(condition) ] every condition, in the order of the figures; value
     support_dir    // path: phuEGO support data folder
+    semsim         // string: semantic similarity of the phuEGO runs; its raw network gives the degrees
     uniprot_map    // path: UniProt accession to symbol map
-    reactome_gmt   // path: Reactome GMT
-    gobp_gmt       // path: GO Biological Process GMT
-    bioplanet_gmt  // path: BioPlanet GMT
+    reactome_gmt   // path: Reactome GMT whose term names end in their R-HSA ID
+    reactome_relation // path: Reactome pathway hierarchy (parent, child)
     reference      // string: control condition the others are compared with
     ccc_targets    // list: receiver cell types of script 06's ligand ranking; empty ranks every receiver
 
@@ -40,72 +40,40 @@ workflow PHUEGO_NETWORKS {
     def ch_ccc_phuego = CELL2ORGANOID_CCCAFTERPHUEGO.out.results
 
     //
-    // MODULE: pathway enrichment of the reference networks (script 09)
+    // MODULE: fraction of cells expressing each gene, per cell type and condition, from which
+    // step 10 picks each cell type's identity markers
     //
-    def ch_reference_networks = CELL2ORGANOID_PHUEGO.out.network
-        .filter { meta, _mode, _dir -> meta.id == reference }
-        .map { meta, _mode, dir -> [ meta, dir ] }
-        .groupTuple()
-
-    CELL2ORGANOID_ENRICHREFERENCE(
-        ch_reference_networks,
-        support_dir,
-        uniprot_map,
-        reactome_gmt,
-        gobp_gmt,
-        bioplanet_gmt
-    )
+    CELL2ORGANOID_DETECTION(ch_h5ad)
 
     //
-    // MODULES: pathway enrichment of each condition's networks against the reference's, per cell
-    // type, with a Fisher test on the genes found in only one network (step 11), its plots (11b)
-    // and the Reactome terms organised in common and condition-specific bands (12); one task per
-    // mode, over every condition, and only when there is a condition besides the reference
+    // MODULE: Reactome pathways in each cell type's networks, per condition, with change marks
+    // against the reference (step 10); one task per mode, over every condition
     //
     def ch_mode_networks = CELL2ORGANOID_PHUEGO.out.network
         .map { meta, mode, dir -> [ mode, meta.id, dir ] }
         .groupTuple(by: 0)
-        .map { mode, conditions, dirs ->
-            def present = conditions.unique(false).sort()
+        .combine(ch_cond_order.map { order -> [ order ] })
+        .map { mode, conditions, dirs, order ->
+            def present = conditions.unique(false)
             if (!present.contains(reference)) {
-                error("--reference_condition '${reference}' has no phuEGO network for mode '${mode}'; conditions: ${present.join(', ')}")
+                error("--reference_condition '${reference}' has no phuEGO network for mode '${mode}'; conditions: ${present.sort(false).join(', ')}")
             }
-            [ mode, present, dirs ]
+            [ mode, order.findAll { cond -> cond in present }, dirs ]
         }
-        .filter { _mode, conditions, _dirs -> conditions.size() > 1 }
 
-    // the gene universe that script 09 builds from the support data
-    def ch_gene_universe = CELL2ORGANOID_ENRICHREFERENCE.out.universe
-        .map { _meta, files -> [ files ].flatten().find { f -> f.name.endsWith('_genes.txt') } }
-        .first()
-
-    CELL2ORGANOID_ENRICHDIFF(
+    def ppi = file("${support_dir}/networks/${semsim}_raw.txt", checkIfExists: true)
+    CELL2ORGANOID_NETWORKENRICH(
         ch_mode_networks,
+        CELL2ORGANOID_DETECTION.out.table.map { _meta, table -> table }.collect(),
         uniprot_map,
-        ch_gene_universe,
         reactome_gmt,
-        gobp_gmt,
-        bioplanet_gmt,
-        reference
-    )
-
-    def ch_diff_tables = ch_mode_networks
-        .map { mode, conditions, _dirs -> [ mode, conditions ] }
-        .join(CELL2ORGANOID_ENRICHDIFF.out.tables)   // [ mode, conditions, tables ]
-
-    CELL2ORGANOID_ENRICHDIFFPLOTS(ch_diff_tables, reference)
-
-    // the condition-specific bands compare each condition with the mean of the others, so they
-    // need at least two conditions besides the reference
-    CELL2ORGANOID_ENRICHBANDS(
-        ch_diff_tables.filter { _mode, conditions, _tables -> conditions.size() > 2 },
+        reactome_relation,
+        ppi,
         reference
     )
 
     emit:
     networks   = ch_networks                                    // channel: [ val(meta), val(mode), [ path(dir) ] ]
     ccc_phuego = ch_ccc_phuego                                  // channel: [ val(meta), val(mode), path(dir) ]
-    enrichment = CELL2ORGANOID_ENRICHREFERENCE.out.tables       // channel: [ val(meta), path(dir) ]
-    enrichment_diff = CELL2ORGANOID_ENRICHDIFF.out.tables       // channel: [ val(mode), path(dir) ]
-    enrichment_bands = CELL2ORGANOID_ENRICHBANDS.out.tables     // channel: [ val(mode), path(dir) ]
+    enrichment = CELL2ORGANOID_NETWORKENRICH.out.results        // channel: [ val(mode), path(dir) ]
 }

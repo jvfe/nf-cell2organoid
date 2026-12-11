@@ -10,9 +10,7 @@ The results folder (`--outdir`) holds one folder per stage. `<mode>` is the abun
 - [Seed sets](#seed-sets)
 - [phuEGO networks](#phuego-networks)
 - [Communication after phuEGO](#communication-after-phuego)
-- [Reference enrichment](#reference-enrichment)
-- [Enrichment against the reference](#enrichment-against-the-reference)
-- [Pathway bands](#pathway-bands)
+- [Pathways in the networks](#pathways-in-the-networks)
 - [Spatial mapping](#spatial-mapping), with `--spatial_mode end` or `both`
 - [phuEGO alone](#phuego-alone), with `--seeds` or `--analysis phuego`
 - [MultiQC and pipeline information](#multiqc-and-pipeline-information)
@@ -64,25 +62,22 @@ The results folder (`--outdir`) holds one folder per stage. `<mode>` is the abun
   - `<mode>_<cci>_CCI_after_phuego_net.csv`: the high-confidence edges whose ligand is in the sender's network and receptor in the receiver's.
   - `allLR/` and `secretedLigand/`: all edges, and those with a secreted ligand: `<mode>_<cci>__edges.csv` and, per receiver cell type, its ligand ranking with tables and plots.
 
-### Reference enrichment
+### Pathways in the networks
 
-- `enrichment_reference/<reference>/`
-  - `tables/.../ORxFDR__<reference>__alpha<alpha>__ALL.csv`: Reactome, GO BP and BioPlanet terms enriched in each reference cell type's network.
-  - `tables/decision_summary__<reference>_only.csv`: one row per network, library and cell type.
-  - `figures/`: top-term bar plots.
+- `network_enrichment/<mode>/<cell type>/`
+  - `<cell type>_network_pathways_all.tsv.gz`: every Reactome pathway tested, per condition and part (the whole network, and its proteins supported by each seed layer: `CCC`, `TF`, `DEG`): network proteins in the pathway (`hits`), the number expected for degree-matched random sets, odds ratio, p-value, FDR and score (log2 odds ratio × −log10 FDR, 0 when depleted).
+  - `<cell type>_network_pathway_rows.tsv`: the pathways chosen for the cell type, by theme (identity, tissue interface, signalling), with their score, hits, FDR and odds ratio in each condition and part (`score|<part>|<condition>`), and the change against the reference (`mark|<condition>`: `up`, `down` or empty). With `--enrich_floor_conditions`, `floor` holds the score difference between the two conditions named.
+  - `<cell type>_identity_markers.tsv`: the cell type's most specific genes, from which the identity pathways come.
+  - `<cell type>_network_pathways_heatmap.{png,pdf}`: the scores of the chosen pathways in every condition, with the change marks.
+  - `<cell type>_network_pathways_layers_heatmap.{png,pdf}`: the network proteins in each chosen pathway, for the whole network and each seed layer.
+- `network_enrichment/<mode>/all_cell_types_network_pathway_rows.tsv`: the chosen pathways of every cell type in one table.
+- `network_enrichment/detection/detection_<condition>.tsv.gz`: the fraction of each cell type's cells expressing each gene.
 
-### Enrichment against the reference
+The conditions appear in the order of `--condition_order`, by default the reference first and then
+the samplesheet's order.
 
-- `enrichment_diff/<mode>/.../ORxFDR__<reference>_vs_<condition>__alpha<alpha>__ALL.csv`: per cell type and library, the terms enriched in the reference's or the condition's network, the difference of their scores (`delta_ref_minus_dis`; reference columns start with `ref_`, condition columns with `dis_`) and whether it is significant (`sig_diff`).
-- `enrichment_diff/decision_summary__<reference>_vs_diseases_fisher__<mode>.csv`: the number of differential terms per cell type, condition and library.
-- `enrichment_diff/plots/<mode>/figures/`: mirror plots and heatmaps of the reference against each condition.
-
-### Pathway bands
-
-With two or more conditions besides the reference:
-
-- `enrichment_bands/<mode>/tables/`: the Reactome terms of each cell type sorted into bands, more enriched in the reference or in the conditions, common to all conditions or specific to one.
-- `enrichment_bands/<mode>/figures/<cell type>__delta_heatmap_organized.png`: the bands as a heatmap.
+A cell type whose network is empty at `--ccc_kde_target` in every condition gets no folder. When no
+pathway passes in any theme, the folder holds only the full table and the identity markers.
 
 ### Spatial mapping
 

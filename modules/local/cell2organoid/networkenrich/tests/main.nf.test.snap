@@ -1,0 +1,25 @@
+{
+    "kuppe networks - ischemia drawn before control": {
+        "content": [
+            [
+                [
+                    "global",
+                    "all_cell_types_network_pathway_rows.tsv:md5,51a52e57fcdbb41982099da3892fd90a"
+                ]
+            ],
+            [
+                "Cardiomyocyte",
+                "Fibroblast",
+                "Myeloid",
+                "all_cell_types_network_pathway_rows.tsv"
+            ],
+            "Cardiomyocyte_network_pathways_all.tsv.gz:md5,bdb6124beb7abf72f46a3b76631f37a4",
+            "Cardiomyocyte_identity_markers.tsv:md5,d40c52d04fa03e713862bdf42df9a62d"
+        ],
+        "timestamp": "2026-12-10T17:46:27.844480367",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.6"
+        }
+    }
+}
