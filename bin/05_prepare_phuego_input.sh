@@ -131,4 +131,8 @@ while IFS=$'\t' read -r prot score; do
   fi
 done < "${CLEAN_SEED}"
 
-echo "Shadow sim symlinks : $(find "${SUPPORT_SHADOW}/resnikbma_sim" -maxdepth 1 -type l | wc -l)"
+# counted with a glob: the phuEGO container has no find
+shopt -s nullglob
+shadow_links=("${SUPPORT_SHADOW}"/resnikbma_sim/*)
+shopt -u nullglob
+echo "Shadow sim symlinks : ${#shadow_links[@]}"
