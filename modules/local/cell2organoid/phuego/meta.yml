@@ -11,11 +11,11 @@ tools:
       documentation: https://github.com/jvfe/nf-cell2organoid/blob/main/bin/PROVENANCE.md
       licence: ["Pending; see bin/PROVENANCE.md"]
       identifier: ""
-  - phuego2:
-      description: "phuEGO network propagation and ego-network decomposition; version 2.0.1 vendored in resources/usr/bin (not on PyPI or bioconda), with module files sorted in generate_net.py (see bin/PROVENANCE.md)"
+  - phuego:
+      description: "phuEGO network propagation and ego-network decomposition, installed from PyPI (phuego 2.0.0)"
       homepage: https://github.com/haoqichen20/phuEGO
       documentation: https://phuego.readthedocs.io/en/latest/
-      doi: 10.1101/2023.08.07.552249
+      doi: 10.1016/j.mcpro.2024.100771
       licence: ["GPL-3.0-only"]
       identifier: ""
 input:
@@ -71,16 +71,16 @@ output:
       - "python3 --version | sed 's/Python //'":
           type: string
           description: Python version
-  versions_phuego2:
+  versions_phuego:
     - - ${task.process}:
           type: string
           description: Process name
-      - phuego2:
+      - phuego:
           type: string
           description: Tool name
-      - "2.0.1":
+      - "phuego --version | sed 's/.*version //'":
           type: string
-          description: phuego2 version (the vendored package's --version prints 2.0.0)
+          description: phuEGO version
 authors:
   - "@jvfe"
 maintainers:

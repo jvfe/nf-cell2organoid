@@ -29,7 +29,7 @@ nextflow_process {
         then {
             assertAll(
                 { assert process.success },
-                { assert snapshot(process.out.network.collect { meta, mode, f -> [ meta, mode, file(f).name ] }, process.out.prep.collect { meta, mode, f -> [ meta, mode, file(f).name ] }, process.out.versions_phuego2).match() }
+                { assert snapshot(process.out.network.collect { meta, mode, f -> [ meta, mode, file(f).name ] }, process.out.prep.collect { meta, mode, f -> [ meta, mode, file(f).name ] }, process.out.versions_phuego).match() }
             )
         }
     }

@@ -457,7 +457,7 @@
                 },
                 "phuego_semsim": {
                     "type": "string",
-                    "description": "Semantic similarity the propagation uses (phuego2 -ss).",
+                    "description": "Semantic similarity the propagation uses (phuEGO -ss).",
                     "fa_icon": "fas fa-font",
                     "default": "resnikbma",
                     "enum": [
@@ -468,7 +468,7 @@
                 },
                 "phuego_damping_seed": {
                     "type": "number",
-                    "description": "Damping factor of the seed propagation (phuego2 -ds).",
+                    "description": "Damping factor of the seed propagation (phuEGO -ds).",
                     "fa_icon": "fas fa-sliders-h",
                     "default": 0.85,
                     "minimum": 0,
@@ -476,13 +476,13 @@
                 },
                 "phuego_kde_cutoff": {
                     "type": "string",
-                    "description": "KDE cutoffs, comma-separated; 'optimal' lets phuEGO choose one (phuego2 -k).",
+                    "description": "KDE cutoffs, comma-separated; 'optimal' lets phuEGO choose one (phuEGO -k).",
                     "fa_icon": "fas fa-font",
                     "default": "optimal,0.7,0.5"
                 },
                 "phuego_fisher_geneset": {
                     "type": "string",
-                    "description": "Gene sets of the module enrichment, comma-separated from P,F,C,K,R,RT,D,B (phuego2 -fg).",
+                    "description": "Gene sets of the module enrichment, comma-separated from P,F,C,K,R,RT,D,B (phuEGO -fg).",
                     "fa_icon": "fas fa-font",
                     "default": "P,RT,K"
                 }

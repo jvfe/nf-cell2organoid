@@ -31,7 +31,7 @@
                     "python": "3.11.17"
                 },
                 "CELL2ORGANOID_PHUEGO": {
-                    "phuego2": "2.0.1",
+                    "phuego": "2.0.0",
                     "python": "3.12.16"
                 },
                 "CELL2ORGANOID_RECEPTORACTIVITY": {
