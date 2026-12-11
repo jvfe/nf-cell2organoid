@@ -221,7 +221,7 @@ Seeds that phuEGO has no data for are dropped and listed in `phuego_input/<sampl
 A sample with fewer than 5 seeds left is skipped.
 
 ```bash
-nextflow run jvfe/nf-cell2organoid -r v2.0.0 -profile singularity \
+nextflow run jvfe/nf-cell2organoid -r v3.0.0 -profile singularity \
     --seeds seeds.csv --phuego_preset phospho \
     --phuego_support /path/to/support_data_045 --outdir results
 ```
@@ -246,7 +246,7 @@ filter_markers: true
 ```
 
 ```bash
-nextflow run jvfe/nf-cell2organoid -r v2.0.0 -profile singularity -params-file params.yaml
+nextflow run jvfe/nf-cell2organoid -r v3.0.0 -profile singularity -params-file params.yaml
 ```
 
 Pin a release with `-r` and keep `params.yaml` with the results. Nextflow 26.04 or later is
@@ -268,7 +268,7 @@ Choose with `-profile`; several can be combined, e.g. `-profile slurm,singularit
   ```bash
   module load nextflow singularityce
   export NXF_SINGULARITY_CACHEDIR=/hps/software/users/<group>/<user>/nextflow_software_cache/singularity
-  sbatch -c 2 --mem 8G -t 48:00:00 --wrap 'nextflow run jvfe/nf-cell2organoid -r v2.0.0 -profile codon -params-file params.yaml'
+  sbatch -c 2 --mem 8G -t 48:00:00 --wrap 'nextflow run jvfe/nf-cell2organoid -r v3.0.0 -profile codon -params-file params.yaml'
   ```
 
 - `npad`: the NPAD cluster (UFRN). Submit the Nextflow job with `sbatch`.
