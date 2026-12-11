@@ -1,12 +1,12 @@
 name: phuego
-description: Run phuEGO 2.0.0 on one seed list (phuEGO-only runs), after keeping the seeds the support data can propagate from
+description: Run phuEGO on one seed list (phuEGO-only runs), after keeping the seeds the support data can propagate from
 keywords:
   - phuego
   - network propagation
   - signalling networks
 tools:
   - phuego:
-      description: "phuEGO network propagation and ego-network decomposition; version 2.0.0 vendored in resources/usr/bin/phuego_pkg from haoqichen20/phuego branch v2 at commit 13e847c, unchanged, until it is published on PyPI (see bin/PROVENANCE.md)"
+      description: "phuEGO network propagation and ego-network decomposition, installed from PyPI (phuego 2.0.0)"
       homepage: https://github.com/haoqichen20/phuego
       documentation: https://phuego.readthedocs.io/en/latest/
       doi: 10.1016/j.mcpro.2024.100771

@@ -3,12 +3,11 @@ process PHUEGO {
     label 'process_single'
     label 'process_long'
 
-    // phuEGO 2.0.0 is vendored in resources/usr/bin until it is on PyPI; the environment and the
-    // containers are those of the phuego2 module (same dependencies)
+    // phuEGO from PyPI; the environment and the containers are those of CELL2ORGANOID_PHUEGO
     conda "${moduleDir}/environment.yml"
     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/20/203a9759dfdcaf80765df964bd5f5c77f81aec56085928f99d835d2231e12265/data'
-        : 'community.wave.seqera.io/library/click_leidenalg_numpy_pandas_pruned:e2bf5fa62175cbf1'}"
+        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/49/49a807d7f89def8b55f8f4f00cf8bc47381a19267e3afb157e732a59a56d1df7/data'
+        : 'community.wave.seqera.io/library/click_leidenalg_numpy_pandas_pruned:c1bfce7c7a9e4190'}"
 
     input:
     // meta.run: the results' path under phuego/ (default meta.id); layers: [] when not given
@@ -31,7 +30,7 @@ process PHUEGO {
     def run      = meta.run ?: meta.id
     def layer_in = layers ? "--layers ${layers}" : ''
     """
-    # pinned thread pools and hash seed, as for the phuego2 module, so the seeded steps repeat
+    # pinned thread pools and hash seed, as in CELL2ORGANOID_PHUEGO, so the seeded steps repeat
     export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \\
         VECLIB_MAXIMUM_THREADS=1 BLIS_NUM_THREADS=1 PYTHONHASHSEED=0
 
