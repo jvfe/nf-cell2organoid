@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v3.0.1dev - unreleased
+
+### `Fixed`
+
+- `npad` profile: each task runs its container image from a copy in the node's `/tmp` (`assets/npad/singularity`), because on sc2 Singularity can hang at start, and never finish, on an image stored on BeeGFS
+
 ## v3.0.0 - 2026-12-11
 
 ### `Added`
