@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# For the npad profile (sc2, NPAD/UFRN): run each Singularity image from a copy on the node's own
+# disk. On sc2, singularity exec of an image that sits on BeeGFS can hang at start (stuck in D
+# state), and the task then never ends. conf/npad.config puts this folder first on the task's PATH,
+# so the `singularity exec <image>` line of each task comes here.
+#
+# One copy per node and image, in /tmp/<user>-nxf-sif, made once and shared by the tasks on that
+# node. On sc2 /tmp is in memory, so copies unused for more than two days are deleted. (Nextflow
+# starts singularity with an empty environment; NXF_NPAD_SIF_DIR changes the folder only when this
+# script is run by hand.)
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+real=$(PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$here" | paste -sd: -) command -v singularity) || {
+    echo "npad: no singularity on PATH besides $here" >&2
+    exit 127
+}
+dir=${NXF_NPAD_SIF_DIR:-/tmp/$(id -un)-nxf-sif}
+
+args=()
+for a in "$@"; do
+    if [[ $a == *.img || $a == *.sif ]] && [[ -f $a && $a != "$dir"/* ]]; then
+        mkdir -p "$dir"
+        local_copy="$dir/$(basename "$a")"
+        (
+            flock 9
+            if [[ ! -f $local_copy || $(stat -c %s "$local_copy") != $(stat -c %s "$a") ]]; then
+                cp "$a" "$local_copy.$$" && mv -f "$local_copy.$$" "$local_copy"
+            fi
+            touch "$local_copy"
+            find "$dir" -maxdepth 1 -type f \( -name '*.img' -o -name '*.sif' -o -name '*.lock' \) -mtime +2 -delete 2>/dev/null || true
+        ) 9>"$local_copy.lock"
+        a=$local_copy
+    fi
+    args+=("$a")
+done
+
+exec "$real" "${args[@]}"

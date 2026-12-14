@@ -272,7 +272,9 @@ Choose with `-profile`; several can be combined, e.g. `-profile slurm,singularit
   sbatch -c 2 --mem 8G -t 48:00:00 --wrap 'nextflow run jvfe/nf-cell2organoid -r v3.0.0 -profile codon -params-file params.yaml'
   ```
 
-- `npad`: the NPAD cluster (UFRN). Submit the Nextflow job with `sbatch`.
+- `npad`: the NPAD cluster (UFRN). Submit the Nextflow job with `sbatch`. Each task runs its
+  container image from a copy in the node's `/tmp`, because Singularity can hang at start on an
+  image stored on the cluster's shared disk (BeeGFS). Copies unused for more than two days are deleted.
 - `slurm`: any other SLURM cluster. Give the partition, account and largest node in a config,
   e.g. `process { queue = 'long'; clusterOptions = '--account=mylab'; resourceLimits = [ cpus: 32, memory: 256.GB, time: 48.h ] }`,
   and run with `-profile slurm,singularity -c cluster.config`.
