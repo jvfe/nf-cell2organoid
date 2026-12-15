@@ -66,18 +66,20 @@ The results folder (`--outdir`) holds one folder per stage. `<mode>` is the abun
 
 - `network_enrichment/<mode>/<cell type>/`
   - `<cell type>_network_pathways_all.tsv.gz`: every Reactome pathway tested, per condition and part (the whole network, and its proteins supported by each seed layer: `CCC`, `TF`, `DEG`): network proteins in the pathway (`hits`), the number expected for degree-matched random sets, odds ratio, p-value, FDR and score (log2 odds ratio × −log10 FDR, 0 when depleted).
-  - `<cell type>_network_pathway_rows.tsv`: the pathways chosen for the cell type, by theme (identity, tissue interface, signalling), with their score, hits, FDR and odds ratio in each condition and part (`score|<part>|<condition>`), and the change against the reference (`mark|<condition>`: `up`, `down` or empty). With `--enrich_floor_conditions`, `floor` holds the score difference between the two conditions named.
+  - `<cell type>_network_pathway_rows.tsv`: the pathways chosen for the cell type, by theme (identity, tissue interface, signalling), with their score, hits, FDR and odds ratio in each condition and part (`score|<part>|<condition>`), the test against the reference (`star|<condition>`: `up`, `down` or empty; `star_q`, `star_diff_or`), and the score change by `--enrich_min_fold` (`mark|<condition>`: `up`, `down` or empty). `in_main_panel` flags the first rows of each theme, for a shorter figure. With `--enrich_floor_conditions`, `normal_floor` holds the score difference between the two conditions named, and `star_normal|<condition>` says whether the pathway also differs between them.
+  - `<cell type>_diff_tests.tsv`: the test of every pathway enriched in either network, per condition against the reference: the genes of only one network inside and outside the pathway (`a_ref_only_hits`, `b_ref_only_rest`, `c_cond_only_hits`, `d_cond_only_rest`), odds ratio (`diff_or`, above 1 when the reference has more), p, q (empty for pathways with fewer than 5 such genes), direction, `star` and `fold_mark`. With `--enrich_floor_conditions`, `<cell type>_normal_pair_diff_tests.tsv` holds the test between the two conditions named.
   - `<cell type>_identity_markers.tsv`: the cell type's most specific genes, from which the identity pathways come.
-  - `<cell type>_network_pathways_heatmap.{png,pdf}`: the scores of the chosen pathways in every condition, with the change marks.
+  - `<cell type>_network_pathways_heatmap.{png,pdf}`: the scores of the chosen pathways in every condition, with a star where the condition differs from the reference in the test.
   - `<cell type>_network_pathways_layers_heatmap.{png,pdf}`: the network proteins in each chosen pathway, for the whole network and each seed layer.
 - `network_enrichment/<mode>/all_cell_types_network_pathway_rows.tsv`: the chosen pathways of every cell type in one table.
+- `network_enrichment/<mode>/diff_test_summary.tsv`: per cell type and condition, how many pathways were tested, starred and marked.
 - `network_enrichment/detection/detection_<condition>.tsv.gz`: the fraction of each cell type's cells expressing each gene.
 
 The conditions appear in the order of `--condition_order`, by default the reference first and then
 the samplesheet's order.
 
 A cell type whose network is empty at `--ccc_kde_target` in every condition gets no folder. When no
-pathway passes in any theme, the folder holds only the full table and the identity markers.
+pathway passes in any theme, the folder holds only the full table, the test and the identity markers.
 
 ### Spatial mapping
 

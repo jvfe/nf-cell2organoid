@@ -145,11 +145,21 @@ from the ligand-receptor table.
   enriched among the cell type's most specific genes, from the fraction of its cells expressing
   each gene), tissue interface (under Extracellular matrix organization or Cell-Cell
   communication) and signalling (under Signal Transduction).
-- **Changes against the reference.** A pathway is marked up or down in a condition when its score
-  differs from the reference's by a fold of at least `--enrich_min_fold` (default 1.5).
-  `--enrich_floor_conditions` takes two conditions, for example two groups of healthy donors;
-  a change must then also be larger than the difference between those two, so that differences
-  within the healthy range are not marked. The marks are a rule on the scores, not a test.
+- **Differences from the reference.** Each condition's network is tested against the reference's,
+  per cell type, with the genes found in only one of the two networks: a two-sided Fisher exact
+  test asks whether the pathway's share of the condition-only genes differs from its share of the
+  reference-only genes. The pathways enriched in either network are tested, and those with at
+  least 5 such genes enter the FDR correction. A pathway gets a star (★) in the heatmaps when
+  q < 0.05, the odds ratio is at least 1.5 in either direction, and the direction agrees with the
+  scores. The star does not show the direction: compare the two scores, or read the `star` columns
+  (`up`, `down`). Genes of one network are not independent, so read q as a ranking rather than an
+  exact error rate. Small networks leave few genes to test, so no star does not mean no change.
+- **Score changes.** The tables also mark a pathway up or down (`mark` columns) when its score
+  differs from the reference's by a fold of at least `--enrich_min_fold` (default 1.5). This is a
+  rule on the scores, not a test, and the heatmaps do not show it.
+- **Two healthy groups.** `--enrich_floor_conditions` takes two conditions, for example two groups
+  of healthy donors. They are tested against each other too; a pathway that differs between them
+  gets no star, and a score change must be larger than the difference between them to be marked.
 
 ## The reference condition
 
