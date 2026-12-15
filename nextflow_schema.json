@@ -567,12 +567,12 @@
                     "type": "number",
                     "default": 1.5,
                     "minimum": 1,
-                    "description": "Fold change of a pathway's score, (max + 10) / (min + 10), between a condition and the reference for step 10 to mark it as changed.",
+                    "description": "Fold change of a pathway's score, (max + 10) / (min + 10), between a condition and the reference for step 10 to mark it as changed in its tables (mark columns). The stars of the heatmaps come from a test, not from this fold.",
                     "fa_icon": "fas fa-sliders-h"
                 },
                 "enrich_floor_conditions": {
                     "type": "string",
-                    "description": "Two conditions, comma-separated (e.g. two healthy groups): step 10 then marks a change only when it is also larger than the difference between these two. Off by default.",
+                    "description": "Two conditions, comma-separated (e.g. two healthy groups): step 10 then gives no star to a pathway that also differs between these two, and marks a score change in its tables only when it is larger than their difference. Off by default.",
                     "pattern": "^[A-Za-z0-9_.-]+,[A-Za-z0-9_.-]+$",
                     "fa_icon": "fas fa-sliders-h"
                 }

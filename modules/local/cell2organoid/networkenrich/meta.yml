@@ -1,5 +1,5 @@
 name: cell2organoid_networkenrich
-description: Reactome pathways in each cell type's phuEGO networks, per condition, with change marks against the reference condition (cell2organoid step 10)
+description: Reactome pathways in each cell type's phuEGO networks, per condition, and the pathways that differ from the reference condition (cell2organoid step 10)
 keywords:
   - enrichment
   - phuego
@@ -52,7 +52,7 @@ input:
       ontologies: []
   - reference:
       type: string
-      description: Condition the change marks compare with
+      description: Condition the others are tested against
 output:
   results:
     - - mode:
@@ -60,7 +60,7 @@ output:
           description: Abundance mode
       - network_enrichment/${mode}:
           type: directory
-          description: Per cell type, every pathway tested, the chosen rows with change marks, the identity markers and heatmaps; and the rows of every cell type
+          description: Per cell type, every pathway tested, the test of each condition against the reference, the chosen rows, the identity markers and heatmaps; and the rows and test counts of every cell type
           pattern: "*"
           ontologies: []
   rows:
@@ -69,7 +69,7 @@ output:
           description: Abundance mode
       - network_enrichment/${mode}/all_cell_types_network_pathway_rows.tsv:
           type: file
-          description: The chosen pathways of every cell type, with scores, hits, FDR, odds ratios and change marks per condition
+          description: The chosen pathways of every cell type, with scores, hits, FDR, odds ratios, and the test and change marks against the reference per condition
           pattern: "all_cell_types_network_pathway_rows.tsv"
           ontologies:
             - edam: http://edamontology.org/format_3475
