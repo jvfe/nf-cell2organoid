@@ -1,38 +1,36 @@
 #!/usr/bin/env bash
-# For the npad profile (sc2, NPAD/UFRN): run each Singularity image from a copy on the node's own
-# disk. On sc2, singularity exec of an image that sits on BeeGFS can hang at start (stuck in D
-# state), and the task then never ends. conf/npad.config puts this folder first on the task's PATH,
-# so the `singularity exec <image>` line of each task comes here.
+# For the npad profile (sc2, NPAD/UFRN): run each container with Apptainer instead of Singularity.
+# On sc2, `singularity exec` (3.7.1) can hang at start. The process cannot be killed, the task never
+# ends and the node goes out of service; a copy of the image on the node's own disk hangs as well.
+# conf/npad.config puts this folder first on the task's PATH, so the `singularity exec <image>` line
+# of each task comes here.
 #
-# One copy per node and image, in /tmp/<user>-nxf-sif, made once and shared by the tasks on that
-# node. On sc2 /tmp is in memory, so copies unused for more than two days are deleted. (Nextflow
-# starts singularity with an empty environment; NXF_NPAD_SIF_DIR changes the folder only when this
-# script is run by hand.)
+# --userns: Apptainer is installed without its setuid helper on sc2, so it must run in a user
+# namespace, where it mounts the image with FUSE rather than through the kernel.
+# NPAD_APPTAINER names another apptainer when this script is run by hand (Nextflow starts
+# singularity with an empty environment).
 set -euo pipefail
 
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-real=$(PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$here" | paste -sd: -) command -v singularity) || {
-    echo "npad: no singularity on PATH besides $here" >&2
+apptainer=${NPAD_APPTAINER:-}
+if [[ -z $apptainer ]]; then
+    # the program itself rather than `module load apptainer`, which also loads some 60 other modules
+    for f in /opt/npad/shared/spack-*/opt/spack/*/*/apptainer-*/bin/apptainer; do
+        [[ -x $f ]] && apptainer=$f
+    done
+fi
+if [[ ! -x $apptainer ]]; then
+    # never fall back to singularity: it can hang the node
+    echo "npad: no Apptainer found under /opt/npad/shared; see conf/npad.config" >&2
     exit 127
-}
-dir=${NXF_NPAD_SIF_DIR:-/tmp/$(id -un)-nxf-sif}
+fi
 
-args=()
-for a in "$@"; do
-    if [[ $a == *.img || $a == *.sif ]] && [[ -f $a && $a != "$dir"/* ]]; then
-        mkdir -p "$dir"
-        local_copy="$dir/$(basename "$a")"
-        (
-            flock 9
-            if [[ ! -f $local_copy || $(stat -c %s "$local_copy") != $(stat -c %s "$a") ]]; then
-                cp "$a" "$local_copy.$$" && mv -f "$local_copy.$$" "$local_copy"
-            fi
-            touch "$local_copy"
-            find "$dir" -maxdepth 1 -type f \( -name '*.img' -o -name '*.sif' -o -name '*.lock' \) -mtime +2 -delete 2>/dev/null || true
-        ) 9>"$local_copy.lock"
-        a=$local_copy
-    fi
-    args+=("$a")
-done
-
-exec "$real" "${args[@]}"
+case ${1:-} in
+    exec | run | shell)
+        command=$1
+        shift
+        exec "$apptainer" "$command" --userns "$@"
+        ;;
+    *)
+        exec "$apptainer" "$@"
+        ;;
+esac

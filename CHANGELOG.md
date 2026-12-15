@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Fixed`
 
-- `npad` profile: each task runs its container image from a copy in the node's `/tmp` (`assets/npad/singularity`), because on sc2 Singularity can hang at start, and never finish, on an image stored on BeeGFS
+- `npad` profile: tasks run their containers with Apptainer (`assets/npad/singularity`), because on sc2 Singularity 3.7.1 can hang at start, so that the task never ends and the node goes out of service
 
 ## v3.0.0 - 2026-12-11
 
