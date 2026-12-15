@@ -50,7 +50,7 @@ process CELL2ORGANOID_NETWORKENRICH {
         --relation ${reactome_relation} \\
         --uniprot-map ${uniprot_map} \\
         --ppi ${ppi} \\
-        --detection-dir detection \\
+        --detection detection \\
         --outdir network_enrichment/${mode} \\
         ${args}
     """

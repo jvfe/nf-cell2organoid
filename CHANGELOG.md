@@ -3,6 +3,21 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v3.1.0dev - unreleased
+
+### `Added`
+
+- Step 10 tests which pathways differ between each condition and the reference: a Fisher exact test on the genes found in only one of the two networks, per cell type, with FDR over the pathways with at least 5 such genes. New files in `network_enrichment/<mode>/`: `<cell type>/<cell type>_diff_tests.tsv` and `diff_test_summary.tsv`; new `star` columns in the tables of chosen pathways
+
+### `Changed`
+
+- Step 10's heatmaps show a star where the test finds a difference (q < 0.05, odds ratio of at least 1.5) instead of the up and down marks, which were a rule on the scores and not a test. The marks stay in the tables (`mark` columns), unchanged. The heatmaps of a cell type share one colour scale
+- `--enrich_floor_conditions` also tests its two conditions against each other: a pathway that differs between them gets no star. When one of the two is the reference, the marks of the other are no longer limited by their own difference. The `floor` column is now `normal_floor`
+
+### `Fixed`
+
+- `npad` profile: tasks run their containers with Apptainer (`assets/npad/singularity`), because on sc2 Singularity 3.7.1 can hang at start, so that the task never ends and the node goes out of service
+
 ## v3.0.0 - 2026-12-11
 
 ### `Added`

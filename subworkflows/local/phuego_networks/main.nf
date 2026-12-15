@@ -46,8 +46,8 @@ workflow PHUEGO_NETWORKS {
     CELL2ORGANOID_DETECTION(ch_h5ad)
 
     //
-    // MODULE: Reactome pathways in each cell type's networks, per condition, with change marks
-    // against the reference (step 10); one task per mode, over every condition
+    // MODULE: Reactome pathways in each cell type's networks, per condition, and those that
+    // differ from the reference (step 10); one task per mode, over every condition
     //
     def ch_mode_networks = CELL2ORGANOID_PHUEGO.out.network
         .map { meta, mode, dir -> [ mode, meta.id, dir ] }

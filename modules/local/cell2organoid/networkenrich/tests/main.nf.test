@@ -64,8 +64,10 @@ nextflow_process {
                 { assert cells() == [ 'Cardiomyocyte', 'Fibroblast', 'Myeloid' ] },
                 { assert rows().drop(1).collect { it.split('\t', -1)[col('theme')] }.unique().toSet() == [ 'Identity', 'Interface', 'Signalling' ].toSet() },
                 { assert head().findAll { it.startsWith('score|Full network|') } == [ 'score|Full network|ischemia', 'score|Full network|control' ] },
-                // the reference is not marked against itself
+                // the reference, although drawn last, is neither marked nor tested against itself
                 { assert head().findAll { it.startsWith('mark|') } == [ 'mark|ischemia' ] },
+                { assert head().findAll { it.startsWith('star|') } == [ 'star|ischemia' ] },
+                { assert path("${dir()}/diff_test_summary.tsv").readLines().drop(1).every { it.split('\t')[2..3] == [ 'control', 'ischemia' ] } },
                 { assert rows().drop(1).collect { it.split('\t', -1)[col('mark|ischemia')] }.toSet() == [ '', 'up', 'down' ].toSet() },
                 // identity markers come from the detection tables
                 { assert path("${dir()}/Myeloid/Myeloid_identity_markers.tsv").readLines().size() > 10 },
@@ -75,17 +77,19 @@ nextflow_process {
                     process.out.rows,
                     path(dir()).list().collect { it.getFileName().toString() }.sort(),
                     path("${dir()}/Cardiomyocyte/Cardiomyocyte_network_pathways_all.tsv.gz"),
-                    path("${dir()}/Cardiomyocyte/Cardiomyocyte_identity_markers.tsv")
+                    path("${dir()}/Cardiomyocyte/Cardiomyocyte_identity_markers.tsv"),
+                    path("${dir()}/Cardiomyocyte/Cardiomyocyte_diff_tests.tsv"),
+                    path("${dir()}/diff_test_summary.tsv")
                 ).match() }
             )
         }
     }
 
-    test("kuppe networks - change marks beyond the difference of two conditions") {
+    test("kuppe networks - pair of healthy conditions") {
 
         when {
             params {
-                floor_args = '--floor-conditions control ischemia'
+                normal_pair_args = '--normal-pair control ischemia'
             }
             process {
                 """
@@ -112,9 +116,10 @@ nextflow_process {
             def head = { rows()[0].split('\t') as List }
             assertAll(
                 { assert process.success },
-                // the floor is the reference vs ischemia difference itself, so no change can exceed it
-                { assert head().contains('floor') },
-                { assert rows().drop(1).every { it.split('\t', -1)[head().indexOf('mark|ischemia')] == '' } }
+                // the two conditions are tested against each other, and that comparison is not limited by itself
+                { assert path("${process.out.results[0][1]}/Myeloid/Myeloid_normal_pair_diff_tests.tsv").exists() },
+                { assert head().contains('normal_floor') },
+                { assert rows().drop(1).every { it.split('\t', -1)[head().indexOf('star_normal|ischemia')] in [ '', 'is the normal pair' ] } }
             )
         }
     }

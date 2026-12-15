@@ -62,7 +62,9 @@ nextflow_pipeline {
                 // the rows table follows --condition_order, and marks every condition but the reference
                 { assert rows[0].split('\t').findAll { it.startsWith('score|Full network|') } == [ 'score|Full network|healthy', 'score|Full network|disease_b', 'score|Full network|disease_a' ] },
                 { assert rows[0].split('\t').findAll { it.startsWith('mark|') } == [ 'mark|disease_b', 'mark|disease_a' ] },
+                { assert rows[0].split('\t').findAll { it.startsWith('star|') } == [ 'star|disease_b', 'star|disease_a' ] },
                 { assert paths.any { it ==~ /network_enrichment\/global\/Hepatocyte\/Hepatocyte_network_pathways_heatmap\.png/ } },
+                { assert paths.contains('network_enrichment/global/Hepatocyte/Hepatocyte_diff_tests.tsv') },
                 { assert paths.contains('network_enrichment/detection/detection_disease_a.tsv.gz') }
             )
         }

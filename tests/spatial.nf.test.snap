@@ -370,6 +370,7 @@
                 "network_enrichment/detection/detection_ischemia.tsv.gz",
                 "network_enrichment/global",
                 "network_enrichment/global/Cardiomyocyte",
+                "network_enrichment/global/Cardiomyocyte/Cardiomyocyte_diff_tests.tsv",
                 "network_enrichment/global/Cardiomyocyte/Cardiomyocyte_identity_markers.tsv",
                 "network_enrichment/global/Cardiomyocyte/Cardiomyocyte_network_pathway_rows.tsv",
                 "network_enrichment/global/Cardiomyocyte/Cardiomyocyte_network_pathways_all.tsv.gz",
@@ -378,6 +379,7 @@
                 "network_enrichment/global/Cardiomyocyte/Cardiomyocyte_network_pathways_layers_heatmap.pdf",
                 "network_enrichment/global/Cardiomyocyte/Cardiomyocyte_network_pathways_layers_heatmap.png",
                 "network_enrichment/global/Endothelial",
+                "network_enrichment/global/Endothelial/Endothelial_diff_tests.tsv",
                 "network_enrichment/global/Endothelial/Endothelial_identity_markers.tsv",
                 "network_enrichment/global/Endothelial/Endothelial_network_pathway_rows.tsv",
                 "network_enrichment/global/Endothelial/Endothelial_network_pathways_all.tsv.gz",
@@ -386,6 +388,7 @@
                 "network_enrichment/global/Endothelial/Endothelial_network_pathways_layers_heatmap.pdf",
                 "network_enrichment/global/Endothelial/Endothelial_network_pathways_layers_heatmap.png",
                 "network_enrichment/global/Fibroblast",
+                "network_enrichment/global/Fibroblast/Fibroblast_diff_tests.tsv",
                 "network_enrichment/global/Fibroblast/Fibroblast_identity_markers.tsv",
                 "network_enrichment/global/Fibroblast/Fibroblast_network_pathway_rows.tsv",
                 "network_enrichment/global/Fibroblast/Fibroblast_network_pathways_all.tsv.gz",
@@ -394,6 +397,7 @@
                 "network_enrichment/global/Fibroblast/Fibroblast_network_pathways_layers_heatmap.pdf",
                 "network_enrichment/global/Fibroblast/Fibroblast_network_pathways_layers_heatmap.png",
                 "network_enrichment/global/Myeloid",
+                "network_enrichment/global/Myeloid/Myeloid_diff_tests.tsv",
                 "network_enrichment/global/Myeloid/Myeloid_identity_markers.tsv",
                 "network_enrichment/global/Myeloid/Myeloid_network_pathways_all.tsv.gz",
                 "network_enrichment/global/Pericyte",
@@ -405,6 +409,7 @@
                 "network_enrichment/global/Pericyte/Pericyte_network_pathways_layers_heatmap.pdf",
                 "network_enrichment/global/Pericyte/Pericyte_network_pathways_layers_heatmap.png",
                 "network_enrichment/global/all_cell_types_network_pathway_rows.tsv",
+                "network_enrichment/global/diff_test_summary.tsv",
                 "phuego",
                 "phuego/control",
                 "phuego/control/global",
@@ -1552,7 +1557,7 @@
                 "tf_activity/ischemia/TF_gene_expression_fraction_by_celltype.csv"
             ]
         ],
-        "timestamp": "2026-12-11T13:25:32.222826754",
+        "timestamp": "2026-12-15T14:55:37.883334462",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.3"

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# For the npad profile (sc2, NPAD/UFRN): run each container with Apptainer instead of Singularity.
+# On sc2, `singularity exec` (3.7.1) can hang at start. The process cannot be killed, the task never
+# ends and the node goes out of service; a copy of the image on the node's own disk hangs as well.
+# conf/npad.config puts this folder first on the task's PATH, so the `singularity exec <image>` line
+# of each task comes here.
+#
+# --userns: Apptainer is installed without its setuid helper on sc2, so it must run in a user
+# namespace, where it mounts the image with FUSE rather than through the kernel.
+# NPAD_APPTAINER names another apptainer when this script is run by hand (Nextflow starts
+# singularity with an empty environment).
+set -euo pipefail
+
+apptainer=${NPAD_APPTAINER:-}
+if [[ -z $apptainer ]]; then
+    # the program itself rather than `module load apptainer`, which also loads some 60 other modules
+    for f in /opt/npad/shared/spack-*/opt/spack/*/*/apptainer-*/bin/apptainer; do
+        [[ -x $f ]] && apptainer=$f
+    done
+fi
+if [[ ! -x $apptainer ]]; then
+    # never fall back to singularity: it can hang the node
+    echo "npad: no Apptainer found under /opt/npad/shared; see conf/npad.config" >&2
+    exit 127
+fi
+
+case ${1:-} in
+    exec | run | shell)
+        command=$1
+        shift
+        exec "$apptainer" "$command" --userns "$@"
+        ;;
+    *)
+        exec "$apptainer" "$@"
+        ;;
+esac
