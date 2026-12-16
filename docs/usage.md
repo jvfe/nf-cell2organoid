@@ -81,15 +81,6 @@ ligand-receptor co-expression) or `BD` (`B` and `D` combined).
 
 Nothing is downloaded during a run, so give these once:
 
-- `--collectri`: the CollecTRI regulons as CSV (`source,target,mor,weight`). Export them on a
-  machine with network access:
-
-  ```python
-  import decoupler as dc
-  net = dc.op.collectri(organism="human")
-  net.assign(weight=net["mor"]).to_csv("collectri_human.csv", index=False)
-  ```
-
 - `--phuego_support`: the phuEGO support folder, `support_data_045` (about 30 GB), from
   [Zenodo](https://doi.org/10.5281/zenodo.24835194). Keep it on storage the
   compute nodes can read; each phuEGO task links it rather than copying it. To build your own,
@@ -101,9 +92,18 @@ Nothing is downloaded during a run, so give these once:
 - `--reference_condition`: the samplesheet condition used as control, for example `control`.
   See [The reference condition](#the-reference-condition).
 
-The ligand-receptor table, the UniProt map and the Reactome gene sets and pathway hierarchy ship
-with the pipeline. `--excluded_receptors` takes a file of receptor symbols, one per line, to drop
-from the ligand-receptor table.
+The ligand-receptor table, the CollecTRI regulons, the UniProt map and the Reactome gene sets and
+pathway hierarchy ship with the pipeline. `--excluded_receptors` takes a file of receptor symbols,
+one per line, to drop from the ligand-receptor table.
+
+To use another version of CollecTRI, give `--collectri` a CSV with the columns
+`source,target,mor,weight`, for example exported with decoupler on a machine with network access:
+
+```python
+import decoupler as dc
+net = dc.op.collectri(organism="human")
+net.assign(weight=net["mor"]).to_csv("collectri_human.csv", index=False)
+```
 
 ## Main options
 
@@ -251,7 +251,6 @@ booleans.
 input: samplesheet.csv
 outdir: results
 reference_condition: control
-collectri: collectri_human.csv
 phuego_support: /path/to/support_data_045
 filter_markers: true
 ```

@@ -66,10 +66,12 @@ except the default `COMPLEX_RULE` of the step 09 driver, now `all`, as in this p
 | `map_networks_to_space.py` | this pipeline | route 2 of the spatial benchmark (`--spatial_mode end`): maps the final phuEGO networks and script 06 interactions onto the Visium slides (module localisation of all and seed genes against expression-matched random gene sets, cell-type specificity, interaction proximity/co-expression/receiver response, condition swap); imports the kernels, abundance handling and Strategy D test of `compute_spatial_prior.py`; ranges from `spatial_range`, with a `range_unknown` class | `b0828937d97bc0b8544ac1ce349c631f` |
 | `annotate_lr_range.py` | this pipeline | adds `spatial_range` (contact, secreted, longrange, intracellular, unknown) and `spatial_range_source` (curated, ligand, family_rule, none) to the ligand-receptor table for the spatial code: the curated category's range, else the ligand's category in its other pairs, else collagen/laminin as ECM, else unknown; `annotation_primary_category` stays untouched | `751d17b0885248635c2c326c82bacab0` |
 
-The two tables in `assets/` come from the same source: `lr_db_curated.csv` is
+Two of the tables in `assets/` come from the same source: `lr_db_curated.csv` is
 `database/LIANA_CellChatDB_CellphoneDB_database_curated.csv` (MD5
 `669adb1dc799bfa99666b3502faaa01d`) and `uniprot_to_gene.tab` is `database/uniprot_to_gene.tab`
-(MD5 `b676cf4ee1fcbb28d8e275c3c577fc8d`).
+(MD5 `b676cf4ee1fcbb28d8e275c3c577fc8d`). `collectri_human.csv` is the human CollecTRI network exported
+with decoupler, added on 2026-10-26 (42,692 interactions of 1,178 TFs, `weight` equal to `mor`; MD5
+`0fc770fdb9dab105d5b1ce902c7ef4b2`).
 
 phuEGO itself (Giudice, Chen, Koutsandreas, Petsalaki and Cavalcante, EMBL-EBI; GPL-3.0-only) is
 installed from PyPI, `phuego==2.0.0` (wheel SHA-256

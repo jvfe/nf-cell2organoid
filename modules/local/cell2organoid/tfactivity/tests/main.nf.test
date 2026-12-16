@@ -20,7 +20,7 @@ nextflow_process {
                     [ id: 'control' ],
                     file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true)
                 ]
-                input[1] = file("${baseDir}/assets/test_data/collectri_human.csv", checkIfExists: true)
+                input[1] = file("${projectDir}/assets/collectri_human.csv", checkIfExists: true)
                 """
             }
         }
@@ -52,7 +52,7 @@ nextflow_process {
                     [ id: 'control' ],
                     file("${baseDir}/assets/test_data/kuppe_control.h5ad", checkIfExists: true)
                 ]
-                input[1] = file("${baseDir}/assets/test_data/collectri_human.csv", checkIfExists: true)
+                input[1] = file("${projectDir}/assets/collectri_human.csv", checkIfExists: true)
                 """
             }
         }
