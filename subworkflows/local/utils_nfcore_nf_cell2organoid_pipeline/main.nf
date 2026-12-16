@@ -94,9 +94,6 @@ workflow PIPELINE_INITIALISATION {
         error("Give --input, a samplesheet of h5ads, or --seeds, a samplesheet of seed lists for phuEGO alone")
     }
     if (params.input) {
-        if (!params.collectri) {
-            error("--collectri is required with --input (the TF activity of the seed steps)")
-        }
         if (params.analysis == 'full' && !params.reference_condition) {
             error("--reference_condition is required for the full analysis (or use --analysis phuego for the seed steps and phuEGO only)")
         }

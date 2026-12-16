@@ -3,6 +3,12 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v3.2.0dev - unreleased
+
+### `Changed`
+
+- `--collectri` defaults to the human CollecTRI table shipped with the pipeline, so it is only needed to use another version. The table moved from `assets/test_data/` to `assets/collectri_human.csv`, unchanged
+
 ## v3.1.0 - 2026-12-15
 
 ### `Added`

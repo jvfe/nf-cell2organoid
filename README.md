@@ -41,15 +41,14 @@ disease,/data/disease.h5ad
 ```
 
 Each h5ad needs log1p(CP10k) in `layers['lognorm']`, raw counts in `layers['counts']`, gene
-symbols as `var_names` and the cell type in `obs['cell_type']`. You also need the CollecTRI
-regulons and the phuEGO support folder, `support_data_045`, from [Zenodo](https://doi.org/10.5281/zenodo.24835194)
+symbols as `var_names` and the cell type in `obs['cell_type']`. You also need the phuEGO
+support folder, `support_data_045`, from [Zenodo](https://doi.org/10.5281/zenodo.24835194)
 ([usage](docs/usage.md#reference-tables)).
 
 ```yaml title="params.yaml"
 input: samplesheet.csv
 outdir: results
 reference_condition: control
-collectri: collectri_human.csv
 phuego_support: /path/to/support_data_045
 ```
 

@@ -123,9 +123,10 @@
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "CollecTRI regulon table as CSV with the columns `source`, `target`, `mor` and `weight`. Required unless --seeds is given.",
+                    "description": "CollecTRI regulon table as CSV with the columns `source`, `target`, `mor` and `weight`; defaults to the human copy shipped in assets/.",
                     "fa_icon": "fas fa-file",
-                    "help_text": "Export it once with decoupler (`dc.op.collectri(organism='human')`) on a machine with network access. Script 02 reads it instead of calling OmniPath.",
+                    "help_text": "The pipeline ships a fixed copy, exported with decoupler (`dc.op.collectri(organism='human')`), so that every run uses the same regulons and nothing is fetched from OmniPath. Set it only to use another version. Read by script 02; not used with --seeds.",
+                    "default": "${projectDir}/assets/collectri_human.csv",
                     "pattern": "^\\S+\\.csv$"
                 },
                 "reactome_gmt": {
