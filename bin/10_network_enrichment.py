@@ -77,9 +77,8 @@ have no group: <cell>_network_pathway_rows.tsv and so on):
                                             direction, normal_pair_significant, star, fold_mark, in_rows, in_figure)
   <cell>_normal_pair_diff_tests.tsv         the healthy-to-healthy test (with --normal-pair)
   <cell>_<group>_identity_markers.tsv
-  <cell>_<group>_<cond>_vs_<ref>_network_pathways_heatmap.{pdf,png}         per comparison: whole network
-  <cell>_<group>_<cond>_vs_<ref>_network_pathways_layers_heatmap.{pdf,png}  per comparison: network and each layer
-                                            (a short note instead of the heatmap, and no layers one, when none differs)
+  <cell>_<group>_<cond>_vs_<ref>_network_pathways_heatmap.{pdf,png}  per comparison: scores of the pathways that
+                                            differ most, ▲/▼ = direction (a short note instead when none differs)
   <cell>_<group>_network_pathways_heatmap.{pdf,png}         without comparisons: the rows, whole network
   <cell>_<group>_network_pathways_layers_heatmap.{pdf,png}  without comparisons: the rows, network and each layer
 and all_cell_types_network_pathway_rows.tsv, diff_test_summary.tsv. Heatmaps of one cell type share one colour scale.
@@ -554,8 +553,9 @@ def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, parts=("Full
         x0 = len(cols) - .5 + .15 / cw                      # .15 inch right of the grid
         for r, txt in enumerate(right):
             ax.text(x0, r, txt, ha="left", va="center", fontsize=fs_cell, color="#1a1a1a", clip_on=False)
-        ax.text(x0, -.6, right_head, ha="left", va="bottom", fontsize=8, color="#555555", clip_on=False,
-                linespacing=1.1)
+        if right_head:
+            ax.text(x0, -.6, right_head, ha="left", va="bottom", fontsize=8, color="#555555", clip_on=False,
+                    linespacing=1.1)
     cax = fig.add_axes([(theme_w + label_w) / w, 1.2 / h, min(2.0, gw) / w, .08 / h])
     cb = fig.colorbar(plt.cm.ScalarMappable(plt.Normalize(0, cap), cm), cax=cax, orientation="horizontal")
     step = next((st for st in (1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500) if cap / st <= 4 and abs(cap / st - round(cap / st)) < 1e-9), cap / 2)
@@ -890,8 +890,9 @@ def main(argv=None):
         themes_draw = [t for t in to_draw if t[0] not in cmp_groups]   # theme heatmaps only without comparisons
         if (themes_draw or cmp_draw) and not args.no_figures:
             def top(parts):          # one colour scale per cell type: 0 to the largest score shown on any page
-                pages = [(cs, t) for _, cs, t, _ in themes_draw] + [((d["ref"], d["cond"]), d["tab"]) for d in cmp_draw
-                                                                     if d["tab"] is not None]
+                pages = [(cs, t) for _, cs, t, _ in themes_draw]
+                if parts == ("Full network",):                  # the comparisons have no layers heatmap
+                    pages += [((d["ref"], d["cond"]), d["tab"]) for d in cmp_draw if d["tab"] is not None]
                 v = [t[[f"score|{p}|{c}" for p in parts for c in cs if f"score|{p}|{c}" in t]].values.ravel()
                      for cs, t in pages]
                 v = np.concatenate(v).astype(float) if v else np.array([])
@@ -919,18 +920,14 @@ def main(argv=None):
                                      f"The tests are in {d['stem']}_diff_tests.tsv.")
                     continue
                 shown = len(tab)
-                note = (f"{d['n']} pathways differ ({d['up']} up and {d['down']} down in {cond}, of {len(dt)} tested); "
-                        + (f"all {shown} shown" if shown == d["n"] else f"the {shown} with the lowest q shown")
-                        + f"; every one is in {d['stem']}_diff_tests.tsv. ▲/▼ = more/fewer of the pathway's genes "
-                          f"among the genes found only in the {cond} network ({test_note})")
-                right = [f"{'▲' if st == 'up' else '▼'} {q:#.2g}   {a:.0f} / {c:.0f}"
-                         for st, q, a, c in zip(tab.theme, tab.q, tab.a_ref_only_hits, tab.c_cond_only_hits)]
-                rhead = f"q   genes only in\n{ref} / {cond}"
-                kw = dict(show="none", note=note, right=right, right_head=rhead, block_labels=False)
+                note = (f"{d['n']} pathways differ from {ref} ({d['up']} up, {d['down']} down in {cond}); "
+                        + (f"all shown" if shown == d["n"] else f"the {shown} most significant shown")
+                        + f", all listed in {d['stem']}_diff_tests.tsv. ▲/▼ pathway more/less represented in the "
+                          f"{cond} network ({test_note})")
+                right = ["▲" if st == "up" else "▼" for st in tab.theme]
                 heatmap(tab, cell, f"{out}_heatmap", [ref, cond], d["group"], cnames, colours, cap=cap_full,
-                        title=f"{head}\npathways that differ between the phuEGO networks", **kw)
-                heatmap(tab, cell, f"{out}_layers_heatmap", [ref, cond], d["group"], cnames, colours, parts=PARTS,
-                        cap=cap_layers, title=f"{head}\npathways that differ, in the network and its layers", **kw)
+                        title=f"{head}\npathways that differ between the phuEGO networks", show="none", note=note,
+                        right=right, block_labels=False)
         for d in cmp_draw:
             print(f"  {cell:16s} {d['group']}: {d['cond']} vs {d['ref']}: {d['n']} pathways differ "
                   f"({d['up']} up, {d['down']} down), {0 if d['tab'] is None else len(d['tab'])} drawn", flush=True)
