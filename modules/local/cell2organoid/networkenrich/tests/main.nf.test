@@ -158,7 +158,7 @@ nextflow_process {
                 // nothing to compare: no test, and the heatmaps show the pathways chosen by theme
                 { assert !path("${dir()}/diff_test_summary.tsv").exists() },
                 { assert path("${dir()}/Myeloid/Myeloid_network_pathways_heatmap.png").exists() },
-                { assert path("${dir()}/Myeloid/Myeloid_network_pathways_layers_heatmap.pdf").exists() },
+                { assert !path("${dir()}/Myeloid/Myeloid_network_pathways_layers_heatmap.pdf").exists() },
                 { assert !path("${dir()}").toFile().listFiles().any { d -> d.isDirectory() && d.list().any { it.contains('_vs_') } } }
             )
         }
