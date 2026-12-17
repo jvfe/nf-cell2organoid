@@ -140,20 +140,23 @@ net.assign(weight=net["mor"]).to_csv("collectri_human.csv", index=False)
   p-value, and leaving them out keeps the correction from diluting the others. The same test runs
   on the network proteins supported by each seed layer (receptors, TFs, DEGs), those beating at
   least `--enrich_layer_support` of phuEGO's 1,000 random seed sets.
-- **Rows of the tables and heatmaps.** Each cell type gets up to `--enrich_rows_per_theme`
-  (default 6) pathways in three themes, the same rows in every condition: identity (pathways
-  enriched among the cell type's most specific genes, from the fraction of its cells expressing
-  each gene), tissue interface (under Extracellular matrix organization or Cell-Cell
-  communication) and signalling (under Signal Transduction).
+- **Chosen pathways.** Each cell type gets up to `--enrich_rows_per_theme` (default 6) pathways
+  in three themes, the same rows in every condition: identity (pathways enriched among the cell
+  type's most specific genes, from the fraction of its cells expressing each gene), tissue
+  interface (under Extracellular matrix organization or Cell-Cell communication) and signalling
+  (under Signal Transduction). They are the rows of the `network_pathway_rows` tables, and of the
+  heatmaps when the samplesheet has a single condition.
 - **Differences from the reference.** Each condition's network is tested against the reference's,
   per cell type, with the genes found in only one of the two networks: a two-sided Fisher exact
   test asks whether the pathway's share of the condition-only genes differs from its share of the
   reference-only genes. The pathways enriched in either network are tested, and those with at
-  least 5 such genes enter the FDR correction. A pathway gets a star (★) in the heatmaps when
-  q < 0.05, the odds ratio is at least 1.5 in either direction, and the direction agrees with the
-  scores. The star does not show the direction: compare the two scores, or read the `star` columns
-  (`up`, `down`). Genes of one network are not independent, so read q as a ranking rather than an
-  exact error rate. Small networks leave few genes to test, so no star does not mean no change.
+  least 5 such genes enter the FDR correction. A pathway differs (gets a star in the `star`
+  columns, `up` or `down`) when q < 0.05, the odds ratio is at least 1.5 in either direction, and
+  the direction agrees with the scores. Each comparison gets its own heatmap with the 10 pathways
+  of lowest q; the note under it gives how many differ in all, and `<cell type>_diff_tests.tsv`
+  lists every one. Genes of one network are not independent, so read q as a ranking rather than
+  an exact error rate. Small networks leave few genes to test, so no difference found does not
+  mean no change.
 - **Score changes.** The tables also mark a pathway up or down (`mark` columns) when its score
   differs from the reference's by a fold of at least `--enrich_min_fold` (default 1.5). This is a
   rule on the scores, not a test, and the heatmaps do not show it.
@@ -174,7 +177,7 @@ reference_condition: control
 The reference is not picked by name or order: the run stops at the start if it is missing or not
 in the samplesheet.
 
-The tables and heatmaps of the pathway comparison show the reference first, then the other
+The tables of the pathway comparison show the reference first, then the other
 conditions in the samplesheet's order. `--condition_order` sets another order; it must list every
 condition of the samplesheet once:
 

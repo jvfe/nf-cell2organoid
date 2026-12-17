@@ -35,7 +35,7 @@ What it computes, per cell type x condition:
   * Pathways with --min-size to --max-size genes in the universe; broad parents (> --umbrella sub-pathways) are not
     used as rows.
 
-Rows (the pathways drawn; the same rows in every condition of a group):
+Rows (the chosen pathways; the same rows in every condition of a group; drawn only when there is nothing to compare):
   Each enriched pathway is put in the first of three themes it fits:
   * Identity: pathways enriched among the cell type's identity markers = the --n-markers genes most specific to it
     (detected in >= 25% of its cells in every condition of the group, ranked by its detection minus the mean detection
@@ -61,7 +61,10 @@ Differential test (star), per group: reference x each other condition (--pairs a
     (--normal-rule drop) or a flagged star (keep).
   * Genes in a phuEGO network are not independent and the tested pathways come from the same data: read q as a
     ranking of consistent differences, not an exact error rate. Small pathways rarely reach --diff-min-hits.
-Fold mark (kept in the tables, drawn only with --show fold/both): score fold (max + 10) / (min + 10) >= --min-fold vs
+Comparison heatmaps: one per tested pair, with the --top-changed starred pathways of lowest q (ties: p, then the
+larger diff_OR either way, then the name), those up in the condition first; the note gives how many are starred in all.
+Groups with at least one comparison get these instead of the theme heatmaps.
+Fold mark (kept in the tables, drawn in the theme heatmaps only with --show fold/both): score fold (max + 10) / (min + 10) >= --min-fold vs
 the reference and, with --normal-pair, a score difference larger than the healthy-to-healthy difference.
 
 Writes per cell type (--outdir/<cell>/), <group> = the group name (without --groups, the file names
@@ -71,12 +74,13 @@ have no group: <cell>_network_pathway_rows.tsv and so on):
                                             part, star|<cond>, star_q|<cond>, star_diff_or|<cond>, star_normal|<cond>,
                                             mark|<cond>, normal_floor
   <cell>_<group>_diff_tests.tsv             every tested pathway and pair (a, b, c, d, diff_or, p, q, significant,
-                                            direction, normal_pair_significant, star, fold_mark, in_rows)
+                                            direction, normal_pair_significant, star, fold_mark, in_rows, in_figure)
   <cell>_normal_pair_diff_tests.tsv         the healthy-to-healthy test (with --normal-pair)
   <cell>_<group>_identity_markers.tsv
-  <cell>_<group>_network_pathways_heatmap.{pdf,png}         whole network
-  <cell>_<group>_network_pathways_layers_heatmap.{pdf,png}  whole network and each layer
-and all_cell_types_network_pathway_rows.tsv, diff_test_summary.tsv. Heatmaps of one cell type share one colour scale.
+  <cell>_<group>_<cond>_vs_<ref>_network_pathways_heatmap.{pdf,png}  per comparison: scores of the pathways that
+                                            differ most, ▲/▼ = direction (a short note instead when none differs)
+  <cell>_<group>_network_pathways_heatmap.{pdf,png}         without comparisons: the rows' scores in the whole network
+and all_cell_types_network_pathway_rows.tsv, diff_test_summary.tsv. Each heatmap has its own colour scale, from 0 to its largest score.
 """
 import argparse
 import itertools
@@ -432,43 +436,72 @@ def wrap_label(text, width=46):
     return "\n".join(lines)
 
 
-def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, parts=("Full network",), cap=None, show="star",
-            star_note="", fold_note=""):
-    """Every row of the table (all themes), full pathway names, colour-blind-safe scale (PuBu: lightness only,
-    light = low). show: star (test), fold (score fold marks) or both."""
+def rank_changed(dt, top):
+    """The starred pathways of one comparison, most significant first (q, then p, then the larger diff_OR either
+    way, then the name), and the first `top` of them."""
+    st = dt[dt.star != ""].copy()
+    st["_size"] = -np.abs(np.log(st.diff_or))
+    st = st.sort_values(["q", "p", "_size", "term"], kind="stable").drop(columns="_size")
+    return st, st.head(top)
+
+
+def comparison_rows(shown, allr, ref, cond):
+    """Rows of a comparison heatmap: the shown pathways, those up in the condition first, each block in rank order."""
+    shown = pd.concat([shown[shown.star == "up"], shown[shown.star == "down"]])
+    tab = pd.DataFrame({"theme": shown.star.values, "term": shown.term.values})
+    P = allr[allr.part == "Full network"].pivot_table(index="term", columns="condition", values="score")
+    for c in (ref, cond):
+        tab[f"score|Full network|{c}"] = tab.term.map(P[c]) if c in P else np.nan
+    return tab
+
+
+def no_change_figure(out_stem, title, text):
+    body = textwrap.fill(text, 80)
+    h = .75 + .17 * (body.count("\n") + 1)                  # inches: title, gap, then the text
+    fig = plt.figure(figsize=(6.0, h))
+    fig.text(.02, 1 - .15 / h, title, fontsize=10.5, weight="bold", va="top", linespacing=1.15)
+    fig.text(.02, 1 - .55 / h, body, fontsize=8.5, color="#444444", va="top", linespacing=1.15)
+    for ext in ("pdf", "png"):
+        fig.savefig(f"{out_stem}.{ext}", dpi=300 if ext == "png" else None,
+                    **({"metadata": {"CreationDate": None}} if ext == "pdf" else {}))
+    plt.close(fig)
+
+
+def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, cap=None, show="star",
+            star_note="", fold_note="", title=None, note=None, right=None, block_labels=True):
+    """The whole network's score of every row of the table in each condition, full pathway names, colour-blind-safe
+    scale (PuBu: lightness only, light = low). show: star (test), fold (score fold marks) or both. Rows are drawn in
+    blocks of the same 'theme' (labelled when block_labels); right: one text per row, drawn right of the grid."""
     terms = list(rows_tab.term); themes = list(rows_tab.theme)
-    cols = [(c, p) for c in conds for p in parts]
-    M = np.array([[rows_tab.loc[rows_tab.term == t, f"score|{p}|{c}"].iloc[0] if f"score|{p}|{c}" in rows_tab else np.nan
-                   for c, p in cols] for t in terms], float)
-    H = np.array([[rows_tab.loc[rows_tab.term == t, f"hits|{p}|{c}"].iloc[0] if f"hits|{p}|{c}" in rows_tab else np.nan
-                   for c, p in cols] for t in terms], float)
+    cols = list(conds)
+    key = "score|Full network|{}"
+    M = np.array([[rows_tab.loc[rows_tab.term == t, key.format(c)].iloc[0] if key.format(c) in rows_tab else np.nan
+                   for c in cols] for t in terms], float)
     cap = cap or nice_cap(np.nanmax(M) if np.isfinite(M).any() else 1)
-    wide = len(parts) > 1
     labels = [wrap_label(t) for t in terms]
     two = any("\n" in l for l in labels)
     fs_lab, fs_cell, fs_head = 9, 8.5, 9.5
     label_w = max(len(x) for l in labels for x in l.split("\n")) * .074 + .15
     theme_w = .32
-    cw = .4 if wide else .66
+    cw = .66
     rh = .38 if two else .26
-    top, bottom = (1.2 if wide else 1.0), 1.45
+    top, bottom = 1.0, 1.45
     gw = cw * len(cols)
-    w = max(theme_w + label_w + gw + .25, 5.0); h = top + bottom + rh * len(terms)
+    right_w = (max(len(x) for x in right) * .062 + .3) if right else 0
+    w = max(theme_w + label_w + gw + right_w + .25, 5.0); h = top + bottom + rh * len(terms)
     fig = plt.figure(figsize=(w, h))
     ax = fig.add_axes([(theme_w + label_w) / w, bottom / h, gw / w, rh * len(terms) / h])
     cm = plt.get_cmap(CMAP)
     ax.imshow(np.ma.masked_invalid(np.clip(M, 0, cap)), cmap=cm, vmin=0, vmax=cap, aspect="auto")
     for r in range(len(terms)):
-        for c, (cond, part) in enumerate(cols):
+        for c, cond in enumerate(cols):
             v = M[r, c]
             if np.isnan(v):
                 ax.text(c, r, "–", ha="center", va="center", fontsize=fs_cell, color="#8a8a8a")
                 continue
             ink = "white" if v > .55 * cap else "#111111"
-            txt = f"{H[r, c]:.0f}" if wide else f"{v:.0f}"
-            ax.text(c, r, txt, ha="center", va="center", fontsize=fs_cell, color="white" if v > .55 * cap else "#1a1a1a")
-            if part != "Full network":
-                continue
+            ax.text(c, r, f"{v:.0f}", ha="center", va="center", fontsize=fs_cell,
+                    color="white" if v > .55 * cap else "#1a1a1a")
             st = rows_tab.iloc[r].get(f"star|{cond}", "")
             mk = rows_tab.iloc[r].get(f"mark|{cond}", "")
             has_star = show in ("star", "both") and st in ("up", "down")
@@ -479,52 +512,46 @@ def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, parts=("Full
                 ax.plot([c + .36], [r - .2], marker="*", ms=8, color=ink, mew=0)
     ax.set_yticks(range(len(terms)), labels, fontsize=fs_lab, linespacing=1.0)
     ax.xaxis.tick_top()                                    # before styling: the top labels are other objects
-    if wide:
-        ax.set_xticks(range(len(cols)), [p.replace("Full network", "Full") for _, p in cols], fontsize=8)
-        for i, cond in enumerate(conds):
-            ax.text(i * len(parts) + (len(parts) - 1) / 2, -1.3, names[cond].replace("\n", " "),
-                    ha="center", va="bottom", fontsize=fs_head, color=colours[cond], clip_on=False, weight="bold")
-            if i:
-                ax.axvline(i * len(parts) - .5, color="white", lw=3)
-    else:
-        ax.set_xticks(range(len(cols)), [names[c] for c, _ in cols], fontsize=fs_head)
-        for tick, (c, _) in zip(ax.xaxis.get_major_ticks(), cols):
-            for lbl in (tick.label1, tick.label2):
-                lbl.set_color(colours[c]); lbl.set_fontweight("bold")
+    ax.set_xticks(range(len(cols)), [names[c] for c in cols], fontsize=fs_head)
+    for tick, c in zip(ax.xaxis.get_major_ticks(), cols):
+        for lbl in (tick.label1, tick.label2):
+            lbl.set_color(colours[c]); lbl.set_fontweight("bold")
     ax.tick_params(length=0, pad=3)
     for s_ in ax.spines.values():
         s_.set_visible(False)
     ax.set_xticks(np.arange(-.5, len(cols)), minor=True); ax.set_yticks(np.arange(-.5, len(terms)), minor=True)
     ax.grid(which="minor", color="white", lw=1); ax.tick_params(which="minor", length=0)
     k = 0
-    for th in THEMES:
+    for th in dict.fromkeys(themes):                       # blocks in the order of the rows
         n_ = themes.count(th)
-        if not n_:
-            continue
         if k:
             ax.axhline(k - .5, color="white", lw=4)
-        ax.annotate(th, xy=(-(label_w + theme_w * .45) / gw, k + (n_ - 1) / 2), xycoords=("axes fraction", "data"),
-                    rotation=90, ha="center", va="center", fontsize=8.5, color="#555555", weight="bold",
-                    annotation_clip=False)
+        if block_labels:
+            ax.annotate(th, xy=(-(label_w + theme_w * .45) / gw, k + (n_ - 1) / 2), xycoords=("axes fraction", "data"),
+                        rotation=90, ha="center", va="center", fontsize=8.5, color="#555555", weight="bold",
+                        annotation_clip=False)
         k += n_
+    if right:
+        x0 = len(cols) - .5 + .15 / cw                      # .15 inch right of the grid
+        for r, txt in enumerate(right):
+            ax.text(x0, r, txt, ha="left", va="center", fontsize=fs_cell, color="#1a1a1a", clip_on=False)
     cax = fig.add_axes([(theme_w + label_w) / w, 1.2 / h, min(2.0, gw) / w, .08 / h])
     cb = fig.colorbar(plt.cm.ScalarMappable(plt.Normalize(0, cap), cm), cax=cax, orientation="horizontal")
     step = next((st for st in (1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500) if cap / st <= 4 and abs(cap / st - round(cap / st)) < 1e-9), cap / 2)
-    cb.set_ticks(np.arange(0, cap + step * .01, step))     # scale ends at the largest score shown: nothing is clipped
+    ticks = np.arange(0, cap + step * .01, step) if min(2.0, gw) >= 1.2 else [0, cap]   # a narrow bar: the ends only
+    cb.set_ticks(ticks)                                    # scale ends at the largest score shown: nothing is clipped
     cb.ax.tick_params(labelsize=8, length=2, pad=1); cb.outline.set_visible(False)
     cb.set_label("log2(OR) × −log10(FDR)", fontsize=8.5, labelpad=2)
-    parts_note = ["number = network proteins in the pathway" if wide else "number = score"]
+    parts_note = ([note] if note else []) + ["number = score"]
     if show in ("star", "both") and star_note:
         parts_note.append(f"★ {star_note}")
     if show in ("fold", "both") and fold_note:
         parts_note.append(f"▲/▼ {fold_note}")
-    parts_note.append("same colour scale on every page of this cell type")
     width = max(40, int(w * 72 / (8 * .55)) - 4)              # characters that fit at 8 pt
     note = textwrap.fill("; ".join(parts_note), width)
     fig.text(.012, .1 / h, note, fontsize=8, color="#444444", va="bottom", linespacing=1.15)
     grp = "" if group == "all" else f" ({group})"
-    title = (f"{cell.replace('_', ' ')}{grp}\npathways in the phuEGO network and its layers" if wide else
-             f"{cell.replace('_', ' ')}{grp}\npathways enriched in the phuEGO network")
+    title = title or f"{cell.replace('_', ' ')}{grp}\npathways enriched in the phuEGO network"
     fig.text(.012, 1 - .1 / h, title, fontsize=10.5, weight="bold", va="top", linespacing=1.15)
     for ext in ("pdf", "png"):
         fig.savefig(f"{out_stem}.{ext}", dpi=300 if ext == "png" else None,
@@ -600,7 +627,10 @@ def parse_args(argv=None):
     st.add_argument("--max-jaccard", type=float, default=.6)
     st.add_argument("--n-markers", type=int, default=200)
     fg = ap.add_argument_group("figures")
-    fg.add_argument("--show", choices=["star", "fold", "both", "none"], default="star", help="marks drawn in the heatmaps")
+    fg.add_argument("--top-changed", type=int, default=10,
+                    help="pathways drawn in each comparison's heatmap: the starred ones with the lowest q")
+    fg.add_argument("--show", choices=["star", "fold", "both", "none"], default="star",
+                    help="marks drawn in the theme heatmaps (runs without comparisons)")
     fg.add_argument("--colours", nargs="*", default=[], metavar="COND=#hex", help="condition colours (default: Okabe-Ito, "
                     "references dark grey)")
     fg.add_argument("--names", nargs="*", default=[], metavar="COND=Label", help="condition labels in the figures (\\n = new line)")
@@ -628,6 +658,8 @@ def parse_args(argv=None):
         ap.error(f"--normal-pair takes two different conditions among --conditions; got {a.normal_pair}")
     if a.diff_min_hits < 1 or a.diff_min_or < 1 or not 0 < a.diff_q <= 1:
         ap.error("--diff-min-hits and --diff-min-or must be >= 1, --diff-q in (0, 1]")
+    if a.top_changed < 1:
+        ap.error("--top-changed must be >= 1")
     a.colour_map = _keyvals(a.colours, "colours")
     a.name_map = {k: v.replace("\\n", "\n") for k, v in _keyvals(a.names, "names").items()}
     return a
@@ -689,6 +721,9 @@ def main(argv=None):
     star_note = (f"differs from the group reference (Fisher test on genes in only one network, BH q < {args.diff_q:g}, "
                  f"diff. OR ≥ {args.diff_min_or:g}"
                  + (f"; not different between {normal[0]} and {normal[1]})" if normal and args.normal_rule == "drop" else ")"))
+    test_note = (f"Fisher test on the genes found in only one of the two networks, BH q < {args.diff_q:g}, "
+                 f"diff. OR ≥ {args.diff_min_or:g}"
+                 + (f", not different between {normal[0]} and {normal[1]}" if normal and args.normal_rule == "drop" else ""))
     fold_note = (f"score change vs the reference ≥ {args.min_fold:g}-fold"
                  + (f" and beyond the {normal[0]} vs {normal[1]} difference" if normal else ""))
     args.outdir.mkdir(parents=True, exist_ok=True)
@@ -723,7 +758,7 @@ def main(argv=None):
                 print(f"  [diff] {cell}: no {' / '.join(c for c in normal if c not in net_genes)} network: "
                       f"normal-pair check not available, stars kept and flagged", flush=True)
 
-        to_draw = []
+        to_draw, cmp_draw = [], []
         for group, gconds in args.group_map.items():
             conds = [c for c in gconds if c in sizes]
             if not conds:
@@ -767,7 +802,12 @@ def main(argv=None):
                         dropped = dt.normal_pair_significant.astype(bool) & (args.normal_rule == "drop")
                     dt["star"] = np.where(dt.significant & ~dropped, dt.direction, "")
                     dt["in_rows"] = dt.term.isin(row_terms)
+                    ranked, shown = rank_changed(dt, args.top_changed)
+                    dt["in_figure"] = dt.term.isin(shown.term)
                     dts[(r_, c_)] = dt
+                    cmp_draw.append(dict(group=group, ref=r_, cond=c_, stem=stem, dt=dt, n=len(ranked),
+                                         up=int((ranked.star == "up").sum()), down=int((ranked.star == "down").sum()),
+                                         tab=comparison_rows(shown, allr, r_, c_) if len(shown) else None))
                     sig = dt.significant
                     diff_summary.append(dict(
                         cell_type=cell, group=group, reference=r_, condition=c_,
@@ -779,6 +819,7 @@ def main(argv=None):
                         stars_down=int((dt.star == "down").sum()), fold_marks=int((dt.fold_mark != "none").sum()),
                         stars_with_same_fold_mark=int(((dt.star != "") & (dt.fold_mark == dt.star)).sum()),
                         stars_in_rows=int(((dt.star != "") & dt.in_rows).sum()),
+                        stars_in_figure=int(dt.in_figure.sum()),
                         fold_marks_in_rows=int(((dt.fold_mark != "none") & dt.in_rows).sum())))
                 if dts:
                     pd.concat(dts.values(), ignore_index=True).to_csv(dest / f"{stem}_diff_tests.tsv", sep="\t",
@@ -823,20 +864,39 @@ def main(argv=None):
                   + f" | markers {len(markers)} | identity pathways {len(ident)} | rows "
                   + ", ".join(f"{th} {sum(1 for r in rows if r[0] == th)}" for th in THEMES)
                   + (" | stars in rows " + ", ".join(f"{c} {n}" for c, n in n_st.items()) if n_st else ""), flush=True)
-        if to_draw and not args.no_figures:
-            def top(parts):          # one colour scale per cell type: 0 to the largest score shown on any page
-                v = np.concatenate([t[[f"score|{p}|{c}" for p in parts for c in cs if f"score|{p}|{c}" in t]].values.ravel()
-                                    for _, cs, t, _ in to_draw]).astype(float)
-                v = v[np.isfinite(v)]
-                return nice_cap(v.max()) if len(v) else 1.0
-            cap_full, cap_layers = top(("Full network",)), top(PARTS)
-            show = "none" if args.no_diff and args.show == "star" else args.show
-            for group, gconds, tab, stem in to_draw:
+        cmp_groups = {d["group"] for d in cmp_draw}
+        themes_draw = [t for t in to_draw if t[0] not in cmp_groups]   # theme heatmaps only without comparisons
+        if (themes_draw or cmp_draw) and not args.no_figures:
+            show = {"star": "none", "both": "fold"}.get(args.show, args.show) if args.no_diff else args.show   # no test, no star
+            for group, gconds, tab, stem in themes_draw:
                 kw = dict(show=show if len(gconds) > 1 else "none", star_note=star_note, fold_note=fold_note)
                 heatmap(tab, cell, dest / f"{stem}_network_pathways_heatmap", gconds, group, cnames, colours,
-                        cap=cap_full, **kw)
-                heatmap(tab, cell, dest / f"{stem}_network_pathways_layers_heatmap", gconds, group, cnames,
-                        colours, parts=PARTS, cap=cap_layers, **kw)
+                        **kw)
+            for d in cmp_draw:
+                ref, cond, tab = d["ref"], d["cond"], d["tab"]
+                grp = "" if d["group"] == "all" else f" ({d['group']})"
+                head = f"{cell.replace('_', ' ')}{grp}: {cnames[cond].replace(chr(10), ' ')} vs {cnames[ref].replace(chr(10), ' ')}"
+                out = dest / f"{d['stem']}_{cond}_vs_{ref}_network_pathways"
+                dt = d["dt"]
+                if tab is None:
+                    no_change_figure(f"{out}_heatmap", head,
+                                     f"No pathway differs between the two networks: {len(dt)} pathways enriched in "
+                                     f"either network were tested, {int(dt.q.notna().sum())} with at least "
+                                     f"{args.diff_min_hits} genes found in only one network ({test_note}). "
+                                     f"The tests are in {d['stem']}_diff_tests.tsv.")
+                    continue
+                shown = len(tab)
+                note = (f"{d['n']} pathways differ from {ref} ({d['up']} up, {d['down']} down in {cond}); "
+                        + ("all shown" if shown == d["n"] else f"the {shown} most significant shown")
+                        + f", all listed in {d['stem']}_diff_tests.tsv. ▲/▼ pathway more/less represented in the "
+                          f"{cond} network ({test_note})")
+                right = ["▲" if st == "up" else "▼" for st in tab.theme]
+                heatmap(tab, cell, f"{out}_heatmap", [ref, cond], d["group"], cnames, colours,
+                        title=f"{head}\npathways that differ between the phuEGO networks", show="none", note=note,
+                        right=right, block_labels=False)
+        for d in cmp_draw:
+            print(f"  {cell:16s} {d['group']}: {d['cond']} vs {d['ref']}: {d['n']} pathways differ "
+                  f"({d['up']} up, {d['down']} down), {0 if d['tab'] is None else len(d['tab'])} drawn", flush=True)
     if summary:
         out = pd.concat(summary, ignore_index=True)
         out = out[["cell_type"] + [c for c in out.columns if c != "cell_type"]]
