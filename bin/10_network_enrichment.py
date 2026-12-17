@@ -456,8 +456,6 @@ def comparison_rows(shown, allr, ref, cond):
             P = sub.pivot_table(index="term", columns="condition", values=col)
             for c in (ref, cond):
                 tab[f"{col}|{part}|{c}"] = tab.term.map(P[c]) if c in P else np.nan
-    for col in ("q", "diff_or", "a_ref_only_hits", "c_cond_only_hits"):
-        tab[col] = shown[col].values
     return tab
 
 
@@ -474,10 +472,10 @@ def no_change_figure(out_stem, title, text):
 
 
 def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, parts=("Full network",), cap=None, show="star",
-            star_note="", fold_note="", title=None, note=None, right=None, right_head="", block_labels=True):
+            star_note="", fold_note="", title=None, note=None, right=None, block_labels=True):
     """Every row of the table (all themes), full pathway names, colour-blind-safe scale (PuBu: lightness only,
     light = low). show: star (test), fold (score fold marks) or both. Rows are drawn in blocks of the same 'theme'
-    (labelled when block_labels); right: one text per row, drawn right of the grid under the header right_head."""
+    (labelled when block_labels); right: one text per row, drawn right of the grid."""
     terms = list(rows_tab.term); themes = list(rows_tab.theme)
     cols = [(c, p) for c in conds for p in parts]
     M = np.array([[rows_tab.loc[rows_tab.term == t, f"score|{p}|{c}"].iloc[0] if f"score|{p}|{c}" in rows_tab else np.nan
@@ -495,7 +493,7 @@ def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, parts=("Full
     rh = .38 if two else .26
     top, bottom = (1.2 if wide else 1.0), 1.45
     gw = cw * len(cols)
-    right_w = (max(len(x) for x in list(right) + right_head.split("\n")) * .062 + .3) if right else 0
+    right_w = (max(len(x) for x in right) * .062 + .3) if right else 0
     w = max(theme_w + label_w + gw + right_w + .25, 5.0); h = top + bottom + rh * len(terms)
     fig = plt.figure(figsize=(w, h))
     ax = fig.add_axes([(theme_w + label_w) / w, bottom / h, gw / w, rh * len(terms) / h])
@@ -553,9 +551,6 @@ def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, parts=("Full
         x0 = len(cols) - .5 + .15 / cw                      # .15 inch right of the grid
         for r, txt in enumerate(right):
             ax.text(x0, r, txt, ha="left", va="center", fontsize=fs_cell, color="#1a1a1a", clip_on=False)
-        if right_head:
-            ax.text(x0, -.6, right_head, ha="left", va="bottom", fontsize=8, color="#555555", clip_on=False,
-                    linespacing=1.1)
     cax = fig.add_axes([(theme_w + label_w) / w, 1.2 / h, min(2.0, gw) / w, .08 / h])
     cb = fig.colorbar(plt.cm.ScalarMappable(plt.Normalize(0, cap), cm), cax=cax, orientation="horizontal")
     step = next((st for st in (1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500) if cap / st <= 4 and abs(cap / st - round(cap / st)) < 1e-9), cap / 2)
@@ -911,7 +906,7 @@ def main(argv=None):
                     continue
                 shown = len(tab)
                 note = (f"{d['n']} pathways differ from {ref} ({d['up']} up, {d['down']} down in {cond}); "
-                        + (f"all shown" if shown == d["n"] else f"the {shown} most significant shown")
+                        + ("all shown" if shown == d["n"] else f"the {shown} most significant shown")
                         + f", all listed in {d['stem']}_diff_tests.tsv. ▲/▼ pathway more/less represented in the "
                           f"{cond} network ({test_note})")
                 right = ["▲" if st == "up" else "▼" for st in tab.theme]
