@@ -177,7 +177,7 @@ reference_condition: control
 The reference is not picked by name or order: the run stops at the start if it is missing or not
 in the samplesheet.
 
-The tables and heatmaps of the pathway comparison show the reference first, then the other
+The tables of the pathway comparison show the reference first, then the other
 conditions in the samplesheet's order. `--condition_order` sets another order; it must list every
 condition of the samplesheet once:
 
