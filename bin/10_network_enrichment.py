@@ -81,7 +81,7 @@ have no group: <cell>_network_pathway_rows.tsv and so on):
                                             differ most, ▲/▼ = direction (a short note instead when none differs)
   <cell>_<group>_network_pathways_heatmap.{pdf,png}         without comparisons: the rows, whole network
   <cell>_<group>_network_pathways_layers_heatmap.{pdf,png}  without comparisons: the rows, network and each layer
-and all_cell_types_network_pathway_rows.tsv, diff_test_summary.tsv. Heatmaps of one cell type share one colour scale.
+and all_cell_types_network_pathway_rows.tsv, diff_test_summary.tsv. Each heatmap has its own colour scale, from 0 to its largest score.
 """
 import argparse
 import itertools
@@ -559,7 +559,8 @@ def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, parts=("Full
     cax = fig.add_axes([(theme_w + label_w) / w, 1.2 / h, min(2.0, gw) / w, .08 / h])
     cb = fig.colorbar(plt.cm.ScalarMappable(plt.Normalize(0, cap), cm), cax=cax, orientation="horizontal")
     step = next((st for st in (1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500) if cap / st <= 4 and abs(cap / st - round(cap / st)) < 1e-9), cap / 2)
-    cb.set_ticks(np.arange(0, cap + step * .01, step))     # scale ends at the largest score shown: nothing is clipped
+    ticks = np.arange(0, cap + step * .01, step) if min(2.0, gw) >= 1.2 else [0, cap]   # a narrow bar: the ends only
+    cb.set_ticks(ticks)                                    # scale ends at the largest score shown: nothing is clipped
     cb.ax.tick_params(labelsize=8, length=2, pad=1); cb.outline.set_visible(False)
     cb.set_label("log2(OR) × −log10(FDR)", fontsize=8.5, labelpad=2)
     parts_note = ([note] if note else []) + ["number = network proteins in the pathway" if wide else "number = score"]
@@ -567,7 +568,6 @@ def heatmap(rows_tab, cell, out_stem, conds, group, names, colours, parts=("Full
         parts_note.append(f"★ {star_note}")
     if show in ("fold", "both") and fold_note:
         parts_note.append(f"▲/▼ {fold_note}")
-    parts_note.append("same colour scale on every page of this cell type")
     width = max(40, int(w * 72 / (8 * .55)) - 4)              # characters that fit at 8 pt
     note = textwrap.fill("; ".join(parts_note), width)
     fig.text(.012, .1 / h, note, fontsize=8, color="#444444", va="bottom", linespacing=1.15)
@@ -889,23 +889,13 @@ def main(argv=None):
         cmp_groups = {d["group"] for d in cmp_draw}
         themes_draw = [t for t in to_draw if t[0] not in cmp_groups]   # theme heatmaps only without comparisons
         if (themes_draw or cmp_draw) and not args.no_figures:
-            def top(parts):          # one colour scale per cell type: 0 to the largest score shown on any page
-                pages = [(cs, t) for _, cs, t, _ in themes_draw]
-                if parts == ("Full network",):                  # the comparisons have no layers heatmap
-                    pages += [((d["ref"], d["cond"]), d["tab"]) for d in cmp_draw if d["tab"] is not None]
-                v = [t[[f"score|{p}|{c}" for p in parts for c in cs if f"score|{p}|{c}" in t]].values.ravel()
-                     for cs, t in pages]
-                v = np.concatenate(v).astype(float) if v else np.array([])
-                v = v[np.isfinite(v)]
-                return nice_cap(v.max()) if len(v) else 1.0
-            cap_full, cap_layers = top(("Full network",)), top(PARTS)
             show = "none" if args.no_diff and args.show == "star" else args.show
             for group, gconds, tab, stem in themes_draw:
                 kw = dict(show=show if len(gconds) > 1 else "none", star_note=star_note, fold_note=fold_note)
                 heatmap(tab, cell, dest / f"{stem}_network_pathways_heatmap", gconds, group, cnames, colours,
-                        cap=cap_full, **kw)
+                        **kw)
                 heatmap(tab, cell, dest / f"{stem}_network_pathways_layers_heatmap", gconds, group, cnames,
-                        colours, parts=PARTS, cap=cap_layers, **kw)
+                        colours, parts=PARTS, **kw)
             for d in cmp_draw:
                 ref, cond, tab = d["ref"], d["cond"], d["tab"]
                 grp = "" if d["group"] == "all" else f" ({d['group']})"
@@ -925,7 +915,7 @@ def main(argv=None):
                         + f", all listed in {d['stem']}_diff_tests.tsv. ▲/▼ pathway more/less represented in the "
                           f"{cond} network ({test_note})")
                 right = ["▲" if st == "up" else "▼" for st in tab.theme]
-                heatmap(tab, cell, f"{out}_heatmap", [ref, cond], d["group"], cnames, colours, cap=cap_full,
+                heatmap(tab, cell, f"{out}_heatmap", [ref, cond], d["group"], cnames, colours,
                         title=f"{head}\npathways that differ between the phuEGO networks", show="none", note=note,
                         right=right, block_labels=False)
         for d in cmp_draw:
