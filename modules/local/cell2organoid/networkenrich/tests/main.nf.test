@@ -71,8 +71,11 @@ nextflow_process {
                 { assert rows().drop(1).collect { it.split('\t', -1)[col('mark|ischemia')] }.toSet() == [ '', 'up', 'down' ].toSet() },
                 // identity markers come from the detection tables
                 { assert path("${dir()}/Myeloid/Myeloid_identity_markers.tsv").readLines().size() > 10 },
-                { assert path("${dir()}/Myeloid/Myeloid_network_pathways_heatmap.png").exists() },
-                { assert path("${dir()}/Myeloid/Myeloid_network_pathways_layers_heatmap.pdf").exists() },
+                // with a comparison, one heatmap per comparison and no theme heatmaps
+                { assert path("${dir()}/Myeloid/Myeloid_ischemia_vs_control_network_pathways_heatmap.png").exists() },
+                { assert path("${dir()}/Myeloid/Myeloid_ischemia_vs_control_network_pathways_heatmap.pdf").exists() },
+                { assert !path("${dir()}/Myeloid/Myeloid_network_pathways_heatmap.png").exists() },
+                { assert !path("${dir()}/Myeloid/Myeloid_network_pathways_layers_heatmap.pdf").exists() },
                 { assert snapshot(
                     process.out.rows,
                     path(dir()).list().collect { it.getFileName().toString() }.sort(),
@@ -120,6 +123,43 @@ nextflow_process {
                 { assert path("${process.out.results[0][1]}/Myeloid/Myeloid_normal_pair_diff_tests.tsv").exists() },
                 { assert head().contains('normal_floor') },
                 { assert rows().drop(1).every { it.split('\t', -1)[head().indexOf('star_normal|ischemia')] in [ '', 'is the normal pair' ] } }
+            )
+        }
+    }
+
+    test("kuppe networks - one condition") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    'global',
+                    [ 'control' ],
+                    [
+                        file("${baseDir}/assets/test_data/phuego/control/global/Cardiomyocyte_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Fibroblast_seed_nodes__control__global", checkIfExists: true),
+                        file("${baseDir}/assets/test_data/phuego/control/global/Myeloid_seed_nodes__control__global", checkIfExists: true)
+                    ]
+                ]
+                input[1] = CELL2ORGANOID_DETECTION.out.table.map { meta, table -> table }.collect()
+                input[2] = file("${projectDir}/assets/uniprot_to_gene.tab", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/gene_sets/Reactome_2022.gmt", checkIfExists: true)
+                input[4] = file("${projectDir}/assets/gene_sets/ReactomePathwaysRelation_human.txt", checkIfExists: true)
+                input[5] = file("${baseDir}/assets/test_data/phuego_support/networks/resnikbma_raw.txt", checkIfExists: true)
+                input[6] = 'control'
+                """
+            }
+        }
+
+        then {
+            def dir = { process.out.results[0][1].toString() }
+            assertAll(
+                { assert process.success },
+                // nothing to compare: no test, and the heatmaps show the pathways chosen by theme
+                { assert !path("${dir()}/diff_test_summary.tsv").exists() },
+                { assert path("${dir()}/Myeloid/Myeloid_network_pathways_heatmap.png").exists() },
+                { assert path("${dir()}/Myeloid/Myeloid_network_pathways_layers_heatmap.pdf").exists() },
+                { assert !path("${dir()}").toFile().listFiles().any { d -> d.isDirectory() && d.list().any { it.contains('_vs_') } } }
             )
         }
     }
